@@ -1,0 +1,30 @@
+{
+  "name": "@craftmcp/relay",
+  "version": "0.1.0",
+  "description": "MCP server that lets AI clients manage Minecraft servers through the CraftMCP plugins",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "craftmcp-relay": "dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/ws": "^8.18.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "packageManager": "pnpm@12.25.1"
+}

@@ -1,0 +1,89 @@
+package sh.aki.craftmcp.common;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * Which files the AI may read and write: config files inside the server folder, in the allowed places only.
+ * Never anything outside the folder, never through links, never jars, worlds or the plugin's own secrets.
+ */
+public final class PathPolicy {
+
+    private static final List<String> EXTENSIONS = List.of(".yml", ".yaml", ".properties", ".json", ".toml", ".conf",
+            ".txt", ".cfg", ".ini");
+
+    private final Path root;
+    private final List<String> allowed;
+    private final List<String> denied;
+
+    /**
+     * @param allowed relative paths or folders (ending in /) that may be used, e.g. {@code plugins/}
+     * @param denied  relative paths or folders that never may, even inside an allowed one
+     */
+    public PathPolicy(Path root, List<String> allowed, List<String> denied) {
+        this.root = root.toAbsolutePath().normalize();
+        this.allowed = allowed.stream().map(PathPolicy::clean).toList();
+        this.denied = denied.stream().map(PathPolicy::clean).toList();
+    }
+
+    public Path root() {
+        return root;
+    }
+
+    private static String clean(String s) {
+        return s.replace('\\', '/').replaceAll("^\\./", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** The resolved file, or empty when the path is not allowed. Does not check that it exists. */
+    public Optional<Path> resolve(String relative) {
+        if (relative == null || relative.isBlank() || relative.indexOf('\0') >= 0) {
+            return Optional.empty();
+        }
+        Path p = root.resolve(relative.replace('\\', '/')).normalize();
+        if (!p.startsWith(root) || p.equals(root)) {
+            return Optional.empty();
+        }
+        String rel = clean(root.relativize(p).toString());
+        if (!isAllowed(rel) || !EXTENSIONS.stream().anyMatch(rel::endsWith)) {
+            return Optional.empty();
+        }
+        // Symbolic links could point anywhere; the real location must pass too.
+        try {
+            Path real = Files.exists(p) ? p.toRealPath() : p.getParent().toRealPath().resolve(p.getFileName());
+            Path realRoot = root.toRealPath();
+            if (!real.startsWith(realRoot) || !isAllowed(clean(realRoot.relativize(real).toString()))) {
+                return Optional.empty();
+            }
+        } catch (Exception e) {
+            if (!Files.exists(p.getParent())) {
+                return Optional.of(p);
+            }
+            return Optional.empty();
+        }
+        return Optional.of(p);
+    }
+
+    /** Folders may be listed when they are allowed or lead to an allowed place. */
+    public boolean mayList(String relative) {
+        String rel = clean(relative.isBlank() ? "" : relative);
+        if (rel.isEmpty() || rel.equals(".")) {
+            return true;
+        }
+        Path p = root.resolve(relative).normalize();
+        if (!p.startsWith(root)) {
+            return false;
+        }
+        String r = clean(root.relativize(p).toString()) + "/";
+        return isAllowed(r) || allowed.stream().anyMatch(a -> a.startsWith(r));
+    }
+
+    public boolean isAllowed(String rel) {
+        String r = clean(rel);
+        boolean inAllowed = allowed.stream().anyMatch(a -> a.endsWith("/") ? r.startsWith(a) : r.equals(a));
+        boolean inDenied = denied.stream().anyMatch(d -> d.endsWith("/") ? r.startsWith(d) || (r + "/").equals(d) : r.equals(d));
+        return inAllowed && !inDenied;
+    }
+}

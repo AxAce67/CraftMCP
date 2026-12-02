@@ -1,0 +1,112 @@
+// End-to-end test: the real relay, a real Paper server with the plugin, and an MCP client like an AI would use.
+// usage: node e2e/paper.e2e.mjs <serverDir> <java>   (run scripts/e2e.sh, which prepares everything)
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(new URL('../relay/package.json', import.meta.url));
+const { Client } = await import(require.resolve('@modelcontextprotocol/sdk/client/index.js'));
+const { StreamableHTTPClientTransport } = await import(require.resolve('@modelcontextprotocol/sdk/client/streamableHttp.js'));
+
+const [dir, java] = process.argv.slice(2);
+const PORT = 18787;
+const CLIENT = 'e2e-client-token-0123456789';
+const AGENT = 'e2e-agent-token-0123456789';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`); };
+
+let relayLog = '', serverLog = '';
+const relay = spawn('node', [new URL('../relay/dist/main.js', import.meta.url).pathname, '--config=' + path.join(dir, 'relay.json')], {
+  env: { ...process.env, CRAFTMCP_PORT: String(PORT), CRAFTMCP_CLIENT_TOKEN: CLIENT, CRAFTMCP_AGENT_TOKEN: AGENT },
+});
+relay.stderr.on('data', (d) => { relayLog += d; });
+const server = spawn(java, ['-Xmx1G', '-Duser.language=en', '-jar', 'paper.jar', 'nogui'], { cwd: dir });
+server.stdout.on('data', (d) => { serverLog += d; });
+server.stderr.on('data', (d) => { serverLog += d; });
+const cmd = (c) => server.stdin.write(c + '\n');
+const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
+async function wait(get, re, ms = 240000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (re.test(plain(get()))) return true; await sleep(200); }
+  throw new Error('timeout waiting for ' + re);
+}
+const text = (r) => r.content[0].text;
+
+try {
+  await wait(() => serverLog, /Done \(/);
+  await wait(() => relayLog, /agent \S+ connected/);
+  const client = new Client({ name: 'e2e', version: '1.0.0' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${PORT}/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${CLIENT}` } },
+  }));
+  const call = (name, args = {}) => client.callTool({ name, arguments: args });
+
+  const tools = (await client.listTools()).tools.map((t) => t.name).sort();
+  check('the plugin offers its tools through the relay', ['list_files', 'read_file', 'run_command', 'server_status', 'write_file'].every((t) => tools.includes(t)), `(${tools.length} tools)`);
+  check('list_servers shows the server', text(await call('list_servers')).includes('paper'));
+  check('server_status', /TPS .*\d/.test(text(await call('server_status'))));
+  check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));
+  check('list_files shows plugin folders', text(await call('list_files', { path: 'plugins' })).includes('plugins/Demo/'));
+
+  const demo = text(await call('read_file', { path: 'plugins/Demo/config.yml' }));
+  check('secrets are hidden', demo.includes('<hidden:1>') && !demo.includes('hunter2') && demo.includes('motd: hello'));
+  const written = await call('write_file', { path: 'plugins/Demo/config.yml', content: demo.replace('motd: hello', 'motd: changed by AI') });
+  const onDisk = fs.readFileSync(path.join(dir, 'plugins/Demo/config.yml'), 'utf8');
+  check('write_file keeps the hidden values', !written.isError && onDisk.includes('motd: changed by AI') && onDisk.includes('hunter2'), text(written));
+  const invalid = await call('write_file', { path: 'plugins/Demo/config.yml', content: 'motd: [unclosed' });
+  check('invalid YAML is refused', invalid.isError && fs.readFileSync(path.join(dir, 'plugins/Demo/config.yml'), 'utf8') === onDisk);
+  const backups = text(await call('list_backups', { path: 'Demo' }));
+  const backupId = backups.split(/\s+/)[0];
+  const restored = await call('restore_backup', { id: backupId, path: 'plugins/Demo/config.yml' });
+  check('a backup can be restored', !restored.isError && fs.readFileSync(path.join(dir, 'plugins/Demo/config.yml'), 'utf8').includes('motd: hello'), text(restored));
+
+  for (const bad of ['../outside.yml', 'world/level.dat', 'plugins/CraftMCP/config.yml', 'eula.txt']) {
+    check(`refuses ${bad}`, (await call('read_file', { path: bad })).isError);
+  }
+  const notAllowed = await call('run_command', { command: 'time set day' });
+  check('commands are off by default', notAllowed.isError && text(notAllowed).includes('allowed-levels'));
+
+  // allow commands and dangerous commands, then reload
+  const cfgPath = path.join(dir, 'plugins/CraftMCP/config.yml');
+  fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'allowed-levels: [read, modify, command, dangerous]'));
+  relayLog = '';
+  cmd('craftmcp reload');
+  await wait(() => relayLog, /agent \S+ connected/, 30000);
+  await sleep(500);
+  const time = await call('run_command', { command: 'time set day' });
+  check('run_command returns the output', !time.isError && /time/i.test(text(time)), text(time));
+
+  serverLog = '';
+  const pendingOp = call('run_command', { command: 'op Steve' });
+  await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+  const id = /#(\d{4})/.exec(plain(serverLog))[1];
+  cmd(`craftmcp approve ${id}`);
+  const op = await pendingOp;
+  check('a dangerous command runs after approval', !op.isError, text(op));
+
+  serverLog = '';
+  const pendingStop = call('run_command', { command: 'stop' });
+  await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+  cmd(`craftmcp deny ${/#(\d{4})/.exec(plain(serverLog))[1]}`);
+  const stop = await pendingStop;
+  check('a denied command does not run', stop.isError && !/Stopping the server/.test(plain(serverLog)), text(stop));
+
+  const audit = fs.readFileSync(path.join(dir, 'plugins/CraftMCP/audit.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  check('every call is in the audit log', audit.length >= 10 && audit.some((a) => a.outcome === 'denied') && audit.some((a) => a.outcome === 'approved'), `(${audit.length} entries)`);
+  await client.close();
+
+  const errors = (plain(serverLog).match(/Exception|SEVERE|\[ERROR\]/g) || []).length;
+  check('no errors in the server log', errors === 0, `(${errors})`);
+} catch (e) {
+  check('test ran to the end', false, e.message);
+} finally {
+  cmd('stop');
+  await sleep(6000);
+  server.kill('SIGKILL');
+  relay.kill();
+  const failed = results.filter((ok) => !ok).length;
+  console.log(failed === 0 ? 'ALL PASSED' : `${failed} FAILED`);
+  process.exit(failed === 0 ? 0 : 1);
+}

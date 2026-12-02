@@ -1,0 +1,112 @@
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import type { Agent, AgentRegistry, ToolSpec } from './agents.js';
+
+export const VERSION = '0.1.0';
+
+const INSTRUCTIONS = `CraftMCP connects you to Minecraft servers. Use list_servers to see which servers are connected.
+Prefer reading (server_status, read_logs, read_file) before changing anything. Changed config files are backed up
+automatically. Some actions need an admin to approve them in game; if a call waits, that is why.`;
+
+interface Offered {
+  spec: ToolSpec;
+  servers: string[];
+}
+
+/** The tools of all agents, merged by name. */
+export function offeredTools(agents: Agent[]): Offered[] {
+  const byName = new Map<string, Offered>();
+  for (const agent of agents) {
+    for (const spec of agent.tools) {
+      const entry = byName.get(spec.name) ?? { spec, servers: [] };
+      entry.servers.push(agent.info.name);
+      byName.set(spec.name, entry);
+    }
+  }
+  return [...byName.values()].sort((a, b) => a.spec.name.localeCompare(b.spec.name));
+}
+
+/** With several servers, a tool takes a `server` argument naming where to run it. */
+export function toolSchema(o: Offered, several: boolean): Record<string, unknown> {
+  if (!several) return o.spec.inputSchema;
+  const schema = structuredClone(o.spec.inputSchema) as {
+    properties?: Record<string, unknown>;
+    required?: string[];
+  };
+  schema.properties = {
+    server: { type: 'string', enum: o.servers, description: 'The server to run this on (see list_servers).' },
+    ...(schema.properties ?? {}),
+  };
+  schema.required = ['server', ...(schema.required ?? []).filter((r) => r !== 'server')];
+  return schema;
+}
+
+export interface McpOptions {
+  timeoutMs: number;
+  log: (msg: string) => void;
+}
+
+/** One MCP server per client session; all of them share the registry. */
+export function createMcpServer(registry: AgentRegistry, options: McpOptions): Server {
+  const server = new Server(
+    { name: 'craftmcp', version: VERSION },
+    { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS },
+  );
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const agents = registry.list();
+    const several = agents.length > 1;
+    return {
+      tools: [
+        {
+          name: 'list_servers',
+          description: 'The Minecraft servers connected to CraftMCP, with their software and version.',
+          inputSchema: { type: 'object', properties: {} },
+          annotations: { readOnlyHint: true },
+        },
+        ...offeredTools(agents).map((o) => ({
+          name: o.spec.name,
+          description: o.spec.description,
+          inputSchema: toolSchema(o, several) as { type: 'object'; [k: string]: unknown },
+          annotations: { readOnlyHint: o.spec.level === 'read', destructiveHint: o.spec.level === 'dangerous' },
+        })),
+      ],
+    };
+  });
+
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const { name } = request.params;
+    const args = { ...((request.params.arguments ?? {}) as Record<string, unknown>) };
+    const agents = registry.list();
+    if (name === 'list_servers') {
+      const text = agents.length === 0
+        ? 'No Minecraft server is connected. Install the CraftMCP plugin and point it at this relay.'
+        : agents.map((a) => `${a.info.name}: ${a.info.platform}, ${a.info.version} (CraftMCP ${a.info.plugin}, ${a.tools.length} tools)`).join('\n');
+      return { content: [{ type: 'text', text }] };
+    }
+    let agent: Agent | undefined;
+    if (agents.length === 1) {
+      agent = agents[0];
+      delete args.server;
+    } else {
+      const target = typeof args.server === 'string' ? args.server : undefined;
+      delete args.server;
+      agent = target ? registry.get(target) : undefined;
+      if (!agent) {
+        return error(target ? `No connected server is called ${target}.` : 'Say which server to use with the server argument.');
+      }
+    }
+    if (!agent) return error('No Minecraft server is connected.');
+    if (!agent.tools.some((t) => t.name === name)) return error(`The server ${agent.info.name} has no tool ${name}.`);
+    const client = server.getClientVersion()?.name ?? 'unknown client';
+    options.log(`${client} -> ${agent.info.name}: ${name}`);
+    const result = await agent.call(name, args, client, options.timeoutMs);
+    return { content: [{ type: 'text', text: result.text }], isError: result.isError };
+  });
+
+  return server;
+}
+
+function error(text: string) {
+  return { content: [{ type: 'text' as const, text }], isError: true };
+}

@@ -1,0 +1,52 @@
+# CraftMCP configuration. Changes take effect after /craftmcp reload.
+
+# Message language: auto (each player's game language), en, ja
+language: auto
+
+relay:
+  # The relay this server connects to (see the relay's startup output).
+  url: "ws://127.0.0.1:8787/agent"
+  token: ""
+
+# The name the AI sees for this server. Empty: the server folder's name.
+server-name: ""
+
+# What the AI may do: read (status, logs, files), modify (write config files, restore backups),
+# command (console commands), dangerous (op, stop, ban, ...; always needs approval in game).
+allowed-levels: [read, modify]
+
+# At most this many AI actions per minute.
+calls-per-minute: 60
+
+files:
+  # Paths the AI may read and write (folders end with /). Only config-like files (.yml, .properties, .json, ...).
+  allowed:
+    - plugins/
+    - config/
+    - server.properties
+    - bukkit.yml
+    - spigot.yml
+    - commands.yml
+    - permissions.yml
+    - help.yml
+  # Never, even inside an allowed folder.
+  denied:
+    - plugins/CraftMCP/
+    - plugins/.paper-remapped/
+  max-size-kb: 512
+
+commands:
+  # Commands that count as dangerous and need approval. Namespaces (minecraft:op) are covered too.
+  dangerous: [op, deop, stop, restart, reload, rl, ban, ban-ip, pardon, pardon-ip, kick, whitelist, save-off,
+              kill, clear, fill, clone, setblock, execute, lp, luckperms, pex, permissions, plugman, worldedit,
+              we, mv, multiverse-core, difficulty, gamerule, transfer]
+  # How long to collect a command's output, in ticks.
+  output-ticks: 10
+
+approval:
+  # Seconds to wait for someone with craftmcp.approve to answer. No answer means no.
+  timeout-seconds: 90
+
+backups:
+  # Backups of changed files kept in plugins/CraftMCP/backups.
+  keep: 100

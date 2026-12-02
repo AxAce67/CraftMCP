@@ -1,0 +1,57 @@
+# CraftMCP
+
+[English](README.md) | **日本語**
+
+AI に話しかけるだけで、Minecraft サーバーの構築・設定・管理を安全に任せられるようにするプロジェクトです。
+MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cursor、VS Code など）からも使える
+[MCP](https://modelcontextprotocol.io) サーバーと、サーバー側で実際の作業をするプラグインでできています。
+
+> 開発中です（全 5 段階のうち段階 1）。Paper プラグインと、自分で動かす中継ができています。
+
+```
+ AI クライアント ── MCP ──> 中継（TypeScript） ── WebSocket ──> Paper 上の CraftMCP プラグイン
+```
+
+プラグインのほうから中継につなぐので、サーバー側のポート開放は不要です。プラグインは自分のツールを中継に伝え、
+中継がそれを AI に見せます。
+
+## AI ができること
+
+| ツール | | レベル |
+|---|---|---|
+| `server_status` | バージョン、TPS と処理時間、メモリ、ワールド、プラグイン | 閲覧 |
+| `read_logs` | 最近のログ、エラーと警告（スタックトレース付き）、文字での検索 | 閲覧 |
+| `list_files`、`read_file` | 設定ファイル（秘密の値は伏せる） | 閲覧 |
+| `write_file` | 設定ファイルの書き換え（書く前にバックアップ、壊れた YAML・JSON は拒否） | 変更 |
+| `list_backups`、`restore_backup` | 変更を元に戻す | 閲覧 / 変更 |
+| `list_players` | オンラインのプレイヤー | 閲覧 |
+| `run_command` | コンソールコマンドと、その結果 | コマンド / 危険 |
+
+## 安全のしくみ
+
+- **レベル**: 閲覧・変更・コマンド・危険。標準で許可しているのは閲覧と変更だけです。
+- **承認**: 危険なコマンド（op、stop、ban、fill、execute、権限プラグインなど）は、`craftmcp.approve` を持つ人が
+  ゲーム内の [承認] を押すか、コンソールで答えるまで実行しません。返事がなければ実行しません。
+- **範囲**: `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。サーバーフォルダーの外、リンクの先、
+  jar、ワールド、CraftMCP 自身の設定には触れません。
+- **秘密の値**: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
+- 変更前の**バックアップ**、**回数制限**、すべての操作の**記録**（`plugins/CraftMCP/audit.log`）。
+
+## 試し方
+
+必要なもの: Paper 1.20.6〜26.x（または Purpur）、Java 21 以降、Node.js 22 以降。
+
+1. ビルド: `./gradlew build`、`cd relay && pnpm install && pnpm build`
+2. 中継を起動: `node relay/dist/main.js`。初回は `craftmcp-relay.json` に2つのトークンを作り、どこに何を書くかを表示します。
+3. `plugin/paper/build/libs/CraftMCP-Paper-*.jar` を `plugins/` に入れて一度起動し、`plugins/CraftMCP/config.yml` の
+   `relay.url` と `relay.token` を設定します。`/craftmcp reload` のあと `/craftmcp status` で接続を確認できます。
+4. AI クライアントに HTTP の MCP サーバーとして追加します: `http://127.0.0.1:8787/mcp`、ヘッダー
+   `Authorization: Bearer <clientToken>`。Claude Code の例:
+   `claude mcp add --transport http craftmcp http://127.0.0.1:8787/mcp --header "Authorization: Bearer <clientToken>"`。
+   stdio にしか対応していないクライアントは、中継を `--stdio` 付きで起動します。
+
+コマンドなども許可したいときは、プラグインの設定の `allowed-levels` を `[read, modify, command, dangerous]` のようにします。
+
+## ライセンス
+
+[MIT](LICENSE)
