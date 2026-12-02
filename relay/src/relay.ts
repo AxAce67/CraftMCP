@@ -1,152 +1,112 @@
-import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
+import express, { type Express } from 'express';
 import { WebSocketServer } from 'ws';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { createMcpHandler } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { localhostHostValidation, toNodeHandler } from '@modelcontextprotocol/node';
 import { AgentRegistry } from './agents.js';
-import type { RelayConfig } from './config.js';
+import type { Authenticator } from './auth.js';
 import { createMcpServer } from './mcp.js';
 
-export function tokenMatches(header: string | undefined, token: string): boolean {
-  if (!header?.startsWith('Bearer ')) return false;
-  const given = Buffer.from(header.slice(7));
-  const expected = Buffer.from(token);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
-interface Session {
-  transport: StreamableHTTPServerTransport;
-  server: Server;
+export interface RelayOptions {
+  host: string;
+  port: number;
+  timeoutMs: number;
+  auth: Authenticator;
+  log: (msg: string) => void;
+  /** Serve MCP over HTTP at /mcp (off in stdio mode). */
+  mcpOverHttp?: boolean;
+  /** Extra routes (login pages, OAuth, pairing) added before the MCP route. */
+  routes?: (app: Express, registry: AgentRegistry) => void;
 }
 
 export interface Relay {
   http: HttpServer;
   registry: AgentRegistry;
-  /** Resolves with the port actually listened on. */
   listen(): Promise<number>;
   close(): Promise<void>;
-  /** For stdio mode: an MCP server that is not tied to an HTTP session. */
-  mcpServer(): Server;
+  /** MCP over stdin/stdout for one account, for clients that start the relay themselves. */
+  serveStdio(owner: string): void;
 }
 
-/**
- * The relay: agents connect to /agent over WebSocket, AI clients use MCP at /mcp (Streamable HTTP).
- * With `mcpOverHttp` off (stdio mode), only /agent and /health are served.
- */
-export function createRelay(config: RelayConfig, log: (msg: string) => void, mcpOverHttp = true): Relay {
+/** The relay: agents connect to /agent over WebSocket, AI clients use MCP at /mcp (2026-07-28 and 2025-era). */
+export function createRelay(options: RelayOptions): Relay {
+  const { auth, log } = options;
   const registry = new AgentRegistry();
-  const sessions = new Map<string, Session>();
-  const servers = new Set<Server>();
-  const local = ['127.0.0.1', 'localhost', '::1'].includes(config.host);
-  // Filled in once the port is known (it may be 0, meaning any free port).
-  const allowedHosts: string[] = [];
+  const local = ['127.0.0.1', 'localhost', '::1'].includes(options.host);
+  const mcpOptions = { timeoutMs: options.timeoutMs, log };
 
-  const newServer = () => {
-    const server = createMcpServer(registry, { timeoutMs: config.timeoutMs, log });
-    servers.add(server);
-    server.onclose = () => servers.delete(server);
-    return server;
-  };
-
-  registry.on('change', () => {
-    for (const s of servers) {
-      s.sendToolListChanged().catch(() => {});
-    }
+  const handler = createMcpHandler((ctx) => createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions), {
+    onerror: (e) => log(`MCP: ${e.message}`),
   });
+  const mcp = toNodeHandler(handler);
+  registry.on('change', () => handler.notify.toolsChanged());
 
-  const http = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url ?? '/', 'http://relay');
-    if (url.pathname === '/health') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, servers: registry.list().map((a) => a.info.name) }));
-      return;
-    }
-    if (url.pathname !== '/mcp' || !mcpOverHttp) {
-      res.writeHead(404).end();
-      return;
-    }
-    if (!tokenMatches(req.headers.authorization, config.clientToken)) {
-      res.writeHead(401, { 'www-authenticate': 'Bearer' }).end('unauthorized');
-      return;
-    }
-    try {
-      const sessionId = req.headers['mcp-session-id'];
-      let session = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
-      if (!session) {
-        if (req.method !== 'POST') {
-          res.writeHead(400).end('no session');
-          return;
-        }
-        const body = await readJson(req);
-        if (!isInitializeRequest(body)) {
-          res.writeHead(400).end('no session');
-          return;
-        }
-        const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => randomUUID(),
-          onsessioninitialized: (id) => {
-            sessions.set(id, { transport, server });
-          },
-          enableDnsRebindingProtection: local,
-          allowedHosts: local ? allowedHosts : undefined,
-        });
-        transport.onclose = () => {
-          if (transport.sessionId) sessions.delete(transport.sessionId);
-        };
-        const server = newServer();
-        await server.connect(transport);
-        await transport.handleRequest(req, res, body);
+  const app = express();
+  app.disable('x-powered-by');
+  const hostCheck = local ? localhostHostValidation() : null;
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+  options.routes?.(app, registry);
+  if (options.mcpOverHttp !== false) {
+    app.all('/mcp', async (req, res) => {
+      if (hostCheck && !hostCheck(req, res)) return;
+      const caller = await auth.mcp(req);
+      if (!caller) {
+        res.status(401).set(auth.challenge()).json({ error: 'unauthorized' });
         return;
       }
-      await session.transport.handleRequest(req, res);
-    } catch (e) {
-      log(`MCP request failed: ${(e as Error).message}`);
-      if (!res.headersSent) res.writeHead(500).end();
-    }
-  });
+      (req as IncomingMessage & { auth?: unknown }).auth = {
+        token: caller.token,
+        clientId: caller.clientId,
+        scopes: [],
+        extra: { owner: caller.owner },
+      };
+      try {
+        await mcp(req as never, res as never);
+      } catch (e) {
+        log(`MCP request failed: ${(e as Error).message}`);
+        if (!res.headersSent) res.status(500).end();
+      }
+    });
+  }
 
+  const http = createServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
-  http.on('upgrade', (req, socket, head) => {
+  http.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://relay');
-    if (url.pathname !== '/agent' || !tokenMatches(req.headers.authorization, config.agentToken)) {
+    const identity = url.pathname === '/agent' ? await auth.agent(req) : null;
+    if (!identity) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, (ws) => registry.accept(ws, log));
+    wss.handleUpgrade(req, socket, head, (ws) => registry.accept(ws, log, identity.owner, identity.name));
   });
 
   return {
     http,
     registry,
-    mcpServer: newServer,
     listen: () =>
       new Promise((resolve, reject) => {
         http.once('error', reject);
-        http.listen(config.port, config.host, () => {
+        http.listen(options.port, options.host, () => {
           const address = http.address();
-          const port = typeof address === 'object' && address ? address.port : config.port;
-          allowedHosts.push(`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`);
-          resolve(port);
+          resolve(typeof address === 'object' && address ? address.port : options.port);
         });
       }),
     close: async () => {
-      for (const agent of registry.list()) agent.close('relay shutting down');
-      for (const s of sessions.values()) await s.transport.close().catch(() => {});
+      for (const owner of new Set(registry.owners())) {
+        for (const agent of registry.list(owner)) agent.close('relay shutting down');
+      }
+      await handler.close();
       wss.close();
+      http.closeAllConnections();
       await new Promise<void>((resolve) => http.close(() => resolve()));
     },
+    serveStdio: (owner) => {
+      serveStdio(() => createMcpServer(registry, owner, mcpOptions));
+    },
   };
-}
-
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > 4 * 1024 * 1024) throw new Error('request too large');
-    chunks.push(chunk as Buffer);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }

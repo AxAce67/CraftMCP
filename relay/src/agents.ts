@@ -35,6 +35,8 @@ export class Agent {
   private readonly pending = new Map<string, Pending>();
 
   constructor(
+    /** The account the server belongs to ("self" for a relay you run yourself). */
+    readonly owner: string,
     readonly info: ServerInfo,
     readonly tools: ToolSpec[],
     private readonly socket: WebSocket,
@@ -77,20 +79,36 @@ export class Agent {
   }
 }
 
-/** Connected agents by server name. Emits `change` when the set of agents or their tools changes. */
+/**
+ * Connected agents, by owner and server name. Each owner only ever sees their own servers. Emits `change` with
+ * the owner when the set of agents or their tools changes.
+ */
 export class AgentRegistry extends EventEmitter {
   private readonly agents = new Map<string, Agent>();
 
-  list(): Agent[] {
-    return [...this.agents.values()].sort((a, b) => a.info.name.localeCompare(b.info.name));
+  private static key(owner: string, name: string): string {
+    return `${owner}\u0000${name}`;
   }
 
-  get(name: string): Agent | undefined {
-    return this.agents.get(name);
+  list(owner: string): Agent[] {
+    return [...this.agents.values()]
+      .filter((a) => a.owner === owner)
+      .sort((a, b) => a.info.name.localeCompare(b.info.name));
   }
 
-  /** Takes over a freshly authenticated socket. The agent is registered once its `hello` is valid. */
-  accept(socket: WebSocket, log: (msg: string) => void): void {
+  owners(): string[] {
+    return [...this.agents.values()].map((a) => a.owner);
+  }
+
+  get(owner: string, name: string): Agent | undefined {
+    return this.agents.get(AgentRegistry.key(owner, name));
+  }
+
+  /**
+   * Takes over a freshly authenticated socket. The agent is registered once its `hello` is valid.
+   * @param fixedName when the relay already knows the server (paired servers), the name it must use
+   */
+  accept(socket: WebSocket, log: (msg: string) => void, owner: string, fixedName?: string): void {
     let agent: Agent | undefined;
     const fail = (message: string) => {
       socket.send(JSON.stringify({ type: 'error', message }));
@@ -117,13 +135,15 @@ export class AgentRegistry extends EventEmitter {
         const parsed = parseHello(msg);
         if (typeof parsed === 'string') return fail(parsed);
         clearTimeout(helloTimer);
-        agent = new Agent(parsed.server, parsed.tools, socket);
-        const previous = this.agents.get(agent.info.name);
+        const server = fixedName ? { ...parsed.server, name: fixedName } : parsed.server;
+        agent = new Agent(owner, server, parsed.tools, socket);
+        const key = AgentRegistry.key(owner, server.name);
+        const previous = this.agents.get(key);
         if (previous) previous.close('replaced by a new connection with the same name');
-        this.agents.set(agent.info.name, agent);
+        this.agents.set(key, agent);
         socket.send(JSON.stringify({ type: 'hello_ok' }));
-        log(`agent ${agent.info.name} connected (${agent.info.version}, ${agent.tools.length} tools)`);
-        this.emit('change');
+        log(`agent ${server.name} of ${owner} connected (${server.version}, ${agent.tools.length} tools)`);
+        this.emit('change', owner);
         return;
       }
       if (msg.type === 'result' && typeof msg.id === 'string') {
@@ -133,11 +153,12 @@ export class AgentRegistry extends EventEmitter {
 
     socket.on('close', () => {
       clearTimeout(helloTimer);
-      if (agent && this.agents.get(agent.info.name) === agent) {
-        this.agents.delete(agent.info.name);
+      const key = agent && AgentRegistry.key(agent.owner, agent.info.name);
+      if (agent && key && this.agents.get(key) === agent) {
+        this.agents.delete(key);
         agent.failAll(`The server ${agent.info.name} disconnected.`);
-        log(`agent ${agent.info.name} disconnected`);
-        this.emit('change');
+        log(`agent ${agent.info.name} of ${agent.owner} disconnected`);
+        this.emit('change', agent.owner);
       }
     });
   }

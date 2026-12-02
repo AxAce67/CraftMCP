@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createRelay, type Relay } from '../src/relay.js';
 import { parseHello } from '../src/agents.js';
+import { tokenAuth } from '../src/auth.js';
 
 const CLIENT = 'client-token-0123456789';
 const AGENT = 'agent-token-0123456789';
@@ -13,7 +15,7 @@ let port: number;
 const sockets: WebSocket[] = [];
 
 beforeEach(async () => {
-  relay = createRelay({ host: '127.0.0.1', port: 0, clientToken: CLIENT, agentToken: AGENT, timeoutMs: 1500 }, () => {});
+  relay = createRelay({ host: '127.0.0.1', port: 0, timeoutMs: 1500, auth: tokenAuth(CLIENT, AGENT), log: () => {} });
   port = await relay.listen();
 });
 
@@ -51,12 +53,24 @@ async function agent(name: string, tools = [tool('read_file')], token = AGENT): 
   return ws;
 }
 
-async function client(token = CLIENT): Promise<Client> {
+interface AnyClient {
+  listTools(): Promise<{ tools: { name: string; inputSchema: { properties?: Record<string, unknown>; required?: string[] } }[] }>;
+  callTool(p: { name: string; arguments: Record<string, unknown> }): Promise<{ content: unknown; isError?: boolean }>;
+  close(): Promise<void>;
+}
+
+/** A current (2026-07-28) client, or a 2025-era one with legacy = true. */
+async function client(token = CLIENT, legacy = false): Promise<AnyClient> {
+  const url = new URL(`http://127.0.0.1:${port}/mcp`);
+  const requestInit = { headers: { authorization: `Bearer ${token}` } };
+  if (legacy) {
+    const c = new LegacyClient({ name: 'legacy-client', version: '1.0.0' });
+    await c.connect(new LegacyTransport(url, { requestInit }));
+    return c as unknown as AnyClient;
+  }
   const c = new Client({ name: 'test-client', version: '1.0.0' });
-  await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {
-    requestInit: { headers: { authorization: `Bearer ${token}` } },
-  }));
-  return c;
+  await c.connect(new StreamableHTTPClientTransport(url, { requestInit }));
+  return c as unknown as AnyClient;
 }
 
 const text = (r: { content: unknown }) => (r.content as { text: string }[])[0].text;
@@ -91,6 +105,14 @@ describe('relay', () => {
     expect(missing.isError).toBe(true);
     const wrong = await c.callTool({ name: 'run_command', arguments: { server: 'lobby', path: 'x' } });
     expect(wrong.isError).toBe(true);
+    await c.close();
+  });
+
+  it('serves 2025-era clients too', async () => {
+    await agent('survival');
+    const c = await client(CLIENT, true);
+    expect((await c.listTools()).tools.map((t) => t.name)).toEqual(['list_servers', 'read_file']);
+    expect(text(await c.callTool({ name: 'read_file', arguments: { path: 'x' } }))).toBe('survival:read_file:{"path":"x"}');
     await c.close();
   });
 

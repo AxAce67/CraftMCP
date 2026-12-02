@@ -36,7 +36,7 @@ const text = (r) => r.content[0].text;
 
 try {
   await wait(() => serverLog, /Done \(/);
-  await wait(() => relayLog, /agent \S+ connected/);
+  await wait(() => relayLog, /agent \S+ of \S+ connected/);
   const client = new Client({ name: 'e2e', version: '1.0.0' });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${PORT}/mcp`), {
     requestInit: { headers: { authorization: `Bearer ${CLIENT}` } },
@@ -73,7 +73,7 @@ try {
   fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'allowed-levels: [read, modify, command, dangerous]'));
   relayLog = '';
   cmd('craftmcp reload');
-  await wait(() => relayLog, /agent \S+ connected/, 30000);
+  await wait(() => relayLog, /agent \S+ of \S+ connected/, 30000);
   await sleep(500);
   const time = await call('run_command', { command: 'time set day' });
   check('run_command returns the output', !time.isError && /time/i.test(text(time)), text(time));

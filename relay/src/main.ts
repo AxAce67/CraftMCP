@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { tokenAuth } from './auth.js';
 import { loadConfig } from './config.js';
 import { VERSION } from './mcp.js';
 import { createRelay } from './relay.js';
@@ -11,7 +11,14 @@ const configFile = args.find((a) => a.startsWith('--config='))?.slice('--config=
 const log = (msg: string) => console.error(`[craftmcp] ${msg}`);
 
 const { config, created } = loadConfig(configFile, process.env);
-const relay = createRelay(config, log, !stdio);
+const relay = createRelay({
+  host: config.host,
+  port: config.port,
+  timeoutMs: config.timeoutMs,
+  auth: tokenAuth(config.clientToken, config.agentToken),
+  log,
+  mcpOverHttp: !stdio,
+});
 const port = await relay.listen();
 log(`CraftMCP relay ${VERSION} on ${config.host}:${port}`);
 if (created) {
@@ -20,7 +27,7 @@ if (created) {
   if (!stdio) log(`  AI client:      http://${config.host}:${port}/mcp  with header  Authorization: Bearer ${config.clientToken}`);
 }
 if (stdio) {
-  await relay.mcpServer().connect(new StdioServerTransport());
+  relay.serveStdio('self');
   log('MCP on stdio');
 } else {
   log(`MCP endpoint: http://${config.host}:${port}/mcp`);
