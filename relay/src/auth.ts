@@ -14,17 +14,18 @@ export interface AgentIdentity {
   name?: string;
 }
 
+/** Serves one authenticated MCP request. */
+export type McpServe = (request: Request, caller: Caller) => Promise<Response>;
+
 /** How the relay recognises AI clients and server plugins. */
 export interface Authenticator {
-  mcp(req: IncomingMessage): Promise<Caller | null>;
+  /** Wraps MCP serving: authenticates each request and answers 401 with the right challenge otherwise. */
+  mcp(serve: McpServe): (request: Request) => Promise<Response>;
   agent(req: IncomingMessage): Promise<AgentIdentity | null>;
-  /** Extra headers for a 401 on /mcp, e.g. where to find the OAuth metadata. */
-  challenge(): Record<string, string>;
 }
 
-export function bearer(req: IncomingMessage): string | undefined {
-  const h = req.headers.authorization;
-  return h?.startsWith('Bearer ') ? h.slice(7) : undefined;
+export function bearer(header: string | null | undefined): string | undefined {
+  return header?.startsWith('Bearer ') ? header.slice(7) : undefined;
 }
 
 export function tokenMatches(given: string | undefined, token: string): boolean {
@@ -37,13 +38,18 @@ export function tokenMatches(given: string | undefined, token: string): boolean 
 /** A relay you run yourself: one account ("self") and two fixed tokens from the config. */
 export function tokenAuth(clientToken: string, agentToken: string): Authenticator {
   return {
-    async mcp(req) {
-      const t = bearer(req);
-      return tokenMatches(t, clientToken) ? { owner: 'self', clientId: 'token', token: t! } : null;
+    mcp: (serve) => async (request) => {
+      const t = bearer(request.headers.get('authorization'));
+      if (!tokenMatches(t, clientToken)) {
+        return new Response(JSON.stringify({ error: 'unauthorized' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json', 'www-authenticate': 'Bearer' },
+        });
+      }
+      return serve(request, { owner: 'self', clientId: 'token', token: t! });
     },
     async agent(req) {
-      return tokenMatches(bearer(req), agentToken) ? { owner: 'self' } : null;
+      return tokenMatches(bearer(req.headers.authorization), agentToken) ? { owner: 'self' } : null;
     },
-    challenge: () => ({ 'www-authenticate': 'Bearer' }),
   };
 }

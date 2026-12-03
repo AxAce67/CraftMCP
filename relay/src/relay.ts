@@ -1,6 +1,6 @@
-import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
+import { createServer, type Server as HttpServer } from 'node:http';
 import express, { type Express } from 'express';
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, type WebSocket } from 'ws';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { localhostHostValidation, toNodeHandler } from '@modelcontextprotocol/node';
@@ -18,6 +18,8 @@ export interface RelayOptions {
   mcpOverHttp?: boolean;
   /** Extra routes (login pages, OAuth, pairing) added before the MCP route. */
   routes?: (app: Express, registry: AgentRegistry) => void;
+  /** WebSocket paths that need no token, e.g. /pair, with their handlers. */
+  sockets?: Record<string, (ws: WebSocket) => void>;
 }
 
 export interface Relay {
@@ -39,7 +41,13 @@ export function createRelay(options: RelayOptions): Relay {
   const handler = createMcpHandler((ctx) => createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions), {
     onerror: (e) => log(`MCP: ${e.message}`),
   });
-  const mcp = toNodeHandler(handler);
+  const mcp = toNodeHandler({
+    fetch: auth.mcp((request, caller) =>
+      handler.fetch(request, {
+        authInfo: { token: caller.token, clientId: caller.clientId, scopes: [], extra: { owner: caller.owner } },
+      }),
+    ),
+  });
   registry.on('change', () => handler.notify.toolsChanged());
 
   const app = express();
@@ -52,17 +60,6 @@ export function createRelay(options: RelayOptions): Relay {
   if (options.mcpOverHttp !== false) {
     app.all('/mcp', async (req, res) => {
       if (hostCheck && !hostCheck(req, res)) return;
-      const caller = await auth.mcp(req);
-      if (!caller) {
-        res.status(401).set(auth.challenge()).json({ error: 'unauthorized' });
-        return;
-      }
-      (req as IncomingMessage & { auth?: unknown }).auth = {
-        token: caller.token,
-        clientId: caller.clientId,
-        scopes: [],
-        extra: { owner: caller.owner },
-      };
       try {
         await mcp(req as never, res as never);
       } catch (e) {
@@ -76,6 +73,11 @@ export function createRelay(options: RelayOptions): Relay {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
   http.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://relay');
+    const open = options.sockets?.[url.pathname];
+    if (open) {
+      wss.handleUpgrade(req, socket, head, (ws) => open(ws));
+      return;
+    }
     const identity = url.pathname === '/agent' ? await auth.agent(req) : null;
     if (!identity) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');

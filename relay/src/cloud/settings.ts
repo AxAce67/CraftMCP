@@ -1,0 +1,34 @@
+/** Settings of the hosted relay, from environment variables. */
+export interface CloudSettings {
+  /** Public origin, e.g. https://craftmcp.aki.sh (no trailing slash). */
+  publicUrl: string;
+  databaseUrl: string;
+  /** Signs sessions and tokens. At least 32 characters. */
+  secret: string;
+  discord?: { clientId: string; clientSecret: string };
+  /** smtps://user:pass@host:465. Without it, sign-in codes are written to the log (development only). */
+  smtpUrl?: string;
+  mailFrom: string;
+}
+
+export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
+  const need = (name: string) => {
+    const v = env[name]?.trim();
+    if (!v) throw new Error(`${name} is required in cloud mode`);
+    return v;
+  };
+  const publicUrl = need('CRAFTMCP_PUBLIC_URL').replace(/\/+$/, '');
+  const secret = need('BETTER_AUTH_SECRET');
+  if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters');
+  const discord = env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
+    ? { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET }
+    : undefined;
+  return {
+    publicUrl,
+    databaseUrl: need('DATABASE_URL'),
+    secret,
+    discord,
+    smtpUrl: env.SMTP_URL?.trim() || undefined,
+    mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@aki.sh>',
+  };
+}

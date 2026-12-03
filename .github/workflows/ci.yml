@@ -24,6 +24,14 @@ jobs:
 
   relay:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: craftmcp
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,6 +45,8 @@ jobs:
         working-directory: relay
       - run: pnpm typecheck && pnpm test
         working-directory: relay
+        env:
+          CRAFTMCP_TEST_DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/craftmcp
 
   # The relay, a real Paper server with the plugin, and an MCP client like an AI would use.
   e2e:
