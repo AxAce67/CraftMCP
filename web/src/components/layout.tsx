@@ -33,7 +33,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur-sm">
       <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-8 px-5 sm:px-8">
-        <Link to="/"><Wordmark /></Link>
+        <Link to="/" className="flex items-center"><Wordmark /></Link>
         <nav className="hidden items-center gap-6 sm:flex">
           <NavLink to="/docs" className={link}>{t('nav.docs')}</NavLink>
           <a href={GITHUB} className="text-[13px] text-muted hover:text-fg">{t('nav.github')}</a>
@@ -94,7 +94,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="flex h-14 items-center justify-between border-b border-line px-5 sm:px-8">
-        <Link to="/"><Wordmark /></Link>
+        <Link to="/" className="flex items-center"><Wordmark /></Link>
         <LanguageToggle />
       </div>
       <main className="flex flex-1 justify-center px-5 pt-[10vh] pb-16">
@@ -187,7 +187,7 @@ export function DashboardLayout() {
       <div className="min-h-dvh">
         <header className="border-b border-line bg-bg">
           <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-3 px-5 sm:px-8">
-            <Link to="/dashboard" className="text-fg"><Logo size={22} /></Link>
+            <Link to="/dashboard" className="flex items-center text-fg"><Logo size={22} /></Link>
             <span className="text-line-strong">/</span>
             <span className="truncate text-[13px] font-medium">{me.name || me.email.split('@')[0]}</span>
             <div className="ml-auto flex items-center gap-4">

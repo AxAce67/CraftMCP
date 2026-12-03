@@ -9,7 +9,7 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 /** The mark: an isometric block, drawn in the text colour. */
 export function Logo({ size = 20 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="block shrink-0">
       <rect width="32" height="32" rx="6" fill="currentColor" />
       <path d="M16 6 25 11v10l-9 5-9-5V11z M7 11l9 5 9-5M16 16v10" fill="none" stroke="var(--bg)" strokeWidth="2.2" strokeLinejoin="round" />
     </svg>
@@ -18,7 +18,7 @@ export function Logo({ size = 20 }: { size?: number }) {
 
 export function Wordmark() {
   return (
-    <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-fg">
+    <span className="flex items-center gap-2 text-[15px] leading-none font-semibold tracking-[-0.01em] text-fg">
       <Logo />
       CraftMCP
     </span>
