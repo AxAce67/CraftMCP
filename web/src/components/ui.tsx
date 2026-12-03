@@ -227,3 +227,14 @@ export const table = {
   td: 'border-b border-line px-4 py-3 align-middle first:pl-5 last:pr-5',
   row: 'group last:[&>td]:border-b-0',
 };
+
+/** Text where `backticks` mark code, so commands and paths stand out in translated strings. */
+export function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/`([^`]+)`/).map((part, i) => i % 2
+        ? <code key={i} className="rounded border border-line bg-code px-1 py-px font-mono text-[0.9em]">{part}</code>
+        : part)}
+    </>
+  );
+}

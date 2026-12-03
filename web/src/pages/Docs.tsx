@@ -1,16 +1,35 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GITHUB } from '../components/layout';
-import { CodeBlock, CopyField, cx } from '../components/ui';
+import { CodeBlock, CopyField, cx, Rich } from '../components/ui';
 
 function Step({ id, n, title, children }: { id: string; n: number; title: string; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20 border-t border-line py-10 first:border-t-0 first:pt-0">
-      <h2 className="text-lg font-semibold tracking-[-0.01em]"><span className="mr-2 font-mono text-sm text-muted">{n}.</span>{title}</h2>
+      <h2 className="text-lg font-semibold tracking-[-0.01em]"><span className="mr-1.5 font-normal text-muted">{n}.</span>{title}</h2>
       <div className="mt-4 space-y-4 text-[14px] leading-relaxed">{children}</div>
     </section>
   );
+}
+
+/** The section nearest the top of the screen, for the table of contents. */
+function useCurrentSection(ids: string[]): string {
+  const [current, setCurrent] = useState('');
+  useEffect(() => {
+    const update = () => {
+      let found = '';
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top < 140) found = id;
+      }
+      setCurrent(found);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+  return current;
 }
 
 /** How to add the MCP URL in the common clients. */
@@ -39,7 +58,7 @@ function Clients({ url }: { url: string }) {
           </button>
         ))}
       </div>
-      <div className="p-4">{tabs.find((tab) => tab.id === active)?.body}</div>
+      <div className="p-4 [&>div]:-m-4 [&>div]:rounded-none [&>div]:border-0">{tabs.find((tab) => tab.id === active)?.body}</div>
     </div>
   );
 }
@@ -47,6 +66,7 @@ function Clients({ url }: { url: string }) {
 export default function Docs() {
   const { t } = useI18n();
   const url = `${location.origin}/mcp`;
+  const current = useCurrentSection(['install', 'pair', 'connect', 'levels', 'examples']);
   const toc = [
     { id: 'install', title: t('docs.1.title') },
     { id: 'pair', title: t('docs.2.title') },
@@ -58,8 +78,10 @@ export default function Docs() {
     <div className="mx-auto grid max-w-[1120px] gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[200px_1fr]">
       <aside className="hidden lg:block">
         <nav className="sticky top-24 space-y-1 text-[13px]">
-          <p className="mb-3 text-xs font-medium text-muted">{t('docs.title')}</p>
-          {toc.map((s) => <a key={s.id} href={`#${s.id}`} className="block py-1 text-muted hover:text-fg">{s.title}</a>)}
+          <p className="mb-2 text-[13px] font-semibold">{t('docs.title')}</p>
+          {toc.map((s, i) => (
+            <a key={s.id} href={`#${s.id}`} className={cx('block border-l py-1 pl-3', current === s.id || (!current && i === 0) ? 'border-fg text-fg' : 'border-line text-muted hover:text-fg')}>{s.title}</a>
+          ))}
         </nav>
       </aside>
       <div className="max-w-[720px] min-w-0">
@@ -69,7 +91,7 @@ export default function Docs() {
 
         <div className="mt-12">
           <Step id="install" n={1} title={t('docs.1.title')}>
-            <p>{t('docs.1.body')}</p>
+            <p><Rich text={t('docs.1.body')} /></p>
             <a href={`${GITHUB}/releases`} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
               {t('docs.1.link')} <ArrowUpRight className="size-3.5" />
             </a>
@@ -77,7 +99,7 @@ export default function Docs() {
           <Step id="pair" n={2} title={t('docs.2.title')}>
             <p>{t('docs.2.body')}</p>
             <CodeBlock>/craftmcp pair</CodeBlock>
-            <p>{t('docs.2.after')}</p>
+            <p><Rich text={t('docs.2.after')} /></p>
           </Step>
           <Step id="connect" n={3} title={t('docs.3.title')}>
             <p>{t('docs.3.body')}</p>
@@ -86,9 +108,9 @@ export default function Docs() {
             <p className="text-[13px] text-muted">{t('docs.3.other')}</p>
           </Step>
           <Step id="levels" n={4} title={t('docs.4.title')}>
-            <p>{t('docs.4.body')}</p>
+            <p><Rich text={t('docs.4.body')} /></p>
             <CodeBlock label="plugins/CraftMCP/config.yml">allowed-levels: [read, modify, command]</CodeBlock>
-            <p>{t('docs.4.after')}</p>
+            <p><Rich text={t('docs.4.after')} /></p>
           </Step>
           <Step id="examples" n={5} title={t('docs.5.title')}>
             <ul className="divide-y divide-line rounded-md border border-line">

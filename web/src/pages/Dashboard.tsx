@@ -5,7 +5,7 @@ import { api, ApiError, type Activity, type App, type Server } from '../api';
 import { useI18n, useRelativeTime } from '../i18n';
 import { PageTitle, useMe } from '../components/layout';
 import {
-  Avatar, Badge, Button, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Select, Spinner, Status, table,
+  Avatar, Badge, Button, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Rich, Select, Spinner, Status, table,
 } from '../components/ui';
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefined, () => void, unknown] {
@@ -111,7 +111,7 @@ export function Overview() {
         {!shown ? <div className="px-5"><Spinner /></div> : servers!.length === 0 ? (
           <div className="px-5 py-14 text-center">
             <p className="text-[14px] font-medium">{t('dash.noServers.title')}</p>
-            <p className="mt-1 text-[13px] text-muted">{t('dash.noServers.body')}</p>
+            <p className="mt-1 text-[13px] text-muted"><Rich text={t('dash.noServers.body')} /></p>
             <code className="mt-4 inline-block rounded border border-line bg-code px-2.5 py-1 font-mono text-xs">/craftmcp pair</code>
           </div>
         ) : (
@@ -205,7 +205,7 @@ export function ServerPage() {
     [t('server.version'), server.version || '—'],
     [t('server.plugin'), server.plugin ? `CraftMCP ${server.plugin}` : '—'],
     [t('server.paired'), new Date(server.createdAt).toLocaleDateString(lang)],
-    [t('server.lastSeen'), server.online ? t('server.online') : ago(server.lastSeen)],
+    [t('server.lastSeen'), server.online ? '—' : ago(server.lastSeen)],
     [t('server.id'), <code className="font-mono text-xs">{server.id}</code>],
   ];
 
@@ -258,7 +258,7 @@ export function ServerPage() {
                 <thead>
                   <tr>
                     <th className={table.th}>{t('activity.tool')}</th>
-                    <th className={cx(table.th, 'hidden md:table-cell')} />
+                    <th className={cx(table.th, 'hidden md:table-cell')}>{t('server.description')}</th>
                     <th className={table.th}>{t('home.levels.level')}</th>
                     <th className={table.th}>{t('server.allowedShort')}</th>
                   </tr>

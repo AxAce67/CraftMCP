@@ -11,7 +11,7 @@ export const STATUS = 'https://status.aki.sh';
 function LanguageToggle({ className }: { className?: string }) {
   const { lang, setLang, t } = useI18n();
   return (
-    <button onClick={() => setLang(lang === 'ja' ? 'en' : 'ja')} className={cx('text-[13px] text-muted hover:text-fg', className)}>
+    <button onClick={() => setLang(lang === 'ja' ? 'en' : 'ja')} className={className ?? 'text-[13px] text-muted hover:text-fg'}>
       {t('nav.language')}
     </button>
   );
@@ -63,16 +63,18 @@ export function SiteFooter() {
           <Wordmark />
           <p className="mt-3 max-w-xs text-muted">{t('footer.tagline')}</p>
         </div>
-        <ul className="space-y-2 text-muted">
+        <ul className="space-y-2 text-muted sm:min-w-[140px]">
           <li><Link to="/docs" className="hover:text-fg">{t('nav.docs')}</Link></li>
           <li><Link to="/dashboard" className="hover:text-fg">{t('nav.dashboard')}</Link></li>
         </ul>
-        <ul className="space-y-2 text-muted">
+        <ul className="space-y-2 text-muted sm:min-w-[140px]">
           <li><a href={GITHUB} className="hover:text-fg">{t('footer.source')}</a></li>
           <li><a href={STATUS} className="hover:text-fg">{t('footer.status')}</a></li>
         </ul>
       </div>
-      <div className="mx-auto max-w-[1120px] border-t border-line px-5 py-5 text-xs text-muted sm:px-8">© {new Date().getFullYear()} AxAce67 · MIT License</div>
+      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
+        <div className="border-t border-line py-5 text-xs text-muted">© {new Date().getFullYear()} AxAce67 · MIT License</div>
+      </div>
     </footer>
   );
 }
@@ -144,7 +146,7 @@ function AccountMenu({ me }: { me: Me }) {
           <div className="py-1">
             <Link to="/dashboard/settings" onClick={() => setOpen(false)} className={item}>{t('dash.settings')}</Link>
             <Link to="/docs" onClick={() => setOpen(false)} className={item}>{t('nav.docs')}</Link>
-            <LanguageToggle className={cx(item, 'text-fg')} />
+            <LanguageToggle className={item} />
           </div>
           <div className="border-t border-line pt-1">
             <button onClick={signOut} className={item}>{t('dash.signOut')}</button>
@@ -220,7 +222,7 @@ export function DashboardLayout() {
 
 export function PageTitle({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.01em]">{title}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-[13px] text-muted">{description}</p>}
