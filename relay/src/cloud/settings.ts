@@ -29,6 +29,6 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     secret,
     discord,
     smtpUrl: env.SMTP_URL?.trim() || undefined,
-    mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@aki.sh>',
+    mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
   };
 }
