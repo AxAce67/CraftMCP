@@ -1,0 +1,118 @@
+// End-to-end test of the hosted relay: sign in, pair a real Paper server with /craftmcp pair, authorize an MCP
+// client with OAuth, use the server through it, and remove it again.
+// usage: node e2e/cloud.e2e.mjs <serverDir> <java>   (run scripts/cloud-e2e.sh, which prepares everything)
+import { spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(new URL('../relay/package.json', import.meta.url));
+const { Client, StreamableHTTPClientTransport } = await import(require.resolve('@modelcontextprotocol/client'));
+
+const [dir, java] = process.argv.slice(2);
+const PORT = 18788;
+const BASE = `http://127.0.0.1:${PORT}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`); };
+
+let relayLog = '', serverLog = '';
+const relay = spawn('node', [new URL('../relay/dist/main.js', import.meta.url).pathname, '--cloud'], {
+  env: { ...process.env, CRAFTMCP_HOST: '127.0.0.1', CRAFTMCP_PORT: String(PORT), CRAFTMCP_PUBLIC_URL: BASE,
+    DATABASE_URL: process.env.CRAFTMCP_TEST_DATABASE_URL, BETTER_AUTH_SECRET: 'e2e-secret-e2e-secret-e2e-secret-0123' },
+});
+relay.stderr.on('data', (d) => { relayLog += d; });
+const server = spawn(java, ['-Xmx1G', '-Duser.language=en', '-jar', 'paper.jar', 'nogui'], { cwd: dir });
+server.stdout.on('data', (d) => { serverLog += d; });
+server.stderr.on('data', (d) => { serverLog += d; });
+const cmd = (c) => server.stdin.write(c + '\n');
+const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
+async function wait(get, re, ms = 240000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const m = re.exec(plain(get())); if (m) return m; await sleep(200); }
+  throw new Error('timeout waiting for ' + re);
+}
+const json = { 'content-type': 'application/json', origin: BASE };
+
+try {
+  await wait(() => relayLog, /\(cloud\) on port/, 60000);
+  await wait(() => serverLog, /Done \(/);
+  check('an unpaired server does not connect', /Not connected yet: run \/craftmcp pair/.test(plain(serverLog)));
+
+  // sign in with an emailed code (written to the relay log without SMTP)
+  const email = 'owner@example.com';
+  await fetch(`${BASE}/api/auth/email-otp/send-verification-otp`, { method: 'POST', headers: json, body: JSON.stringify({ email, type: 'sign-in' }) });
+  const otp = (await wait(() => relayLog, /sign-in code for \S+: (\d{6})/, 10000))[1];
+  const signIn = await fetch(`${BASE}/api/auth/sign-in/email-otp`, { method: 'POST', headers: json, body: JSON.stringify({ email, otp }) });
+  const cookie = signIn.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  check('sign in with an emailed code', signIn.ok && cookie.includes('craftmcp'));
+
+  // pair
+  cmd('craftmcp pair');
+  const code = (await wait(() => serverLog, /Pairing code ([0-9A-Z]{4}-[0-9A-Z]{4})/, 20000))[1];
+  check('/craftmcp pair shows a code', !!code, code);
+  const pairPage = await (await fetch(`${BASE}/pair?code=${code}`, { headers: { cookie } })).text();
+  check('the pairing page names the server', pairPage.includes('lobby') && pairPage.includes('Paper'));
+  const confirmed = await fetch(`${BASE}/pair`, { method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/x-www-form-urlencoded' }, body: `code=${code}` });
+  check('the owner confirms the code', confirmed.ok);
+  await wait(() => serverLog, /Connected to the account of owner@example\.com as lobby/, 20000);
+  await wait(() => relayLog, /agent lobby of \S+ connected/, 20000);
+  const cfg = fs.readFileSync(path.join(dir, 'plugins/CraftMCP/config.yml'), 'utf8');
+  check('the token is stored in config.yml', /token: cmcp_[\w-]+/.test(cfg) && cfg.includes('server-name: lobby'));
+
+  // an AI client authorizes with OAuth
+  const redirect = 'http://localhost:33418/callback';
+  const reg = await (await fetch(`${BASE}/api/auth/oauth2/register`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ client_name: 'E2E AI', redirect_uris: [redirect], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }) })).json();
+  const verifier = randomBytes(32).toString('base64url');
+  const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: redirect, scope: 'openid offline_access',
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 'x', resource: `${BASE}/mcp` });
+  const auth = await fetch(`${BASE}/api/auth/oauth2/authorize?${q}`, { headers: { cookie }, redirect: 'manual' });
+  const consentUrl = new URL(auth.headers.get('location') ?? (await auth.json()).url, BASE);
+  const consentPage = await (await fetch(consentUrl, { headers: { cookie } })).text();
+  check('the consent page names the AI client', consentPage.includes('E2E AI'));
+  const consent = await (await fetch(`${BASE}/api/auth/oauth2/consent`, { method: 'POST', headers: { cookie, ...json }, body: JSON.stringify({ accept: true, oauth_query: consentUrl.search.slice(1) }) })).json();
+  const authCode = new URL(consent.url ?? consent.redirect_uri).searchParams.get('code');
+  const token = await (await fetch(`${BASE}/api/auth/oauth2/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code: authCode, redirect_uri: redirect, client_id: reg.client_id, code_verifier: verifier, resource: `${BASE}/mcp` }) })).json();
+  check('OAuth gives the AI client an access token', !!token.access_token);
+
+  const client = new Client({ name: 'e2e-ai', version: '1.0.0' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token.access_token}` } } }));
+  const tools = (await client.listTools()).tools.map((t) => t.name);
+  check('the AI sees the paired server\'s tools', tools.includes('server_status') && tools.includes('read_file'), `(${tools.length})`);
+  const status = await client.callTool({ name: 'server_status', arguments: {} });
+  check('the AI can use the server', !status.isError && /TPS/.test(status.content[0].text));
+
+  relayLog = '';
+  cmd('craftmcp reload');
+  await wait(() => relayLog, /agent lobby of \S+ connected/, 30000);
+  check('the stored token works after a reload', true);
+
+  // remove it from the account
+  const account = await (await fetch(`${BASE}/account`, { headers: { cookie } })).text();
+  const id = /\/account\/servers\/([0-9a-f-]+)\/remove/.exec(account)?.[1];
+  await fetch(`${BASE}/account/servers/${id}/remove`, { method: 'POST', headers: { cookie, origin: BASE }, redirect: 'manual' });
+  await wait(() => serverLog, /relay .*(401|closed)/i, 20000);
+  const after = (await client.listTools()).tools.map((t) => t.name);
+  check('a removed server is gone and cannot reconnect', !after.includes('server_status'));
+  await client.close();
+
+  const errors = plain(serverLog).split('\n').filter((l) => /ERROR|Exception/.test(l) && /CraftMCP/i.test(l));
+  check('no errors in the server log', errors.length === 0, errors.slice(0, 3).join(' | '));
+} catch (e) {
+  check('test ran to the end', false, e.message);
+} finally {
+  cmd('stop');
+  await Promise.race([new Promise((r) => server.on('exit', r)), sleep(30000)]);
+  server.kill();
+  relay.kill();
+}
+const failed = results.filter((r) => !r).length;
+console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
+if (failed) {
+  fs.writeFileSync(path.join(dir, 'relay.log'), relayLog);
+  console.log(`logs: ${dir}/logs/latest.log, ${dir}/relay.log`);
+}
+process.exit(failed ? 1 : 0);

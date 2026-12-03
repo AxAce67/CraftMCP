@@ -26,7 +26,7 @@ Sent once after connecting. Tools are described fully here, so the relay needs n
 }
 ```
 
-`name` must be unique among the agents of one relay; a second agent with the same name replaces the first.
+`name` must be unique among the agents of one account; a second agent with the same name replaces the first.
 `level` is one of `read`, `modify`, `command`, `dangerous` and is informational for the relay; the agent enforces it.
 
 ### relay → agent: `hello_ok` / `error`
@@ -49,6 +49,20 @@ Sent once after connecting. Tools are described fully here, so the relay needs n
 `text` is what the AI sees. Every `call` gets exactly one `result`, also when the tool fails, is not allowed or
 was not approved (`isError: true` with an explanation). The relay gives up after its timeout (default 120 s,
 long enough for an in-game approval) and reports a timeout to the AI.
+
+## Pairing (hosted relay)
+
+A server without a token pairs once over `ws(s)://<relay>/pair`, which needs no token:
+
+1. agent → relay: `{"type":"pair","protocol":1,"server":{...}}` (the same `server` object as in `hello`).
+2. relay → agent: `{"type":"pair_code","code":"ABCD-2345","url":"https://…/pair?code=ABCD-2345","expiresIn":600}`.
+   The plugin shows the code and the link; the owner opens it, signs in and confirms.
+3. relay → agent: `{"type":"paired","token":"cmcp_…","name":"lobby","account":"owner@example.com"}`, then the
+   relay closes the socket. The plugin stores the token and connects to `/agent` with it.
+
+`name` is the server's name within the account (made unique there); on a hosted relay it replaces the name sent
+in `hello`. The relay keeps only a hash of the token. Removing the server on the website closes its connection
+and invalidates the token. `{"type":"error",...}` and a closed socket mean the pairing failed or expired.
 
 ## Several agents
 

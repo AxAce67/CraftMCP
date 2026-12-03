@@ -19,7 +19,7 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
         List<String> warnings = new ArrayList<>();
         URI url;
         try {
-            url = URI.create(c.getString("relay.url", "ws://127.0.0.1:8787/agent").trim());
+            url = URI.create(c.getString("relay.url", "wss://craftmcp.aki.sh/agent").trim());
             if (!"ws".equals(url.getScheme()) && !"wss".equals(url.getScheme())) {
                 throw new IllegalArgumentException("must start with ws:// or wss://");
             }
@@ -28,9 +28,6 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
             url = null;
         }
         String token = c.getString("relay.token", "").trim();
-        if (token.isEmpty()) {
-            warnings.add("relay.token is empty; copy it from the relay's startup output");
-        }
         Set<Level> allowed = EnumSet.noneOf(Level.class);
         for (String s : c.getStringList("allowed-levels")) {
             try {

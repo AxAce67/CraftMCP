@@ -4,8 +4,9 @@
 language: auto
 
 relay:
-  # The relay this server connects to (see the relay's startup output).
-  url: "ws://127.0.0.1:8787/agent"
+  # The hosted relay, or your own (see its startup output).
+  url: "wss://craftmcp.aki.sh/agent"
+  # Filled in by /craftmcp pair. For a relay you run yourself, copy it from the relay's startup output.
   token: ""
 
 # The name the AI sees for this server. Empty: the server folder's name.

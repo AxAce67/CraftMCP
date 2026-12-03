@@ -1,5 +1,7 @@
 package sh.aki.craftmcp.paper;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -9,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import sh.aki.craftmcp.common.AuditLog;
 import sh.aki.craftmcp.common.CommandPolicy;
 import sh.aki.craftmcp.common.Guard;
+import sh.aki.craftmcp.common.Pairing;
 import sh.aki.craftmcp.common.PathPolicy;
 import sh.aki.craftmcp.common.RelayClient;
 import sh.aki.craftmcp.common.Tool;
@@ -32,6 +35,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     private volatile Messages messages;
     private Approvals approvals;
     private RelayClient relay;
+    private Pairing pairing;
 
     @Override
     public void onEnable() {
@@ -59,7 +63,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
             getLogger().severe("Could not load messages: " + e);
         }
         if (settings.relayUrl() == null || settings.relayToken().isEmpty()) {
-            getLogger().warning("Not connecting: set relay.url and relay.token in plugins/CraftMCP/config.yml, then /craftmcp reload");
+            getLogger().warning("Not connected yet: run /craftmcp pair (or set relay.token for a relay you run yourself)");
             return;
         }
         PathPolicy paths = new PathPolicy(root, settings.allowedFiles(), settings.deniedFiles());
@@ -72,15 +76,22 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb()));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,
                 new AuditLog(getDataFolder().toPath().resolve("audit.log"), getLogger()));
-        relay = new RelayClient(settings.relayUrl(), settings.relayToken(),
-                new RelayClient.ServerInfo(settings.serverName(), "paper", Bukkit.getName() + " " + Bukkit.getVersion(),
-                        getPluginMeta().getVersion()), tools, guard, getLogger());
+        relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, getLogger());
         relay.start();
         getLogger().info("CraftMCP " + getPluginMeta().getVersion() + ": " + tools.size() + " tools, allowed levels "
                 + settings.allowed().stream().map(l -> l.id()).sorted().collect(Collectors.joining(", ")));
     }
 
+    private RelayClient.ServerInfo serverInfo() {
+        return new RelayClient.ServerInfo(settings.serverName(), "paper", Bukkit.getName() + " " + Bukkit.getVersion(),
+                getPluginMeta().getVersion());
+    }
+
     private void stop() {
+        if (pairing != null) {
+            pairing.cancel();
+            pairing = null;
+        }
         if (approvals != null) {
             approvals.denyAll();
         }
@@ -122,6 +133,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                     messages.send(sender, "approval.unknown", args.length < 2 ? "" : args[1]);
                 }
             }
+            case "pair" -> pair(sender);
             case "reload" -> {
                 stop();
                 start();
@@ -132,10 +144,52 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         return true;
     }
 
+    /** Asks the relay for a code; once the owner confirms it on the website, stores the token and connects. */
+    private void pair(CommandSender sender) {
+        if (settings.relayUrl() == null) {
+            messages.send(sender, "pair.no-url");
+            return;
+        }
+        if (pairing != null) {
+            messages.send(sender, "pair.busy");
+            return;
+        }
+        messages.send(sender, "pair.starting", settings.relayUrl().getHost());
+        pairing = Pairing.start(settings.relayUrl(), serverInfo(), new Pairing.Listener() {
+            @Override
+            public void code(String code, String url, int expiresIn) {
+                Component link = messages.get(sender, "pair.link", url).clickEvent(ClickEvent.openUrl(url));
+                Bukkit.getScheduler().runTask(CraftMcpPlugin.this,
+                        () -> messages.send(sender, "pair.code", code, link, Math.max(1, expiresIn / 60)));
+            }
+
+            @Override
+            public void paired(String token, String name, String account) {
+                Bukkit.getScheduler().runTask(CraftMcpPlugin.this, () -> {
+                    pairing = null;
+                    getConfig().set("relay.token", token);
+                    saveConfig();
+                    stop();
+                    start();
+                    messages.send(sender, "pair.done", name, account);
+                    getLogger().info("Paired with " + settings.relayUrl().getHost() + " as " + name);
+                });
+            }
+
+            @Override
+            public void failed(String message) {
+                Bukkit.getScheduler().runTask(CraftMcpPlugin.this, () -> {
+                    pairing = null;
+                    messages.send(sender, "pair.failed", message);
+                });
+            }
+        });
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1 && sender.hasPermission("craftmcp.admin")) {
-            return List.of("status", "approve", "deny", "reload").stream()
+            return List.of("status", "pair", "approve", "deny", "reload").stream()
                     .filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();

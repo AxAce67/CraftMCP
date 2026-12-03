@@ -8,13 +8,13 @@ website: https://github.com/AxAce67/CraftMCP
 
 commands:
   craftmcp:
-    description: CraftMCP status and approvals
-    usage: /craftmcp [status|approve|deny|reload]
+    description: CraftMCP status, pairing and approvals
+    usage: /craftmcp [status|pair|approve|deny|reload]
     aliases: [cmcp]
 
 permissions:
   craftmcp.admin:
-    description: See the status, reload, and approve or deny AI actions.
+    description: See the status, pair the server, reload, and approve or deny AI actions.
     default: op
     children:
       craftmcp.approve: true
