@@ -1,6 +1,15 @@
+<div align="center">
+
 # CraftMCP
 
+AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur）の構築と管理を安全に任せられる、プラグインと MCP サーバー
+
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+
 [English](README.md) | **日本語**
+
+</div>
 
 AI に話しかけるだけで、Minecraft サーバーの構築・設定・管理を安全に任せられるようにするプロジェクトです。
 MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cursor、VS Code など）からも使える
@@ -70,6 +79,26 @@ Node.js 22 以降が必要です。
 `relay/src/cloud/settings.ts` を参照）。
 
 コマンドなども許可したいときは、プラグインの設定の `allowed-levels` を `[read, modify, command, dangerous]` のようにします。
+
+## フォルダー構成
+
+| フォルダー | |
+|---|---|
+| `plugin/common` | Java の共通部分: ツール、ガード（レベル・承認・回数制限・記録）、パスと秘密の値の扱い、中継との通信 |
+| `plugin/paper` | Paper プラグイン |
+| `relay` | MCP サーバーと中継（TypeScript、公式の MCP SDK）。`relay/src/cloud` が公開版の部分（アカウント、OAuth、ペアリング） |
+| `docs` | [通信の形式](docs/protocol.md)と[要件](docs/requirements.ja.md) |
+| `e2e`、`scripts` | 実際の Paper サーバーと MCP クライアントを使う通しのテスト |
+
+## 開発
+
+```bash
+./gradlew build                        # Java のプラグインと単体テスト
+cd relay && pnpm test                  # 中継のテスト
+scripts/e2e.sh 1.21.11                 # 中継 + 実際の Paper サーバー + MCP クライアント
+scripts/cloud-test.sh                  # 公開版の中継（Docker の PostgreSQL を使う）
+scripts/cloud-e2e.sh 1.21.11           # 公開版の中継 + /craftmcp pair + OAuth（実際の Paper サーバー）
+```
 
 ## ライセンス
 

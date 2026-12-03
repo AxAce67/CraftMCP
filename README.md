@@ -1,6 +1,15 @@
+<div align="center">
+
 # CraftMCP
 
+A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur) safely
+
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+
 **English** | [日本語](README.ja.md)
+
+</div>
 
 Let AI assistants set up and manage Minecraft servers in plain language, safely. CraftMCP is an
 [MCP](https://modelcontextprotocol.io) server for any MCP client (Claude, ChatGPT, Gemini, Cursor, VS Code, ...)
