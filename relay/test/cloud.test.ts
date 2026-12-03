@@ -1,4 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -8,6 +11,7 @@ import { startCloud, type CloudRelay } from '../src/cloud/index.js';
 const DATABASE_URL = process.env.CRAFTMCP_TEST_DATABASE_URL;
 const PORT = 18799;
 const BASE = `http://127.0.0.1:${PORT}`;
+const webRoot = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 let cloud: CloudRelay;
 const codes = new Map<string, string>();
@@ -20,6 +24,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
       databaseUrl: DATABASE_URL!,
       secret: 'test-secret-test-secret-test-secret-0123',
       mailFrom: 'test@example.com',
+      webRoot,
     }, { host: '127.0.0.1', port: PORT, timeoutMs: 3000 }, (m) => {
       const otp = /sign-in code for (\S+): (\d{6})/.exec(m);
       if (otp) codes.set(otp[1], otp[2]);
@@ -56,11 +61,10 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     ws.send(JSON.stringify({ type: 'pair', protocol: 1, server: { name, platform: 'paper', version: 'Paper 1.21', plugin: '0.2.0' } }));
     await until(() => messages.some((m) => m.type === 'pair_code'));
     const code = messages.find((m) => m.type === 'pair_code')!.code;
-    const page = await fetch(`${BASE}/pair?code=${code}`, { headers: { cookie } });
-    expect(await page.text()).toContain(name);
-    const done = await fetch(`${BASE}/pair`, {
-      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/x-www-form-urlencoded' },
-      body: `code=${code}`,
+    const info = await (await fetch(`${BASE}/api/v1/pair/${code}`, { headers: { cookie } })).json();
+    expect(info.name).toBe(name);
+    const done = await fetch(`${BASE}/api/v1/pair`, {
+      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ code }),
     });
     expect(done.status).toBe(200);
     await until(() => messages.some((m) => m.type === 'paired'));
@@ -78,7 +82,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
       const m = JSON.parse(d.toString());
       if (m.type === 'call') ws.send(JSON.stringify({ type: 'result', id: m.id, isError: false, text: `ran ${m.tool}` }));
     });
-    ws.send(JSON.stringify({ type: 'hello', protocol: 1, server: { name: 'ignored', platform: 'paper', version: 'x', plugin: '0.2.0' },
+    ws.send(JSON.stringify({ type: 'hello', protocol: 1, server: { name: 'ignored', platform: 'paper', version: 'x', plugin: '0.2.0', allowed: ['read'] },
       tools: [{ name: tool, description: 'd', inputSchema: { type: 'object', properties: {} }, level: 'read' }] }));
     await ok;
     return ws;
@@ -154,8 +158,20 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect((await bobAi.listTools()).tools.map((t) => t.name)).toEqual(['list_servers']);
     const denied = await bobAi.callTool({ name: 'read_file', arguments: {} });
     expect(denied.isError).toBe(true);
-    const page = await (await fetch(`${BASE}/account`, { headers: { cookie: bob } })).text();
-    expect(page).not.toContain('survival');
+    expect(await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: bob } })).json()).toEqual([]);
+
+    // the call above is in Alice's activity log, without its arguments or result
+    const log = await (await fetch(`${BASE}/api/v1/activity`, { headers: { cookie: alice } })).json();
+    expect(log).toMatchObject([{ server: 'survival', tool: 'read_file', client: 'Test AI', ok: true }]);
+    expect(await (await fetch(`${BASE}/api/v1/activity`, { headers: { cookie: bob } })).json()).toEqual([]);
+
+    // revoking the app stops its token at once
+    const apps = await (await fetch(`${BASE}/api/v1/apps`, { headers: { cookie: alice } })).json();
+    expect(apps.map((a: { name: string }) => a.name)).toEqual(['Test AI']);
+    expect(apps[0].lastUsed).toBeTruthy();
+    const revoked = await fetch(`${BASE}/api/v1/apps/${apps[0].id}`, { method: 'DELETE', headers: { cookie: alice, origin: BASE } });
+    expect(revoked.status).toBe(204);
+    await expect(aliceAi.listTools()).rejects.toThrow();
 
     await expect(connectAgent('cmcp_wrong')).rejects.toThrow(/401/);
     await aliceAi.close();
@@ -182,12 +198,43 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     const carol = await signIn('carol@example.com');
     const ws = await connectAgent(await pair(carol, 'lobby'));
     const closed = new Promise((r) => ws.once('close', r));
-    const id = /\/account\/servers\/([0-9a-f-]+)\/remove/.exec(await (await fetch(`${BASE}/account`, { headers: { cookie: carol } })).text())![1];
-    const removed = await fetch(`${BASE}/account/servers/${id}/remove`, { method: 'POST', headers: { cookie: carol, origin: BASE }, redirect: 'manual' });
-    expect(removed.status).toBe(303);
-    await closed;
-    const forged = await fetch(`${BASE}/account/servers/${id}/remove`, { method: 'POST', headers: { cookie: carol, origin: 'https://evil.example' } });
+    const [server] = await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: carol } })).json();
+    expect(server).toMatchObject({ name: 'lobby', online: true, allowed: ['read'] });
+
+    const forged = await fetch(`${BASE}/api/v1/servers/${server.id}`, { method: 'DELETE', headers: { cookie: carol, origin: 'https://evil.example' } });
     expect(forged.status).toBe(403);
+    const other = await signIn('dave@example.com');
+    expect((await fetch(`${BASE}/api/v1/servers/${server.id}`, { headers: { cookie: other } })).status).toBe(404);
+
+    const removed = await fetch(`${BASE}/api/v1/servers/${server.id}`, { method: 'DELETE', headers: { cookie: carol, origin: BASE } });
+    expect(removed.status).toBe(204);
+    await closed;
+    expect(await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: carol } })).json()).toEqual([]);
+  });
+
+  it('renames a server and reconnects it under the new name', async () => {
+    const erin = await signIn('erin@example.com');
+    const ws = await connectAgent(await pair(erin, 'old-name'));
+    const closed = new Promise((r) => ws.once('close', r));
+    const [server] = await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: erin } })).json();
+    const rename = (name: string) => fetch(`${BASE}/api/v1/servers/${server.id}`, {
+      method: 'PATCH', headers: { cookie: erin, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ name }),
+    });
+    expect((await rename('bad name!')).status).toBe(400);
+    expect((await rename('new-name')).status).toBe(200);
+    await closed;
+    expect((await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: erin } })).json())[0].name).toBe('new-name');
+  });
+
+  it('needs a session for the API and serves the website', async () => {
+    expect((await fetch(`${BASE}/api/v1/servers`)).status).toBe(401);
+    expect((await fetch(`${BASE}/api/v1/nope`, { headers: { cookie: await signIn('frank@example.com') } })).status).toBe(404);
+    if (!fs.existsSync(path.join(webRoot, 'index.html'))) return; // web/ not built
+    const page = await fetch(`${BASE}/dashboard/apps`, { headers: { accept: 'text/html' } });
+    expect(page.status).toBe(200);
+    expect(page.headers.get('content-security-policy')).toContain("script-src 'self'");
+    expect(await page.text()).toContain('<div id="root">');
+    expect((await fetch(`${BASE}/no-such-page`, { headers: { accept: 'text/html' } })).status).toBe(404);
   });
 });
 

@@ -61,6 +61,17 @@ export class ServerStore {
     return r.rows[0] ? row(r.rows[0]) : null;
   }
 
+  /** Renames a server; null when the name is taken in this account. */
+  async rename(ownerId: string, id: string, name: string): Promise<PairedServer | null> {
+    try {
+      const r = await this.db.query(`update craftmcp_server set name = $3 where owner_id = $1 and id = $2 returning *`, [ownerId, id, name]);
+      return r.rows[0] ? row(r.rows[0]) : null;
+    } catch (e) {
+      if ((e as { code?: string }).code === '23505') return null;
+      throw e;
+    }
+  }
+
   async remove(ownerId: string, id: string): Promise<PairedServer | null> {
     const r = await this.db.query(`delete from craftmcp_server where owner_id = $1 and id = $2 returning *`, [ownerId, id]);
     return r.rows[0] ? row(r.rows[0]) : null;

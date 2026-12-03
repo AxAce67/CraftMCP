@@ -40,16 +40,28 @@ export function toolSchema(o: Offered, several: boolean): Record<string, unknown
   return schema;
 }
 
+/** One finished tool call, for the activity log. Never contains arguments or results. */
+export interface CallRecord {
+  owner: string;
+  server: string;
+  tool: string;
+  client: string;
+  clientId: string;
+  ok: boolean;
+  ms: number;
+}
+
 export interface McpOptions {
   timeoutMs: number;
   log: (msg: string) => void;
+  record?: (call: CallRecord) => void;
 }
 
 /**
  * An MCP server for one account. The relay builds one per request (or per stdio connection); it only ever sees
  * the servers of {@code owner}.
  */
-export function createMcpServer(registry: AgentRegistry, owner: string, options: McpOptions): Server {
+export function createMcpServer(registry: AgentRegistry, owner: string, options: McpOptions, clientId = ''): Server {
   const server = new Server(
     { name: 'craftmcp', version: VERSION },
     { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS },
@@ -103,7 +115,9 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
     const meta = request.params._meta as Record<string, { name?: string }> | undefined;
     const client = meta?.[CLIENT_INFO_META_KEY]?.name ?? server.getClientVersion()?.name ?? 'unknown client';
     options.log(`${client} -> ${agent.info.name}: ${name}`);
+    const started = Date.now();
     const result = await agent.call(name, args, client, options.timeoutMs);
+    options.record?.({ owner, server: agent.info.name, tool: name, client, clientId, ok: !result.isError, ms: Date.now() - started });
     return { content: [{ type: 'text' as const, text: result.text }], isError: result.isError };
   });
 

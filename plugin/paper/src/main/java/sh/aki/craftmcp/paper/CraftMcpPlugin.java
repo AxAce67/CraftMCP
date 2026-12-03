@@ -84,7 +84,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
 
     private RelayClient.ServerInfo serverInfo() {
         return new RelayClient.ServerInfo(settings.serverName(), "paper", Bukkit.getName() + " " + Bukkit.getVersion(),
-                getPluginMeta().getVersion());
+                getPluginMeta().getVersion(), settings.allowed().stream().map(l -> l.id()).sorted().toList());
     }
 
     private void stop() {

@@ -19,13 +19,15 @@ Sent once after connecting. Tools are described fully here, so the relay needs n
 {
   "type": "hello",
   "protocol": 1,
-  "server": {"name": "survival", "platform": "paper", "version": "Paper 1.21.11-...", "plugin": "0.1.0"},
+  "server": {"name": "survival", "platform": "paper", "version": "Paper 1.21.11-...", "plugin": "0.1.0",
+             "allowed": ["modify", "read"]},
   "tools": [
     {"name": "server_status", "description": "...", "inputSchema": {"type": "object", "properties": {}}, "level": "read"}
   ]
 }
 ```
 
+`server.allowed` (optional) lists the levels the server allows; the relay only shows it to the owner.
 `name` must be unique among the agents of one account; a second agent with the same name replaces the first.
 `level` is one of `read`, `modify`, `command`, `dangerous` and is informational for the relay; the agent enforces it.
 

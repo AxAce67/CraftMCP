@@ -61,8 +61,8 @@ Requirements: Paper 1.20.6 – 26.x (or Purpur), Java 21+. Build the plugin with
 3. Add `https://craftmcp.aki.sh/mcp` to your AI client as a remote MCP server. It signs in with OAuth by itself.
    For example, in Claude Code: `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`.
 
-Your servers are listed on [craftmcp.aki.sh/account](https://craftmcp.aki.sh/account), where you
-can also remove a server.
+The [dashboard](https://craftmcp.aki.sh/dashboard) shows your servers and their tools, what the AI did
+and which AI apps are connected. You can rename or remove a server and disconnect an app there.
 
 ### With a relay you run yourself
 
@@ -88,7 +88,8 @@ Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, comm
 |---|---|
 | `plugin/common` | Shared Java: tools, guard (levels, approval, rate limit, audit), path and secret handling, relay client |
 | `plugin/paper` | The Paper plugin |
-| `relay` | The MCP server and relay (TypeScript, official MCP SDK); `relay/src/cloud` is the hosted part (accounts, OAuth, pairing) |
+| `relay` | The MCP server and relay (TypeScript, official MCP SDK); `relay/src/cloud` is the hosted part (accounts, OAuth, pairing, dashboard API) |
+| `web` | The website and dashboard of the hosted version (React, Vite) |
 | `docs` | [Protocol](docs/protocol.md) and [requirements](docs/requirements.ja.md) |
 | `e2e`, `scripts` | End-to-end tests with a real Paper server and an MCP client |
 
@@ -97,6 +98,7 @@ Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, comm
 ```bash
 ./gradlew build                        # Java plugins and unit tests
 cd relay && pnpm test                  # relay tests
+cd web && pnpm dev                     # website, with the API proxied to a local relay on :8787
 scripts/e2e.sh 1.21.11                 # relay + real Paper server + MCP client
 scripts/cloud-test.sh                  # hosted relay against PostgreSQL in Docker
 scripts/cloud-e2e.sh 1.21.11           # hosted relay + /craftmcp pair + OAuth with a real Paper server

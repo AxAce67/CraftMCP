@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /** Settings of the hosted relay, from environment variables. */
 export interface CloudSettings {
   /** Public origin, e.g. https://craftmcp.aki.sh (no trailing slash). */
@@ -11,6 +13,8 @@ export interface CloudSettings {
   mailFrom: string;
   /** Header with the client's address set by the reverse proxy in front (e.g. cf-connecting-ip). Empty: the socket's. */
   clientIpHeader?: string;
+  /** The built website (web/dist). */
+  webRoot?: string;
 }
 
 export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
@@ -33,5 +37,6 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     smtpUrl: env.SMTP_URL?.trim() || undefined,
     mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
     clientIpHeader: env.CRAFTMCP_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
+    webRoot: env.CRAFTMCP_WEB_ROOT?.trim() || fileURLToPath(new URL('../../../web/dist', import.meta.url)),
   };
 }

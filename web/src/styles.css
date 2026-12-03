@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-jp";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Colours: quiet neutrals with one green accent. Light by default, dark when the system is dark. */
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f7f8f7;
+  --card: #ffffff;
+  --fg: #16181a;
+  --muted: #646b70;
+  --line: #e4e7e5;
+  --line-strong: #d3d8d5;
+  --accent: #14915a;
+  --accent-fg: #ffffff;
+  --accent-soft: #e8f6ef;
+  --danger: #c93838;
+  --danger-soft: #fdeeee;
+  --warn: #b7791f;
+  --warn-soft: #fdf5e6;
+  --code: #f3f5f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0d0c;
+    --bg-subtle: #101312;
+    --card: #121614;
+    --fg: #e8ebe9;
+    --muted: #8d9692;
+    --line: #222826;
+    --line-strong: #2e3532;
+    --accent: #3ecf8e;
+    --accent-fg: #06110b;
+    --accent-soft: #0f2a1d;
+    --danger: #f07171;
+    --danger-soft: #2c1414;
+    --warn: #e7b259;
+    --warn-soft: #2a2010;
+    --code: #151a18;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-subtle: var(--bg-subtle);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-code: var(--code);
+  --font-sans: "Inter Variable", "Noto Sans JP Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+html { background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; }
+:lang(ja) body, body:lang(ja) { line-height: 1.75; }
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

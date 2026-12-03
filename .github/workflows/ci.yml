@@ -42,7 +42,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        working-directory: relay
+      - run: pnpm --filter @craftmcp/web build
       - run: pnpm typecheck && pnpm test
         working-directory: relay
         env:

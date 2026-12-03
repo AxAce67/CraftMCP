@@ -16,6 +16,8 @@ export interface ServerInfo {
   platform: string;
   version: string;
   plugin: string;
+  /** The levels the server lets the AI use (informational; the plugin enforces them). */
+  allowed: string[];
 }
 
 export interface ToolResult {
@@ -192,6 +194,7 @@ export function parseHello(msg: Record<string, unknown>): { server: ServerInfo; 
       platform: String(s.platform ?? 'unknown'),
       version: String(s.version ?? ''),
       plugin: String(s.plugin ?? ''),
+      allowed: Array.isArray(s.allowed) ? s.allowed.filter((l): l is string => typeof l === 'string').slice(0, 8) : [],
     },
     tools,
   };

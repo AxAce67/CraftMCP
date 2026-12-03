@@ -1,5 +1,6 @@
 packages:
   - relay
+  - web
 
 # esbuild (used by vitest) works from its prebuilt binary; its install script is not needed.
 allowBuilds:

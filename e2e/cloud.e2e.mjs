@@ -52,9 +52,9 @@ try {
   cmd('craftmcp pair');
   const code = (await wait(() => serverLog, /Pairing code ([0-9A-Z]{4}-[0-9A-Z]{4})/, 20000))[1];
   check('/craftmcp pair shows a code', !!code, code);
-  const pairPage = await (await fetch(`${BASE}/pair?code=${code}`, { headers: { cookie } })).text();
-  check('the pairing page names the server', pairPage.includes('lobby') && pairPage.includes('Paper'));
-  const confirmed = await fetch(`${BASE}/pair`, { method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/x-www-form-urlencoded' }, body: `code=${code}` });
+  const pending = await (await fetch(`${BASE}/api/v1/pair/${code}`, { headers: { cookie } })).json();
+  check('the pairing page names the server', pending.name === 'lobby' && /Paper/.test(pending.version));
+  const confirmed = await fetch(`${BASE}/api/v1/pair`, { method: 'POST', headers: { cookie, origin: BASE, ...json }, body: JSON.stringify({ code }) });
   check('the owner confirms the code', confirmed.ok);
   await wait(() => serverLog, /Connected to the account of owner@example\.com as lobby/, 20000);
   await wait(() => relayLog, /agent lobby of \S+ connected/, 20000);
@@ -70,8 +70,8 @@ try {
     code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 'x', resource: `${BASE}/mcp` });
   const auth = await fetch(`${BASE}/api/auth/oauth2/authorize?${q}`, { headers: { cookie }, redirect: 'manual' });
   const consentUrl = new URL(auth.headers.get('location') ?? (await auth.json()).url, BASE);
-  const consentPage = await (await fetch(consentUrl, { headers: { cookie } })).text();
-  check('the consent page names the AI client', consentPage.includes('E2E AI'));
+  const named = await (await fetch(`${BASE}/api/v1/oauth-client?client_id=${encodeURIComponent(consentUrl.searchParams.get('client_id'))}`)).json();
+  check('the consent page names the AI client', consentUrl.pathname === '/consent' && named.name === 'E2E AI');
   const consent = await (await fetch(`${BASE}/api/auth/oauth2/consent`, { method: 'POST', headers: { cookie, ...json }, body: JSON.stringify({ accept: true, oauth_query: consentUrl.search.slice(1) }) })).json();
   const authCode = new URL(consent.url ?? consent.redirect_uri).searchParams.get('code');
   const token = await (await fetch(`${BASE}/api/auth/oauth2/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -90,10 +90,15 @@ try {
   await wait(() => relayLog, /agent lobby of \S+ connected/, 30000);
   check('the stored token works after a reload', true);
 
+  // the dashboard shows the server, its tools and what the AI did
+  const [server] = await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie } })).json();
+  const detail = await (await fetch(`${BASE}/api/v1/servers/${server.id}`, { headers: { cookie } })).json();
+  check('the dashboard lists the server online with its tools', server.online && detail.toolList.some((t) => t.name === 'server_status'));
+  const activity = await (await fetch(`${BASE}/api/v1/activity`, { headers: { cookie } })).json();
+  check('the activity log has the call', activity.some((a) => a.tool === 'server_status' && a.client === 'E2E AI' && a.ok));
+
   // remove it from the account
-  const account = await (await fetch(`${BASE}/account`, { headers: { cookie } })).text();
-  const id = /\/account\/servers\/([0-9a-f-]+)\/remove/.exec(account)?.[1];
-  await fetch(`${BASE}/account/servers/${id}/remove`, { method: 'POST', headers: { cookie, origin: BASE }, redirect: 'manual' });
+  await fetch(`${BASE}/api/v1/servers/${server.id}`, { method: 'DELETE', headers: { cookie, origin: BASE } });
   await wait(() => serverLog, /relay .*(401|closed)/i, 20000);
   const after = (await client.listTools()).tools.map((t) => t.name);
   check('a removed server is gone and cannot reconnect', !after.includes('server_status'));

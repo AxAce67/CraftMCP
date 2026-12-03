@@ -6,7 +6,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { localhostHostValidation, toNodeHandler } from '@modelcontextprotocol/node';
 import { AgentRegistry } from './agents.js';
 import type { Authenticator } from './auth.js';
-import { createMcpServer } from './mcp.js';
+import { createMcpServer, type McpOptions } from './mcp.js';
 
 export interface RelayOptions {
   host: string;
@@ -18,6 +18,8 @@ export interface RelayOptions {
   mcpOverHttp?: boolean;
   /** Extra routes (login pages, OAuth, pairing) added before the MCP route. */
   routes?: (app: Express, registry: AgentRegistry) => void;
+  /** Called after every tool call (activity log). */
+  record?: McpOptions['record'];
   /** WebSocket paths that need no token, e.g. /pair, with their handlers. */
   sockets?: Record<string, (ws: WebSocket, req: IncomingMessage) => void>;
 }
@@ -36,9 +38,10 @@ export function createRelay(options: RelayOptions): Relay {
   const { auth, log } = options;
   const registry = new AgentRegistry();
   const local = ['127.0.0.1', 'localhost', '::1'].includes(options.host);
-  const mcpOptions = { timeoutMs: options.timeoutMs, log };
+  const mcpOptions: McpOptions = { timeoutMs: options.timeoutMs, log, record: options.record };
 
-  const handler = createMcpHandler((ctx) => createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions), {
+  const handler = createMcpHandler((ctx) =>
+    createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions, ctx.authInfo?.clientId ?? ''), {
     onerror: (e) => log(`MCP: ${e.message}`),
   });
   const mcp = toNodeHandler({

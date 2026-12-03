@@ -60,7 +60,8 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 3. AI クライアントに `https://craftmcp.aki.sh/mcp` をリモートの MCP サーバーとして追加します。サインイン（OAuth）は
    クライアントが自分で進めます。Claude Code の例: `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`
 
-つないだサーバーは [craftmcp.aki.sh/account](https://craftmcp.aki.sh/account) で確認でき、解除もできます。
+[ダッシュボード](https://craftmcp.aki.sh/dashboard)では、つないだサーバーとツール、AI が行った操作、接続中の AI アプリを確認できます。
+サーバーの名前の変更や解除、AI アプリの接続解除もここで行えます。
 
 ### 自分で中継を動かす
 
@@ -86,7 +87,8 @@ Node.js 22 以降が必要です。
 |---|---|
 | `plugin/common` | Java の共通部分: ツール、ガード（レベル・承認・回数制限・記録）、パスと秘密の値の扱い、中継との通信 |
 | `plugin/paper` | Paper プラグイン |
-| `relay` | MCP サーバーと中継（TypeScript、公式の MCP SDK）。`relay/src/cloud` が公開版の部分（アカウント、OAuth、ペアリング） |
+| `relay` | MCP サーバーと中継（TypeScript、公式の MCP SDK）。`relay/src/cloud` が公開版の部分（アカウント、OAuth、ペアリング、ダッシュボードの API） |
+| `web` | 公開版のウェブサイトとダッシュボード（React、Vite） |
 | `docs` | [通信の形式](docs/protocol.md)と[要件](docs/requirements.ja.md) |
 | `e2e`、`scripts` | 実際の Paper サーバーと MCP クライアントを使う通しのテスト |
 
@@ -95,6 +97,7 @@ Node.js 22 以降が必要です。
 ```bash
 ./gradlew build                        # Java のプラグインと単体テスト
 cd relay && pnpm test                  # 中継のテスト
+cd web && pnpm dev                     # ウェブサイト（API は手元の :8787 の中継へ転送）
 scripts/e2e.sh 1.21.11                 # 中継 + 実際の Paper サーバー + MCP クライアント
 scripts/cloud-test.sh                  # 公開版の中継（Docker の PostgreSQL を使う）
 scripts/cloud-e2e.sh 1.21.11           # 公開版の中継 + /craftmcp pair + OAuth（実際の Paper サーバー）

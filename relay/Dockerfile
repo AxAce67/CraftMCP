@@ -4,16 +4,20 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@12.25.1 --activate
 COPY pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY relay/package.json relay/
-RUN pnpm install --frozen-lockfile --filter @craftmcp/relay
+COPY web/package.json web/
+RUN pnpm install --frozen-lockfile
 COPY relay/tsconfig.json relay/
 COPY relay/src relay/src
-RUN pnpm --filter @craftmcp/relay build \
+COPY web web
+RUN pnpm --filter @craftmcp/web build \
+ && pnpm --filter @craftmcp/relay build \
  && pnpm --filter @craftmcp/relay deploy --prod --legacy /out
 
 FROM node:22-alpine
-ENV NODE_ENV=production CRAFTMCP_MODE=cloud CRAFTMCP_HOST=0.0.0.0 CRAFTMCP_PORT=8787
+ENV NODE_ENV=production CRAFTMCP_MODE=cloud CRAFTMCP_HOST=0.0.0.0 CRAFTMCP_PORT=8787 CRAFTMCP_WEB_ROOT=/app/web
 WORKDIR /app
 COPY --from=build /out ./
+COPY --from=build /app/web/dist ./web
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8787/health || exit 1

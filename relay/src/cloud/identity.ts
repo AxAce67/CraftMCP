@@ -13,7 +13,12 @@ import type { CloudSettings } from './settings.js';
  * Accounts (Discord or an emailed code), browser sessions, and the OAuth 2.1 authorization server that MCP
  * clients use: dynamic client registration for 2025-era clients, Client ID Metadata Documents for current ones.
  */
-export function createIdentity(settings: CloudSettings, db: Pool, log: (m: string) => void) {
+export interface IdentityHooks {
+  /** After an account is deleted (its servers and activity are deleted with it). */
+  userDeleted?: (userId: string) => void;
+}
+
+export function createIdentity(settings: CloudSettings, db: Pool, log: (m: string) => void, hooks: IdentityHooks = {}) {
   const mailer = settings.smtpUrl ? nodemailer.createTransport(settings.smtpUrl) : null;
   const resource = `${settings.publicUrl}/mcp`;
 
@@ -28,6 +33,14 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
       ? { discord: { clientId: settings.discord.clientId, clientSecret: settings.discord.clientSecret } }
       : {},
     session: { expiresIn: 60 * 60 * 24 * 30 },
+    user: {
+      deleteUser: {
+        enabled: true,
+        afterDelete: async (user) => hooks.userDeleted?.(user.id),
+      },
+    },
+    // Signing in with Discord and with an email code of the same verified address is one account.
+    account: { accountLinking: { enabled: true, trustedProviders: ['discord', 'email-otp'] } },
     advanced: {
       cookiePrefix: 'craftmcp',
       ...(settings.clientIpHeader ? { ipAddress: { ipAddressHeaders: [settings.clientIpHeader] } } : {}),
@@ -64,18 +77,28 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     ],
   });
-  return { auth, resource };
+  const resourceMetadata = `${settings.publicUrl}/.well-known/oauth-protected-resource/mcp`;
+  return { auth, resource, resourceMetadata };
 }
 
 export type Identity = ReturnType<typeof createIdentity>;
 
 /** MCP clients sign in with OAuth; server plugins use the token they got when paired. */
-export function cloudAuthenticator(identity: Identity, servers: ServerStore): Authenticator {
+export function cloudAuthenticator(identity: Identity, servers: ServerStore, db: Pool): Authenticator {
   return {
     mcp: (serve) =>
       requireMcpAuth(identity.auth, async (request, claims) => {
         const owner = typeof claims.sub === 'string' ? claims.sub : '';
         const clientId = String(claims.azp ?? claims.client_id ?? 'oauth');
+        // Access tokens are signed and live for a while; a revoked app must stop working at once.
+        const consent = await db.query(`select 1 from "oauthConsent" where "userId" = $1 and "clientId" = $2 limit 1`, [owner, clientId]);
+        if (consent.rowCount === 0) {
+          return new Response(JSON.stringify({ error: 'invalid_token', error_description: 'access was revoked' }), {
+            status: 401,
+            headers: { 'content-type': 'application/json',
+              'www-authenticate': `Bearer error="invalid_token", resource_metadata="${identity.resourceMetadata}"` },
+          });
+        }
         return serve(request, { owner, clientId, token: bearer(request.headers.get('authorization')) ?? '' });
       }, { resource: identity.resource }),
     async agent(req) {

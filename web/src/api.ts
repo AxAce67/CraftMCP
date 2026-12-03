@@ -1,0 +1,108 @@
+/** Calls to the relay: our JSON API (/api/v1) and Better Auth (/api/auth). Same origin, cookies included. */
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers },
+  });
+  if (res.status === 204) return undefined as T;
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body.message || body.error || res.statusText);
+  return body as T;
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({ method, body: JSON.stringify(body ?? {}) });
+
+export interface Me {
+  id: string;
+  email: string;
+  name: string;
+  image: string | null;
+  createdAt: string;
+  providers: string[];
+  discordAvailable: boolean;
+  mcpUrl: string;
+}
+
+export interface Server {
+  id: string;
+  name: string;
+  platform: string;
+  version: string;
+  plugin: string | null;
+  online: boolean;
+  allowed: string[];
+  tools: number | null;
+  createdAt: string;
+  lastSeen: string | null;
+}
+
+export interface ServerDetail extends Server {
+  toolList: { name: string; description: string; level: string }[];
+}
+
+export interface Activity {
+  id: string;
+  server: string;
+  tool: string;
+  client: string;
+  clientId: string;
+  ok: boolean;
+  ms: number;
+  at: string;
+}
+
+export interface App {
+  id: string;
+  clientId: string;
+  name: string;
+  uri: string | null;
+  icon: string | null;
+  createdAt: string;
+  lastUsed: string | null;
+}
+
+export const api = {
+  me: () => request<Me>('/api/v1/me'),
+  servers: () => request<Server[]>('/api/v1/servers'),
+  server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),
+  renameServer: (id: string, name: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { name })),
+  removeServer: (id: string) => request<void>(`/api/v1/servers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  activity: (q: { server?: string; before?: string; limit?: number } = {}) => {
+    const p = new URLSearchParams();
+    if (q.server) p.set('server', q.server);
+    if (q.before) p.set('before', q.before);
+    if (q.limit) p.set('limit', String(q.limit));
+    return request<Activity[]>(`/api/v1/activity?${p}`);
+  },
+  apps: () => request<App[]>('/api/v1/apps'),
+  revokeApp: (id: string) => request<void>(`/api/v1/apps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  pairInfo: (code: string) => request<{ code: string; name: string; platform: string; version: string }>(`/api/v1/pair/${encodeURIComponent(code)}`),
+  pair: (code: string) => request<{ id: string; name: string }>('/api/v1/pair', json('POST', { code })),
+  oauthClient: (clientId: string) =>
+    request<{ clientId: string; name: string; uri: string | null; icon: string | null }>(`/api/v1/oauth-client?client_id=${encodeURIComponent(clientId)}`),
+
+  auth: {
+    sendCode: (email: string) => request('/api/auth/email-otp/send-verification-otp', json('POST', { email, type: 'sign-in' })),
+    signInWithCode: (email: string, otp: string) => request('/api/auth/sign-in/email-otp', json('POST', { email, otp })),
+    discord: (callbackURL: string) => request<{ url: string }>('/api/auth/sign-in/social', json('POST', { provider: 'discord', callbackURL })),
+    linkDiscord: (callbackURL: string) => request<{ url: string }>('/api/auth/link-social', json('POST', { provider: 'discord', callbackURL })),
+    unlink: (providerId: string) => request('/api/auth/unlink-account', json('POST', { providerId })),
+    signOut: () => request('/api/auth/sign-out', json('POST')),
+    deleteUser: () => request('/api/auth/delete-user', json('POST')),
+    consent: (accept: boolean, oauthQuery: string) =>
+      request<{ url?: string; redirect_uri?: string; redirectURI?: string }>('/api/auth/oauth2/consent', json('POST', { accept, oauth_query: oauthQuery })),
+  },
+};
+
+/** Only same-site paths, so a link cannot send people elsewhere after signing in. */
+export function safeNext(next: string | null, fallback = '/dashboard'): string {
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback;
+}

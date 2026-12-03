@@ -1,0 +1,44 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createBrowserRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import './styles.css';
+import { I18nProvider } from './i18n';
+import { DashboardLayout, PublicLayout } from './components/layout';
+import Home from './pages/Home';
+import Docs from './pages/Docs';
+import { Consent, Login, NotFound, Pair } from './pages/Auth';
+import { ActivityPage, Apps, Overview, ServerPage, SettingsPage } from './pages/Dashboard';
+
+const router = createBrowserRouter([
+  {
+    element: <PublicLayout />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/docs', element: <Docs /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+  { path: '/login', element: <Login /> },
+  { path: '/pair', element: <Pair /> },
+  { path: '/consent', element: <Consent /> },
+  {
+    path: '/dashboard',
+    element: <DashboardLayout />,
+    children: [
+      { index: true, element: <Overview /> },
+      { path: 'servers/:id', element: <ServerPage /> },
+      { path: 'activity', element: <ActivityPage /> },
+      { path: 'apps', element: <Apps /> },
+      { path: 'settings', element: <SettingsPage /> },
+    ],
+  },
+]);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <I18nProvider>
+      <RouterProvider router={router} />
+    </I18nProvider>
+  </StrictMode>,
+);

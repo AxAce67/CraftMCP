@@ -1,7 +1,8 @@
 import pg from 'pg';
 import { getMigrations } from 'better-auth/db/migration';
 import { createRelay, type Relay } from '../relay.js';
-import { cloudAuthenticator, createIdentity } from './identity.js';
+import { ActivityLog } from './activity.js';
+import { cloudAuthenticator, createIdentity, type IdentityHooks } from './identity.js';
 import { Pairings } from './pairing.js';
 import { cloudRoutes } from './routes.js';
 import { ServerStore } from './servers.js';
@@ -17,19 +18,27 @@ export interface CloudRelay {
 export async function startCloud(settings: CloudSettings, options: { host: string; port: number; timeoutMs: number },
                                  log: (m: string) => void): Promise<CloudRelay> {
   const db = new pg.Pool({ connectionString: settings.databaseUrl, max: 10 });
-  const identity = createIdentity(settings, db, log);
+  const hooks: IdentityHooks = {};
+  const identity = createIdentity(settings, db, log, hooks);
   const { runMigrations } = await getMigrations(identity.auth.options);
   await runMigrations();
   const servers = new ServerStore(db);
   await servers.migrate();
+  const activity = new ActivityLog(db, log);
+  await activity.migrate();
   const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
   const relay = createRelay({
     ...options,
-    auth: cloudAuthenticator(identity, servers),
+    auth: cloudAuthenticator(identity, servers, db),
     log,
-    routes: cloudRoutes({ settings, identity, servers, pairings, log }),
+    record: (call) => activity.record(call),
+    routes: cloudRoutes({ settings, identity, servers, activity, pairings, db, log }),
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
+  hooks.userDeleted = (userId) => {
+    for (const agent of relay.registry.list(userId)) agent.close('the account was deleted');
+    log(`account ${userId} deleted`);
+  };
   return {
     relay,
     db,

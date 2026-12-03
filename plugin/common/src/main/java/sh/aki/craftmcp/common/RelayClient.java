@@ -27,7 +27,8 @@ public final class RelayClient implements WebSocket.Listener {
 
     public static final int PROTOCOL = 1;
 
-    public record ServerInfo(String name, String platform, String version, String plugin) {
+    /** @param allowed the levels this server allows, shown to the owner (the guard enforces them) */
+    public record ServerInfo(String name, String platform, String version, String plugin, List<String> allowed) {
     }
 
     private final URI uri;
@@ -131,6 +132,9 @@ public final class RelayClient implements WebSocket.Listener {
         server.addProperty("platform", info.platform());
         server.addProperty("version", info.version());
         server.addProperty("plugin", info.plugin());
+        JsonArray allowed = new JsonArray();
+        info.allowed().forEach(allowed::add);
+        server.add("allowed", allowed);
         hello.add("server", server);
         JsonArray list = new JsonArray();
         for (Tool t : tools.values()) {
