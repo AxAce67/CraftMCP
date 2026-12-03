@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+run/
+plugin/
+.gradle/
+**/build/
+.git/
+*.json.local
+craftmcp-relay.json
