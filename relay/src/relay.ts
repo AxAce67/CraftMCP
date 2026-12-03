@@ -1,4 +1,4 @@
-import { createServer, type Server as HttpServer } from 'node:http';
+import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import express, { type Express } from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { createMcpHandler } from '@modelcontextprotocol/server';
@@ -19,7 +19,7 @@ export interface RelayOptions {
   /** Extra routes (login pages, OAuth, pairing) added before the MCP route. */
   routes?: (app: Express, registry: AgentRegistry) => void;
   /** WebSocket paths that need no token, e.g. /pair, with their handlers. */
-  sockets?: Record<string, (ws: WebSocket) => void>;
+  sockets?: Record<string, (ws: WebSocket, req: IncomingMessage) => void>;
 }
 
 export interface Relay {
@@ -75,10 +75,18 @@ export function createRelay(options: RelayOptions): Relay {
     const url = new URL(req.url ?? '/', 'http://relay');
     const open = options.sockets?.[url.pathname];
     if (open) {
-      wss.handleUpgrade(req, socket, head, (ws) => open(ws));
+      wss.handleUpgrade(req, socket, head, (ws) => open(ws, req));
       return;
     }
-    const identity = url.pathname === '/agent' ? await auth.agent(req) : null;
+    let identity = null;
+    try {
+      identity = url.pathname === '/agent' ? await auth.agent(req) : null;
+    } catch (e) {
+      log(`agent authentication failed: ${(e as Error).message}`);
+      socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
+      socket.destroy();
+      return;
+    }
     if (!identity) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();

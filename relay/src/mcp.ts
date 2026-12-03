@@ -82,7 +82,7 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
     const agents = registry.list(owner);
     if (name === 'list_servers') {
       const text = agents.length === 0
-        ? 'No Minecraft server is connected. Install the CraftMCP plugin and connect it to this relay.'
+        ? 'No Minecraft server is connected. Install the CraftMCP plugin on the server and run /craftmcp pair there (or set relay.token for a relay you run yourself).'
         : agents.map((a) => `${a.info.name}: ${a.info.platform}, ${a.info.version} (CraftMCP ${a.info.plugin}, ${a.tools.length} tools)`).join('\n');
       return { content: [{ type: 'text' as const, text }] };
     }

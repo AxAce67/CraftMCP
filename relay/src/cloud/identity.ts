@@ -28,7 +28,10 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
       ? { discord: { clientId: settings.discord.clientId, clientSecret: settings.discord.clientSecret } }
       : {},
     session: { expiresIn: 60 * 60 * 24 * 30 },
-    advanced: { cookiePrefix: 'craftmcp' },
+    advanced: {
+      cookiePrefix: 'craftmcp',
+      ...(settings.clientIpHeader ? { ipAddress: { ipAddressHeaders: [settings.clientIpHeader] } } : {}),
+    },
     plugins: [
       emailOTP({
         otpLength: 6,

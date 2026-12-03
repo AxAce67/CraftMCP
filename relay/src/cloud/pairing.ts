@@ -1,12 +1,16 @@
 import { randomInt } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import type { WebSocket } from 'ws';
 import { parseHello, type ServerInfo } from '../agents.js';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const TTL_MS = 10 * 60_000;
+/** Pending codes per address, so one client cannot fill the table. */
+const PER_ADDRESS = 5;
 
 export interface PendingPair {
   code: string;
+  address: string;
   info: ServerInfo;
   expires: number;
   socket: WebSocket;
@@ -30,11 +34,14 @@ export function normaliseCode(input: string): string {
 export class Pairings {
   private readonly pending = new Map<string, PendingPair>();
 
-  constructor(private readonly publicUrl: string, private readonly log: (m: string) => void) {
+  constructor(private readonly publicUrl: string, private readonly log: (m: string) => void,
+              private readonly ipHeader?: string) {
     setInterval(() => this.expire(), 30_000).unref();
   }
 
-  accept(socket: WebSocket): void {
+  accept(socket: WebSocket, req: IncomingMessage): void {
+    const forwarded = this.ipHeader ? req.headers[this.ipHeader] : undefined;
+    const address = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || req.socket.remoteAddress || '';
     let code: string | undefined;
     const close = () => {
       if (code) this.pending.delete(code);
@@ -55,13 +62,14 @@ export class Pairings {
         socket.close(1008, parsed.slice(0, 120));
         return;
       }
-      if (this.pending.size > 10_000) {
+      const fromAddress = [...this.pending.values()].filter((p) => p.address === address).length;
+      if (this.pending.size > 10_000 || fromAddress >= PER_ADDRESS) {
         socket.send(JSON.stringify({ type: 'error', message: 'too many pending pairings, try again later' }));
         socket.close(1013, 'busy');
         return;
       }
       do code = newCode(); while (this.pending.has(code));
-      this.pending.set(code, { code, info: parsed.server, expires: Date.now() + TTL_MS, socket });
+      this.pending.set(code, { code, address, info: parsed.server, expires: Date.now() + TTL_MS, socket });
       socket.send(JSON.stringify({
         type: 'pair_code', code, url: `${this.publicUrl}/pair?code=${code}`, expiresIn: TTL_MS / 1000,
       }));

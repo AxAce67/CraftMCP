@@ -6,7 +6,8 @@ AI に話しかけるだけで、Minecraft サーバーの構築・設定・管�
 MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cursor、VS Code など）からも使える
 [MCP](https://modelcontextprotocol.io) サーバーと、サーバー側で実際の作業をするプラグインでできています。
 
-> 開発中です（全 5 段階のうち段階 1）。Paper プラグインと、自分で動かす中継ができています。
+> 開発中です（全 5 段階のうち段階 2）。Paper プラグイン、公開版の中継 [craftmcp.aki.sh](https://craftmcp.aki.sh)（お試し中）、
+> 自分で動かす中継ができています。
 
 ```
  AI クライアント ── MCP ──> 中継（TypeScript） ── WebSocket ──> Paper 上の CraftMCP プラグイン
@@ -37,18 +38,36 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 - **秘密の値**: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
 - 変更前の**バックアップ**、**回数制限**、すべての操作の**記録**（`plugins/CraftMCP/audit.log`）。
 
-## 試し方
+## 使い方
 
-必要なもの: Paper 1.20.6〜26.x（または Purpur）、Java 21 以降、Node.js 22 以降。
+必要なもの: Paper 1.20.6〜26.x（または Purpur）、Java 21 以降。`./gradlew build` でプラグインを作り、
+`plugin/paper/build/libs/CraftMCP-Paper-*.jar` を `plugins/` に入れます。
 
-1. ビルド: `./gradlew build`、`cd relay && pnpm install && pnpm build`
-2. 中継を起動: `node relay/dist/main.js`。初回は `craftmcp-relay.json` に2つのトークンを作り、どこに何を書くかを表示します。
-3. `plugin/paper/build/libs/CraftMCP-Paper-*.jar` を `plugins/` に入れて一度起動し、`plugins/CraftMCP/config.yml` の
-   `relay.url` と `relay.token` を設定します。`/craftmcp reload` のあと `/craftmcp status` で接続を確認できます。
-4. AI クライアントに HTTP の MCP サーバーとして追加します: `http://127.0.0.1:8787/mcp`、ヘッダー
+### 公開版の中継（craftmcp.aki.sh）を使う
+
+1. サーバーで（またはコンソールで）`/craftmcp pair` を実行します。コードとリンクが表示されます。
+2. リンクを開き、Discord かメールのコードでサインインして確認します。これでサーバーがアカウントにつながり、
+   `/craftmcp status` に表示されます。
+3. AI クライアントに `https://craftmcp.aki.sh/mcp` をリモートの MCP サーバーとして追加します。サインイン（OAuth）は
+   クライアントが自分で進めます。Claude Code の例: `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`
+
+つないだサーバーは [craftmcp.aki.sh/account](https://craftmcp.aki.sh/account) で確認でき、解除もできます。
+
+### 自分で中継を動かす
+
+Node.js 22 以降が必要です。
+
+1. `cd relay && pnpm install && pnpm build` のあと `node relay/dist/main.js`。初回は `craftmcp-relay.json` に
+   2つのトークンを作り、どこに何を書くかを表示します。
+2. `plugins/CraftMCP/config.yml` の `relay.url`（例: `ws://127.0.0.1:8787/agent`）と `relay.token` を設定し、
+   `/craftmcp reload` のあと `/craftmcp status` で接続を確認します。
+3. AI クライアントに HTTP の MCP サーバーとして追加します: `http://127.0.0.1:8787/mcp`、ヘッダー
    `Authorization: Bearer <clientToken>`。Claude Code の例:
    `claude mcp add --transport http craftmcp http://127.0.0.1:8787/mcp --header "Authorization: Bearer <clientToken>"`。
    stdio にしか対応していないクライアントは、中継を `--stdio` 付きで起動します。
+
+公開版も同じコードを `--cloud` で起動したものです（PostgreSQL を使います。設定は `relay/Dockerfile` と
+`relay/src/cloud/settings.ts` を参照）。
 
 コマンドなども許可したいときは、プラグインの設定の `allowed-levels` を `[read, modify, command, dangerous]` のようにします。
 

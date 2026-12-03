@@ -9,6 +9,8 @@ export interface CloudSettings {
   /** smtps://user:pass@host:465. Without it, sign-in codes are written to the log (development only). */
   smtpUrl?: string;
   mailFrom: string;
+  /** Header with the client's address set by the reverse proxy in front (e.g. cf-connecting-ip). Empty: the socket's. */
+  clientIpHeader?: string;
 }
 
 export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
@@ -30,5 +32,6 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     discord,
     smtpUrl: env.SMTP_URL?.trim() || undefined,
     mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
+    clientIpHeader: env.CRAFTMCP_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
   };
 }

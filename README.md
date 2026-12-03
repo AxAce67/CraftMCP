@@ -6,7 +6,8 @@ Let AI assistants set up and manage Minecraft servers in plain language, safely.
 [MCP](https://modelcontextprotocol.io) server for any MCP client (Claude, ChatGPT, Gemini, Cursor, VS Code, ...)
 and a plugin that does the work on the server.
 
-> Early development (stage 1 of 5): Paper plugin and a relay you run yourself.
+> Early development (stage 2 of 5): Paper plugin, the hosted relay at [craftmcp.aki.sh](https://craftmcp.aki.sh)
+> (preview), and a relay you can run yourself.
 
 ```
  AI client ── MCP ──> relay (TypeScript) ── WebSocket ──> CraftMCP plugin on Paper
@@ -38,19 +39,37 @@ the relay offers them to the AI.
 - **Backups** before every change, a **rate limit**, and an **audit log** of every call
   (`plugins/CraftMCP/audit.log`).
 
-## Try it
+## Use it
 
-Requirements: Paper 1.20.6 – 26.x (or Purpur), Java 21+, Node.js 22+.
+Requirements: Paper 1.20.6 – 26.x (or Purpur), Java 21+. Build the plugin with `./gradlew build` and put
+`plugin/paper/build/libs/CraftMCP-Paper-*.jar` into `plugins/`.
 
-1. Build: `./gradlew build` and `cd relay && pnpm install && pnpm build`.
-2. Start the relay: `node relay/dist/main.js`. The first start creates `craftmcp-relay.json` with two tokens and
-   prints what to put where.
-3. Put `plugin/paper/build/libs/CraftMCP-Paper-*.jar` into `plugins/`, start the server once, and set
-   `relay.url` and `relay.token` in `plugins/CraftMCP/config.yml`. Then `/craftmcp reload` and `/craftmcp status`.
-4. Add the relay to your AI client as an HTTP MCP server: `http://127.0.0.1:8787/mcp` with the header
+### With the hosted relay (craftmcp.aki.sh)
+
+1. Run `/craftmcp pair` on the server (or in its console). It shows a code and a link.
+2. Open the link, sign in with Discord or an emailed code, and confirm. The server is now connected to your
+   account; `/craftmcp status` shows it.
+3. Add `https://craftmcp.aki.sh/mcp` to your AI client as a remote MCP server. It signs in with OAuth by itself.
+   For example, in Claude Code: `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`.
+
+Your servers are listed on [craftmcp.aki.sh/account](https://craftmcp.aki.sh/account), where you
+can also remove a server.
+
+### With a relay you run yourself
+
+Requires Node.js 22+.
+
+1. `cd relay && pnpm install && pnpm build`, then `node relay/dist/main.js`. The first start creates
+   `craftmcp-relay.json` with two tokens and prints what to put where.
+2. In `plugins/CraftMCP/config.yml`, set `relay.url` (e.g. `ws://127.0.0.1:8787/agent`) and `relay.token`, then
+   `/craftmcp reload` and `/craftmcp status`.
+3. Add the relay to your AI client as an HTTP MCP server: `http://127.0.0.1:8787/mcp` with the header
    `Authorization: Bearer <clientToken>`. For example, in Claude Code:
    `claude mcp add --transport http craftmcp http://127.0.0.1:8787/mcp --header "Authorization: Bearer <clientToken>"`.
    Clients that only speak stdio can start the relay with `--stdio` instead.
+
+The hosted relay is the same code started with `--cloud` (PostgreSQL, see `relay/Dockerfile` and
+`relay/src/cloud/settings.ts` for its settings).
 
 Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, command, dangerous]`.
 
@@ -60,9 +79,9 @@ Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, comm
 |---|---|
 | `plugin/common` | Shared Java: tools, guard (levels, approval, rate limit, audit), path and secret handling, relay client |
 | `plugin/paper` | The Paper plugin |
-| `relay` | The MCP server and relay (TypeScript, official MCP SDK) |
+| `relay` | The MCP server and relay (TypeScript, official MCP SDK); `relay/src/cloud` is the hosted part (accounts, OAuth, pairing) |
 | `docs` | [Protocol](docs/protocol.md) and [requirements](docs/requirements.ja.md) |
-| `e2e`, `scripts` | End-to-end test with a real Paper server and an MCP client |
+| `e2e`, `scripts` | End-to-end tests with a real Paper server and an MCP client |
 
 ## Development
 
@@ -70,6 +89,8 @@ Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, comm
 ./gradlew build                        # Java plugins and unit tests
 cd relay && pnpm test                  # relay tests
 scripts/e2e.sh 1.21.11                 # relay + real Paper server + MCP client
+scripts/cloud-test.sh                  # hosted relay against PostgreSQL in Docker
+scripts/cloud-e2e.sh 1.21.11           # hosted relay + /craftmcp pair + OAuth with a real Paper server
 ```
 
 ## License

@@ -22,13 +22,13 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
   await runMigrations();
   const servers = new ServerStore(db);
   await servers.migrate();
-  const pairings = new Pairings(settings.publicUrl, log);
+  const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
   const relay = createRelay({
     ...options,
     auth: cloudAuthenticator(identity, servers),
     log,
     routes: cloudRoutes({ settings, identity, servers, pairings, log }),
-    sockets: { '/pair': (ws) => pairings.accept(ws) },
+    sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
   return {
     relay,

@@ -162,6 +162,22 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     await bobAi.close();
   });
 
+  it('limits pending pairings per address', async () => {
+    const opened: WebSocket[] = [];
+    const answers = await Promise.all(Array.from({ length: 6 }, async () => {
+      const ws = new WebSocket(`ws://127.0.0.1:${PORT}/pair`);
+      opened.push(ws);
+      await new Promise((r) => ws.once('open', r));
+      const first = new Promise<string>((r) => ws.once('message', (d) => r(JSON.parse(d.toString()).type)));
+      ws.send(JSON.stringify({ type: 'pair', protocol: 1, server: { name: 'x', platform: 'paper', version: 'v', plugin: '1' } }));
+      return first;
+    }));
+    expect(answers.filter((t) => t === 'pair_code').length).toBeLessThanOrEqual(5);
+    expect(answers).toContain('error');
+    await Promise.all(opened.map((ws) => new Promise((r) => { ws.once('close', r); ws.close(); })));
+    await new Promise((r) => setTimeout(r, 100));
+  });
+
   it('removing a server disconnects it', async () => {
     const carol = await signIn('carol@example.com');
     const ws = await connectAgent(await pair(carol, 'lobby'));
