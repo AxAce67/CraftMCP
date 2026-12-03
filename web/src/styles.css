@@ -3,42 +3,25 @@
 @import "@fontsource-variable/noto-sans-jp";
 @import "@fontsource-variable/jetbrains-mono";
 
-/* Colours: quiet neutrals with one green accent. Light by default, dark when the system is dark. */
+/* White and near-black, one blue accent for links and focus. Green and red only mean online and danger. */
 :root {
   --bg: #ffffff;
-  --bg-subtle: #f7f8f7;
+  --bg-subtle: #f8f8f7;
   --card: #ffffff;
-  --fg: #16181a;
-  --muted: #646b70;
-  --line: #e4e7e5;
-  --line-strong: #d3d8d5;
-  --accent: #14915a;
+  --fg: #141414;
+  --muted: #6e6e6e;
+  --line: #e7e7e5;
+  --line-strong: #d4d4d1;
+  --accent: #2f5bd3;
   --accent-fg: #ffffff;
-  --accent-soft: #e8f6ef;
-  --danger: #c93838;
-  --danger-soft: #fdeeee;
-  --warn: #b7791f;
-  --warn-soft: #fdf5e6;
-  --code: #f3f5f4;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0d0c;
-    --bg-subtle: #101312;
-    --card: #121614;
-    --fg: #e8ebe9;
-    --muted: #8d9692;
-    --line: #222826;
-    --line-strong: #2e3532;
-    --accent: #3ecf8e;
-    --accent-fg: #06110b;
-    --accent-soft: #0f2a1d;
-    --danger: #f07171;
-    --danger-soft: #2c1414;
-    --warn: #e7b259;
-    --warn-soft: #2a2010;
-    --code: #151a18;
-  }
+  --accent-soft: #eef2fc;
+  --ok: #1f8a4c;
+  --danger: #c4372f;
+  --danger-soft: #fcefee;
+  --warn: #9a6408;
+  --warn-soft: #fbf4e6;
+  --code: #f5f5f3;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -52,6 +35,7 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
@@ -62,7 +46,10 @@
 }
 
 html { background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
-body { font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; }
-:lang(ja) body, body:lang(ja) { line-height: 1.75; }
-::selection { background: var(--accent-soft); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+body { font-family: var(--font-sans); font-size: 14px; line-height: 1.6; }
+:lang(ja) body { line-height: 1.75; }
+::selection { background: #dbe4fa; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+a { text-underline-offset: 3px; }
+/* Break Japanese headings between phrases, not inside words. */
+:lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; text-wrap: balance; }

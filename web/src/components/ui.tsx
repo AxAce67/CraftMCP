@@ -6,96 +6,82 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
 
-/** The mark: an isometric block with a connection point at its centre. */
-export function Logo({ size = 22 }: { size?: number }) {
+/** The mark: an isometric block, drawn in the text colour. */
+export function Logo({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 4.5 26.5 10.5v11L16 27.5 5.5 21.5v-11z" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M5.5 10.5 16 16.5l10.5-6M16 16.5v11" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx="16" cy="16.5" r="2.4" fill="var(--accent)" />
+      <rect width="32" height="32" rx="6" fill="currentColor" />
+      <path d="M16 6 25 11v10l-9 5-9-5V11z M7 11l9 5 9-5M16 16v10" fill="none" stroke="var(--bg)" strokeWidth="2.2" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Wordmark() {
   return (
-    <span className="inline-flex items-center gap-2 font-semibold tracking-tight text-fg">
+    <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-fg">
       <Logo />
       CraftMCP
     </span>
   );
 }
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-fg hover:opacity-90 border-transparent',
+  primary: 'bg-fg text-bg border-fg hover:bg-[#2b2b2b]',
   secondary: 'bg-card text-fg border-line-strong hover:bg-subtle',
   ghost: 'bg-transparent text-muted border-transparent hover:text-fg hover:bg-subtle',
-  danger: 'bg-danger text-white border-transparent hover:opacity-90',
+  danger: 'bg-danger text-white border-danger hover:opacity-90',
+  'danger-outline': 'bg-card text-danger border-line-strong hover:bg-danger-soft hover:border-danger/40',
 };
+const sizes = { sm: 'h-7 px-2.5 text-[13px]', md: 'h-8 px-3 text-[13px]', lg: 'h-10 px-4 text-sm' };
+const base = 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border font-medium whitespace-nowrap transition-colors';
 
 export function Button({ variant = 'secondary', size = 'md', busy, className, children, ...rest }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; busy?: boolean }) {
-  const sizes = { sm: 'h-8 px-3 text-[13px]', md: 'h-9 px-4 text-sm', lg: 'h-11 px-5 text-[15px]' };
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: keyof typeof sizes; busy?: boolean }) {
   return (
     <button
       {...rest}
       disabled={rest.disabled || busy}
-      className={cx('inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition',
-        'disabled:cursor-not-allowed disabled:opacity-50', sizes[size], variants[variant], className)}
+      className={cx(base, 'disabled:cursor-not-allowed disabled:opacity-50', sizes[size], variants[variant], className)}
     >
-      {busy && <Loader2 className="size-4 animate-spin" />}
+      {busy && <Loader2 className="size-3.5 animate-spin" />}
       {children}
     </button>
   );
 }
 
 /** A link styled like a button. */
-export function buttonClass(variant: Variant = 'secondary', size: 'md' | 'lg' = 'md'): string {
-  return cx('inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition',
-    size === 'lg' ? 'h-11 px-5 text-[15px]' : 'h-9 px-4 text-sm', variants[variant]);
+export function buttonClass(variant: Variant = 'secondary', size: keyof typeof sizes = 'md'): string {
+  return cx(base, sizes[size], variants[variant]);
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('rounded-xl border border-line bg-card', className)}>{children}</div>;
+  return <div className={cx('rounded-md border border-line bg-card', className)}>{children}</div>;
 }
 
-export function CardHeader({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-      <div>
-        <h2 className="text-[15px] font-semibold">{title}</h2>
-        {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'green' | 'red' | 'amber' }) {
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'red' | 'amber' | 'blue' }) {
   const tones = {
-    neutral: 'bg-subtle text-muted border-line',
-    green: 'bg-accent-soft text-accent border-transparent',
-    red: 'bg-danger-soft text-danger border-transparent',
-    amber: 'bg-warn-soft text-warn border-transparent',
+    neutral: 'border-line-strong text-fg/80',
+    red: 'border-danger/30 text-danger',
+    amber: 'border-warn/30 text-warn',
+    blue: 'border-accent/30 text-accent',
   };
-  return <span className={cx('inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium', tones[tone])}>{children}</span>;
+  return <span className={cx('inline-flex h-5 items-center rounded border bg-card px-1.5 text-xs leading-none font-medium whitespace-nowrap', tones[tone])}>{children}</span>;
 }
 
 export function LevelBadge({ level }: { level: string }) {
   const { t } = useI18n();
-  const tone = level === 'dangerous' ? 'red' : level === 'command' ? 'amber' : level === 'modify' ? 'green' : 'neutral';
   const key = (['read', 'modify', 'command', 'dangerous'].includes(level) ? `level.${level}` : null) as
     'level.read' | 'level.modify' | 'level.command' | 'level.dangerous' | null;
-  return <Badge tone={tone}>{key ? t(key) : level}</Badge>;
+  return <Badge tone={level === 'dangerous' ? 'red' : level === 'command' ? 'amber' : 'neutral'}>{key ? t(key) : level}</Badge>;
 }
 
-export function StatusDot({ online }: { online: boolean }) {
+export function Status({ online, label }: { online: boolean; label: string }) {
   return (
-    <span className="relative inline-flex size-2">
-      {online && <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-40" />}
-      <span className={cx('relative inline-flex size-2 rounded-full', online ? 'bg-accent' : 'bg-line-strong')} />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className={cx('size-2 rounded-full', online ? 'bg-ok' : 'bg-line-strong')} />
+      <span className={online ? 'text-fg' : 'text-muted'}>{label}</span>
     </span>
   );
 }
@@ -114,17 +100,17 @@ export function useCopy(): [boolean, (text: string) => void] {
 }
 
 /** A value with a copy button, e.g. the MCP URL. */
-export function CopyField({ value }: { value: string }) {
+export function CopyField({ value, className }: { value: string; className?: string }) {
   const { t } = useI18n();
   const [copied, copy] = useCopy();
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-line bg-code py-1.5 pr-1.5 pl-3">
-      <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{value}</code>
+    <div className={cx('flex h-9 items-center rounded-md border border-line-strong bg-card', className)}>
+      <code className="min-w-0 flex-1 truncate px-3 font-mono text-[13px]">{value}</code>
       <button
         onClick={() => copy(value)}
-        className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted transition hover:bg-card hover:text-fg"
+        className="inline-flex h-full items-center gap-1.5 border-l border-line-strong px-3 text-[13px] font-medium text-fg hover:bg-subtle"
       >
-        {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
+        {copied ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
         {copied ? t('common.copied') : t('common.copy')}
       </button>
     </div>
@@ -135,15 +121,15 @@ export function CopyField({ value }: { value: string }) {
 export function CodeBlock({ children, label }: { children: string; label?: string }) {
   const [copied, copy] = useCopy();
   return (
-    <div className="group relative overflow-hidden rounded-lg border border-line bg-code">
-      {label && <div className="border-b border-line px-3 py-1.5 font-mono text-[11px] text-muted">{label}</div>}
-      <pre className="overflow-x-auto px-4 py-3 font-mono text-[13px] leading-relaxed"><code>{children}</code></pre>
+    <div className="group relative overflow-hidden rounded-md border border-line bg-code">
+      {label && <div className="border-b border-line px-3 py-1.5 font-mono text-xs text-muted">{label}</div>}
+      <pre className="overflow-x-auto px-3.5 py-3 font-mono text-[13px] leading-relaxed"><code>{children}</code></pre>
       <button
         onClick={() => copy(children)}
         aria-label="Copy"
-        className="absolute top-2 right-2 rounded-md p-1.5 text-muted opacity-0 transition group-hover:opacity-100 hover:bg-card hover:text-fg focus:opacity-100"
+        className={cx('absolute right-2 rounded p-1.5 text-muted opacity-0 transition group-hover:opacity-100 hover:bg-card hover:text-fg focus:opacity-100', label ? 'top-9' : 'top-2')}
       >
-        {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
+        {copied ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
       </button>
     </div>
   );
@@ -152,54 +138,62 @@ export function CodeBlock({ children, label }: { children: string; label?: strin
 export function Spinner() {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-2 py-10 text-sm text-muted">
-      <Loader2 className="size-4 animate-spin" /> {t('common.loading')}
+    <div className="flex items-center gap-2 py-8 text-[13px] text-muted">
+      <Loader2 className="size-3.5 animate-spin" /> {t('common.loading')}
     </div>
   );
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
-  return <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">{children}</p>;
+  return <p className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[13px] text-danger">{children}</p>;
 }
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={cx('h-10 w-full rounded-lg border border-line-strong bg-bg px-3 text-sm text-fg outline-none transition',
-        'placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20', props.className)}
+      className={cx('h-9 w-full rounded-md border border-line-strong bg-card px-3 text-sm text-fg outline-none transition',
+        'placeholder:text-muted/70 focus:border-accent focus:ring-3 focus:ring-accent/15', props.className)}
     />
   );
 }
 
-/** A small dialog to confirm something that cannot be undone. */
-export function Confirm({ open, title, body, confirmLabel, onConfirm, onClose, busy, children }: {
-  open: boolean; title: string; body: ReactNode; confirmLabel: string; onConfirm: () => void; onClose: () => void;
-  busy?: boolean; children?: ReactNode;
+export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      {...props}
+      className={cx('h-8 rounded-md border border-line-strong bg-card px-2.5 text-[13px] text-fg outline-none focus:border-accent', props.className)}
+    />
+  );
+}
+
+/** A modal dialog; with onConfirm it asks to confirm something. */
+export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel, confirmVariant = 'danger', busy }: {
+  open: boolean; title: string; children: ReactNode; onClose: () => void;
+  onConfirm?: () => void; confirmLabel?: string; confirmVariant?: Variant; busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { t } = useI18n();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
-  const { t } = useI18n();
   return (
     <dialog
       ref={ref}
       onClose={onClose}
-      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-xl border border-line bg-card p-0 text-fg shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[min(460px,calc(100vw-32px))] rounded-lg border border-line bg-card p-0 text-fg shadow-[0_16px_48px_-12px_rgba(0,0,0,0.25)] backdrop:bg-black/30"
     >
-      <div className="p-5">
-        <h3 className="text-base font-semibold">{title}</h3>
-        <div className="mt-2 text-sm text-muted">{body}</div>
-        {children && <div className="mt-4">{children}</div>}
+      <div className="px-5 pt-5 pb-4">
+        <h3 className="text-[15px] font-semibold">{title}</h3>
+        <div className="mt-2 text-[13px] text-muted">{children}</div>
       </div>
       <div className="flex justify-end gap-2 border-t border-line bg-subtle px-5 py-3">
-        <Button variant="ghost" onClick={onClose}>{t('server.cancel')}</Button>
-        <Button variant="danger" busy={busy} onClick={onConfirm}>{confirmLabel}</Button>
+        <Button onClick={onClose}>{onConfirm ? t('server.cancel') : t('common.close')}</Button>
+        {onConfirm && <Button variant={confirmVariant} busy={busy} onClick={onConfirm}>{confirmLabel}</Button>}
       </div>
     </dialog>
   );
@@ -209,8 +203,8 @@ export function Avatar({ name, image, size = 28 }: { name: string; image?: strin
   if (image) return <img src={image} alt="" width={size} height={size} className="rounded-full" referrerPolicy="no-referrer" />;
   return (
     <span
-      style={{ width: size, height: size }}
-      className="inline-flex items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent uppercase"
+      style={{ width: size, height: size, fontSize: size * 0.42 }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#e9e9e6] font-semibold text-fg/70 uppercase"
     >
       {(name || '?').slice(0, 1)}
     </span>
@@ -224,3 +218,12 @@ export function GithubIcon({ className = 'size-4' }: { className?: string }) {
     </svg>
   );
 }
+
+/** Tables: a header row in small grey text and thin row lines, like an admin console. */
+export const table = {
+  wrap: 'overflow-x-auto',
+  table: 'w-full text-[13px]',
+  th: 'h-9 border-b border-line px-4 text-left text-xs font-medium whitespace-nowrap text-muted first:pl-5 last:pr-5',
+  td: 'border-b border-line px-4 py-3 align-middle first:pl-5 last:pr-5',
+  row: 'group last:[&>td]:border-b-0',
+};

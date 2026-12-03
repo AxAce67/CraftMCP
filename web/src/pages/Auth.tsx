@@ -4,7 +4,7 @@ import { CheckCircle2, Server as ServerIcon } from 'lucide-react';
 import { api, ApiError, safeNext } from '../api';
 import { useI18n } from '../i18n';
 import { AuthShell } from '../components/layout';
-import { Button, buttonClass, Card, ErrorText, Input, Spinner } from '../components/ui';
+import { Button, buttonClass, ErrorText, Input, Spinner } from '../components/ui';
 
 function DiscordIcon() {
   return (
@@ -61,11 +61,11 @@ export function Login() {
 
   return (
     <AuthShell>
-      <Card className="p-7">
-        <h1 className="text-xl font-semibold tracking-tight">{t('login.title')}</h1>
-        <p className="mt-1.5 text-sm text-muted">{t('login.lead')}</p>
+      <div>
+        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{t('login.title')}</h1>
+        <p className="mt-1.5 text-[13px] text-muted">{t('login.lead')}</p>
 
-        <div className="mt-6 space-y-4">
+        <div className="mt-8 space-y-4">
           {!sent && (
             <>
               <Button size="lg" className="w-full" onClick={discord} busy={busy === 'discord'}>
@@ -102,8 +102,8 @@ export function Login() {
           )}
           <ErrorText>{error}</ErrorText>
         </div>
-      </Card>
-      <p className="mt-5 px-2 text-center text-xs leading-relaxed text-muted">{t('login.terms')}</p>
+      </div>
+      <p className="mt-8 border-t border-line pt-4 text-xs leading-relaxed text-muted">{t('login.terms')}</p>
     </AuthShell>
   );
 }
@@ -145,17 +145,17 @@ export function Pair() {
 
   return (
     <AuthShell>
-      <Card className="p-7">
+      <div>
         {done ? (
           <div className="text-center">
-            <CheckCircle2 className="mx-auto size-10 text-accent" />
-            <h1 className="mt-4 text-xl font-semibold tracking-tight">{t('pair.done')}</h1>
+            <CheckCircle2 className="mx-auto size-9 text-ok" />
+            <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.01em]">{t('pair.done')}</h1>
             <p className="mt-2 text-sm text-muted">{t('pair.doneBody', { name: done })}</p>
             <Link to="/dashboard" className={`${buttonClass('primary', 'lg')} mt-6 w-full`}>{t('pair.toDashboard')}</Link>
           </div>
         ) : (
           <>
-            <h1 className="text-xl font-semibold tracking-tight">{t('pair.title')}</h1>
+            <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{t('pair.title')}</h1>
             {info === undefined && <Spinner />}
             {info === null && (
               <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); setParams({ code: entered.trim().toUpperCase() }); }}>
@@ -173,8 +173,8 @@ export function Pair() {
             {info && (
               <>
                 <p className="mt-1.5 text-sm text-muted">{t('pair.lead')}</p>
-                <div className="mt-5 flex items-center gap-3 rounded-xl border border-line bg-subtle p-4">
-                  <span className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent"><ServerIcon className="size-5" /></span>
+                <div className="mt-5 flex items-center gap-3 rounded-md border border-line bg-subtle p-3">
+                  <span className="flex size-9 items-center justify-center rounded-md border border-line bg-card text-muted"><ServerIcon className="size-4" /></span>
                   <div className="min-w-0">
                     <p className="truncate font-medium">{info.name}</p>
                     <p className="truncate text-xs text-muted">{info.version}</p>
@@ -189,7 +189,7 @@ export function Pair() {
             )}
           </>
         )}
-      </Card>
+      </div>
     </AuthShell>
   );
 }
@@ -228,19 +228,19 @@ export function Consent() {
   }
   return (
     <AuthShell>
-      <Card className="p-7">
+      <div>
         <div className="flex items-center gap-3">
           {client.icon
-            ? <img src={client.icon} alt="" className="size-10 rounded-lg" />
-            : <span className="flex size-10 items-center justify-center rounded-lg bg-subtle text-lg font-semibold">{client.name.slice(0, 1).toUpperCase()}</span>}
+            ? <img src={client.icon} alt="" className="size-10 rounded-md border border-line" />
+            : <span className="flex size-10 items-center justify-center rounded-md border border-line bg-subtle text-base font-semibold">{client.name.slice(0, 1).toUpperCase()}</span>}
           <div className="min-w-0">
             <p className="truncate font-medium">{client.name}</p>
             {host && <p className="truncate text-xs text-muted">{host}</p>}
           </div>
         </div>
-        <h1 className="mt-6 text-xl font-semibold tracking-tight">{t('consent.title')}</h1>
+        <h1 className="mt-8 text-[22px] font-semibold tracking-[-0.01em]">{t('consent.title')}</h1>
         <p className="mt-1.5 text-sm text-muted">{t('consent.wants', { name: client.name })}</p>
-        <div className="mt-5 rounded-xl border border-line bg-subtle p-4 text-sm">
+        <div className="mt-5 rounded-md border border-line bg-subtle p-4 text-[13px]">
           <p className="font-medium">{t('consent.can')}</p>
           <ul className="mt-2 space-y-1.5 text-muted">
             <li className="flex gap-2"><span className="mt-2 size-1 shrink-0 rounded-full bg-muted" />{t('consent.can.1')}</li>
@@ -255,7 +255,7 @@ export function Consent() {
             <Button variant="primary" size="lg" onClick={() => answer(true)} busy={busy === 'allow'} disabled={!!busy}>{t('consent.allow')}</Button>
           </div>
         </div>
-      </Card>
+      </div>
     </AuthShell>
   );
 }
@@ -264,7 +264,7 @@ export function NotFound() {
   const { t } = useI18n();
   return (
     <div className="mx-auto max-w-xl px-4 py-32 text-center">
-      <p className="font-mono text-sm text-accent">404</p>
+      <p className="font-mono text-sm text-muted">404</p>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">{t('common.notFound')}</h1>
       <Link to="/" className={`${buttonClass('secondary')} mt-8`}>{t('common.home')}</Link>
     </div>
