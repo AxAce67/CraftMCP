@@ -53,3 +53,9 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 1.6; }
 a { text-underline-offset: 3px; }
 /* Break Japanese headings between phrases, not inside words. */
 :lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; text-wrap: balance; }
+
+/* Faint isometric blocks behind the hero, fading out towards the edges. */
+.bg-blocks {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cg fill='none' stroke='%23e4e4e1' stroke-width='1'%3E%3Cpath d='M28 0 56 16v32L28 64 0 48V16z'/%3E%3Cpath d='M0 16l28 16 28-16M28 32v32'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: radial-gradient(ellipse 70% 80% at 70% 30%, #000 20%, transparent 75%);
+}
