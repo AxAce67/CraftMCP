@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.paper.tools;
+package sh.aki.craftmcp.common.tools;
 
 import com.google.gson.JsonObject;
 import sh.aki.craftmcp.common.CallContext;
@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
-public final class LogsTool extends BaseTool {
+public final class LogsTool extends SimpleTool {
 
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;]*m");
     private static final int MAX_LINES = 1000;

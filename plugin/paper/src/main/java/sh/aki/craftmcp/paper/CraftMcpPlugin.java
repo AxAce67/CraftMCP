@@ -11,17 +11,20 @@ import org.bukkit.plugin.java.JavaPlugin;
 import sh.aki.craftmcp.common.AuditLog;
 import sh.aki.craftmcp.common.CommandPolicy;
 import sh.aki.craftmcp.common.Guard;
+import sh.aki.craftmcp.common.Messages;
+import sh.aki.craftmcp.common.Settings;
 import sh.aki.craftmcp.common.Pairing;
 import sh.aki.craftmcp.common.PathPolicy;
 import sh.aki.craftmcp.common.RelayClient;
 import sh.aki.craftmcp.common.Tool;
+import sh.aki.craftmcp.common.tools.Backups;
+import sh.aki.craftmcp.common.tools.FileTools;
+import sh.aki.craftmcp.common.tools.LogsTool;
+import sh.aki.craftmcp.common.tools.SearchLogsTool;
 import sh.aki.craftmcp.paper.tools.CommandTool;
-import sh.aki.craftmcp.paper.tools.FileTools;
-import sh.aki.craftmcp.paper.tools.LogsTool;
 import sh.aki.craftmcp.paper.tools.PerformanceTool;
 import sh.aki.craftmcp.paper.tools.PlayersTool;
 import sh.aki.craftmcp.paper.tools.PluginsTool;
-import sh.aki.craftmcp.paper.tools.SearchLogsTool;
 import sh.aki.craftmcp.paper.tools.StatusTool;
 import sh.aki.craftmcp.paper.tools.WorldStatsTool;
 
@@ -59,10 +62,26 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         saveDefaultConfig();
         reloadConfig();
         Path root = getServer().getWorldContainer().toPath().toAbsolutePath().normalize();
-        settings = Settings.parse(getConfig(), root.getFileName() == null ? "server" : root.getFileName().toString());
+        settings = Settings.parse(new Settings.Source() {
+            @Override
+            public String getString(String path, String fallback) {
+                return getConfig().getString(path, fallback);
+            }
+
+            @Override
+            public int getInt(String path, int fallback) {
+                return getConfig().getInt(path, fallback);
+            }
+
+            @Override
+            public List<String> getStringList(String path) {
+                return getConfig().getStringList(path);
+            }
+        }, root.getFileName() == null ? "server" : root.getFileName().toString());
         settings.warnings().forEach(w -> getLogger().warning("config.yml: " + w));
         try {
-            messages = Messages.load(settings.language(), getDataFolder().toPath().resolve("lang"));
+            messages = Messages.load(settings.language(), getDataFolder().toPath().resolve("lang"),
+                    a -> a instanceof org.bukkit.entity.Player p ? p.locale() : null);
         } catch (IOException e) {
             getLogger().severe("Could not load messages: " + e);
         }
@@ -81,13 +100,23 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.add(new SearchLogsTool(root));
         tools.add(new PlayersTool(this));
         tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks()));
-        tools.addAll(FileTools.all(paths, backups, settings.maxFileKb()));
+        tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), CraftMcpPlugin::checkYaml));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,
                 new AuditLog(getDataFolder().toPath().resolve("audit.log"), getLogger()));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, getLogger());
         relay.start();
         getLogger().info("CraftMCP " + getPluginMeta().getVersion() + ": " + tools.size() + " tools, allowed levels "
                 + settings.allowed().stream().map(l -> l.id()).sorted().collect(Collectors.joining(", ")));
+    }
+
+    /** Why YAML text is invalid, by Bukkit's own parser, or null. */
+    private static String checkYaml(String text) {
+        try {
+            new org.bukkit.configuration.file.YamlConfiguration().loadFromString(text);
+            return null;
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            return e.getMessage() == null ? "invalid YAML" : e.getMessage();
+        }
     }
 
     private RelayClient.ServerInfo serverInfo() {

@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.paper.tools;
+package sh.aki.craftmcp.common.tools;
 
 import com.google.gson.JsonObject;
 import sh.aki.craftmcp.common.CallContext;
@@ -26,7 +26,7 @@ import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
 /** Searches the older logs too (logs/2026-12-01-1.log.gz and so on), to see when something started. */
-public final class SearchLogsTool extends BaseTool {
+public final class SearchLogsTool extends SimpleTool {
 
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;]*m");
     private static final Pattern DATED = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})-(\\d+)\\.log(\\.gz)?");

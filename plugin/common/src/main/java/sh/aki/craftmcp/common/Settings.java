@@ -1,7 +1,5 @@
-package sh.aki.craftmcp.paper;
+package sh.aki.craftmcp.common;
 
-import org.bukkit.configuration.ConfigurationSection;
-import sh.aki.craftmcp.common.Level;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -15,7 +13,16 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
                        List<String> dangerousCommands, int outputTicks, int approvalSeconds, int keepBackups,
                        List<String> warnings) {
 
-    public static Settings parse(ConfigurationSection c, String folderName) {
+    /** The config file, whatever reads it: dotted paths such as {@code relay.url}. */
+    public interface Source {
+        String getString(String path, String fallback);
+
+        int getInt(String path, int fallback);
+
+        List<String> getStringList(String path);
+    }
+
+    public static Settings parse(Source c, String folderName) {
         List<String> warnings = new ArrayList<>();
         URI url;
         try {

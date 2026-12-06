@@ -1,3 +1,3 @@
 rootProject.name = "CraftMCP"
 
-include(":plugin:common", ":plugin:paper")
+include(":plugin:common", ":plugin:paper", ":plugin:velocity")

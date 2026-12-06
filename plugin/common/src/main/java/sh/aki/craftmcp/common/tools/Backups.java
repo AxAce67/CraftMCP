@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.paper;
+package sh.aki.craftmcp.common.tools;
 
 import java.io.IOException;
 import java.nio.file.Files;

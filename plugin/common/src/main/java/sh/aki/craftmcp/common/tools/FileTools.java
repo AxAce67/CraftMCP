@@ -1,9 +1,7 @@
-package sh.aki.craftmcp.paper.tools;
+package sh.aki.craftmcp.common.tools;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.PathPolicy;
@@ -11,7 +9,6 @@ import sh.aki.craftmcp.common.Schema;
 import sh.aki.craftmcp.common.Secrets;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.ToolResult;
-import sh.aki.craftmcp.paper.Backups;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -25,6 +22,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** Listing, reading and writing config files, within the path policy and with secrets hidden. */
@@ -33,12 +31,15 @@ public final class FileTools {
     private FileTools() {
     }
 
-    public static List<Tool> all(PathPolicy policy, Backups backups, int maxKb) {
-        return List.of(new ListFiles(policy), new ReadFile(policy, maxKb), new WriteFile(policy, backups, maxKb),
+    /**
+     * @param yaml checks YAML text with the platform's parser: the reason it is invalid, or null when it is fine
+     */
+    public static List<Tool> all(PathPolicy policy, Backups backups, int maxKb, Function<String, String> yaml) {
+        return List.of(new ListFiles(policy), new ReadFile(policy, maxKb), new WriteFile(policy, backups, maxKb, yaml),
                 new ListBackups(backups), new RestoreBackup(policy, backups));
     }
 
-    static final class ListFiles extends BaseTool {
+    static final class ListFiles extends SimpleTool {
         private final PathPolicy policy;
 
         ListFiles(PathPolicy policy) {
@@ -79,7 +80,7 @@ public final class FileTools {
         }
     }
 
-    static final class ReadFile extends BaseTool {
+    static final class ReadFile extends SimpleTool {
         private final PathPolicy policy;
         private final int maxKb;
 
@@ -114,12 +115,13 @@ public final class FileTools {
         }
     }
 
-    static final class WriteFile extends BaseTool {
+    static final class WriteFile extends SimpleTool {
         private final PathPolicy policy;
         private final Backups backups;
         private final int maxKb;
+        private final Function<String, String> yaml;
 
-        WriteFile(PathPolicy policy, Backups backups, int maxKb) {
+        WriteFile(PathPolicy policy, Backups backups, int maxKb, Function<String, String> yaml) {
             super("write_file", Level.MODIFY, "Writes a whole config file. The old version is backed up first. YAML,"
                     + " JSON and properties files are checked and refused when invalid. Most plugins need a reload or"
                     + " restart to pick up changes.", Schema.object()
@@ -129,6 +131,7 @@ public final class FileTools {
             this.policy = policy;
             this.backups = backups;
             this.maxKb = maxKb;
+            this.yaml = yaml;
         }
 
         @Override
@@ -155,7 +158,7 @@ public final class FileTools {
                     } catch (IllegalArgumentException e) {
                         return ToolResult.error("Not written: " + e.getMessage());
                     }
-                    String problem = validate(file, restored);
+                    String problem = validate(file, restored, yaml);
                     if (problem != null) {
                         return ToolResult.error("Not written, the content is invalid: " + problem);
                     }
@@ -184,24 +187,27 @@ public final class FileTools {
     }
 
     /** A reason the text is not valid for its file type, or null. */
-    static String validate(Path file, String text) {
+    static String validate(Path file, String text, Function<String, String> yaml) {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
         try {
             if (name.endsWith(".yml") || name.endsWith(".yaml")) {
-                new YamlConfiguration().loadFromString(text);
+                String problem = yaml.apply(text);
+                if (problem != null) {
+                    return problem.length() > 500 ? problem.substring(0, 500) : problem;
+                }
             } else if (name.endsWith(".json")) {
                 JsonParser.parseString(text);
             } else if (name.endsWith(".properties")) {
                 new Properties().load(new StringReader(text));
             }
             return null;
-        } catch (InvalidConfigurationException | RuntimeException | IOException e) {
+        } catch (RuntimeException | IOException e) {
             String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             return m.length() > 500 ? m.substring(0, 500) : m;
         }
     }
 
-    static final class ListBackups extends BaseTool {
+    static final class ListBackups extends SimpleTool {
         private final Backups backups;
 
         ListBackups(Backups backups) {
@@ -231,7 +237,7 @@ public final class FileTools {
         }
     }
 
-    static final class RestoreBackup extends BaseTool {
+    static final class RestoreBackup extends SimpleTool {
         private final PathPolicy policy;
         private final Backups backups;
 

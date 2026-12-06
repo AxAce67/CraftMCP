@@ -1,11 +1,10 @@
-package sh.aki.craftmcp.paper;
+package sh.aki.craftmcp.common;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
+import net.kyori.adventure.audience.Audience;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Function;
 
 /**
  * MiniMessage templates from {@code lang/messages_<lang>.properties}. Files with the same name in the
@@ -33,14 +33,19 @@ public final class Messages {
 
     private final Map<String, Map<String, String>> tables;
     private final String language;
+    private final Function<Audience, Locale> locales;
 
-    private Messages(Map<String, Map<String, String>> tables, String language) {
+    private Messages(Map<String, Map<String, String>> tables, String language, Function<Audience, Locale> locales) {
         this.tables = tables;
         this.language = language;
+        this.locales = locales;
     }
 
-    /** @param language {@code auto} (each player's client language), or a language code */
-    public static Messages load(String language, Path overrideDir) throws IOException {
+    /**
+     * @param language {@code auto} (each player's client language), or a language code
+     * @param locales  the client language of a player, or null for the console
+     */
+    public static Messages load(String language, Path overrideDir, Function<Audience, Locale> locales) throws IOException {
         Map<String, Map<String, String>> tables = new HashMap<>();
         for (String lang : BUNDLED) {
             Map<String, String> table = new HashMap<>(bundled(lang));
@@ -53,7 +58,7 @@ public final class Messages {
             tables.put(lang, table);
         }
         String lang = language == null ? "auto" : language.trim().toLowerCase(Locale.ROOT);
-        return new Messages(tables, lang);
+        return new Messages(tables, lang, locales);
     }
 
     public static Map<String, String> bundled(String lang) throws IOException {
@@ -74,10 +79,11 @@ public final class Messages {
         return m;
     }
 
-    public String languageOf(CommandSender sender) {
+    public String languageOf(Audience to) {
         String lang = language;
         if (lang.equals("auto")) {
-            lang = sender instanceof Player p ? p.locale().getLanguage() : Locale.getDefault().getLanguage();
+            Locale l = locales.apply(to);
+            lang = (l == null ? Locale.getDefault() : l).getLanguage();
         }
         return tables.containsKey(lang) ? lang : FALLBACK;
     }
@@ -90,15 +96,15 @@ public final class Messages {
         return v == null ? key : v;
     }
 
-    public Component get(CommandSender to, String key, Object... args) {
+    public Component get(Audience to, String key, Object... args) {
         return render(raw(languageOf(to), key), args);
     }
 
-    public void send(CommandSender to, String key, Object... args) {
+    public void send(Audience to, String key, Object... args) {
         to.sendMessage(get(to, key, args));
     }
 
-    static Component render(String template, Object... args) {
+    public static Component render(String template, Object... args) {
         if (args.length == 0) {
             return MM.deserialize(template);
         }

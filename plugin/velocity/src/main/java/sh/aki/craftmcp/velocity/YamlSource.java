@@ -1,0 +1,73 @@
+package sh.aki.craftmcp.velocity;
+
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.nodes.Node;
+import sh.aki.craftmcp.common.Settings;
+
+import java.io.StringReader;
+import java.util.List;
+import java.util.Map;
+
+/** The config, read with the SnakeYAML that Velocity ships. Keys missing from it come from the bundled config. */
+final class YamlSource implements Settings.Source {
+
+    private final Map<?, ?> root;
+    private final Map<?, ?> defaults;
+
+    YamlSource(Map<?, ?> root, Map<?, ?> defaults) {
+        this.root = root;
+        this.defaults = defaults;
+    }
+
+    private Object get(String path) {
+        Object v = find(root, path);
+        return v != null ? v : find(defaults, path);
+    }
+
+    private static Object find(Map<?, ?> root, String path) {
+        Object at = root;
+        for (String part : path.split("\\.")) {
+            if (!(at instanceof Map<?, ?> m)) {
+                return null;
+            }
+            at = m.get(part);
+        }
+        return at;
+    }
+
+    @Override
+    public String getString(String path, String fallback) {
+        Object v = get(path);
+        return v == null || v instanceof Map || v instanceof List ? fallback : v.toString();
+    }
+
+    @Override
+    public int getInt(String path, int fallback) {
+        Object v = get(path);
+        if (v instanceof Number n) {
+            return n.intValue();
+        }
+        try {
+            return v == null ? fallback : Integer.parseInt(v.toString().trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    @Override
+    public List<String> getStringList(String path) {
+        return get(path) instanceof List<?> l ? l.stream().filter(x -> x != null).map(Object::toString).toList() : List.of();
+    }
+
+    /** Why YAML text is invalid, or null. Only builds the node tree, so no objects are created from the text. */
+    static String check(String text) {
+        try {
+            for (Node ignored : new Yaml().composeAll(new StringReader(text))) {
+                // reading each document is the check
+            }
+            return null;
+        } catch (RuntimeException e) {
+            return e.getMessage() == null ? "invalid YAML" : e.getMessage();
+        }
+    }
+}

@@ -4,43 +4,15 @@ import com.google.gson.JsonObject;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import sh.aki.craftmcp.common.Level;
-import sh.aki.craftmcp.common.Tool;
+import sh.aki.craftmcp.common.tools.SimpleTool;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
-abstract class BaseTool implements Tool {
-
-    private final String name;
-    private final String description;
-    private final JsonObject schema;
-    private final Level level;
+abstract class BaseTool extends SimpleTool {
 
     BaseTool(String name, Level level, String description, JsonObject schema) {
-        this.name = name;
-        this.level = level;
-        this.description = description;
-        this.schema = schema;
-    }
-
-    @Override
-    public String name() {
-        return name;
-    }
-
-    @Override
-    public String description() {
-        return description;
-    }
-
-    @Override
-    public JsonObject schema() {
-        return schema.deepCopy();
-    }
-
-    @Override
-    public Level level() {
-        return level;
+        super(name, level, description, schema);
     }
 
     /** Runs on the server thread and completes with the result. */
@@ -54,10 +26,5 @@ abstract class BaseTool implements Tool {
             }
         });
         return f;
-    }
-
-    /** Runs off the server thread, for file work. */
-    static <T> CompletableFuture<T> offMain(Supplier<T> work) {
-        return CompletableFuture.supplyAsync(work);
     }
 }

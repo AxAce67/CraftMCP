@@ -2,10 +2,10 @@
 
 # CraftMCP
 
-AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur）の構築と管理を安全に任せられる、プラグインと MCP サーバー
+AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Velocity）の構築と管理を安全に任せられる、プラグインと MCP サーバー
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Velocity-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 [English](README.md) | **日本語**
 
@@ -15,11 +15,11 @@ AI に話しかけるだけで、Minecraft サーバーの構築・設定・管�
 MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cursor、VS Code など）からも使える
 [MCP](https://modelcontextprotocol.io) サーバーと、サーバー側で実際の作業をするプラグインでできています。
 
-> 開発中です（全 5 段階のうち段階 2）。Paper プラグイン、公開版の中継 [craftmcp.aki.sh](https://craftmcp.aki.sh)（お試し中）、
-> 自分で動かす中継ができています。
+> 開発中です（全 5 段階のうち段階 4 まで）。Paper と Velocity のプラグイン、公開版の中継とダッシュボード
+> [craftmcp.aki.sh](https://craftmcp.aki.sh)（お試し中）、自分で動かす中継ができています。
 
 ```
- AI クライアント ── MCP ──> 中継（TypeScript） ── WebSocket ──> Paper 上の CraftMCP プラグイン
+ AI クライアント ── MCP ──> 中継（TypeScript） ── WebSocket ──> Paper・Velocity 上の CraftMCP プラグイン
 ```
 
 プラグインのほうから中継につなぐので、サーバー側のポート開放は不要です。プラグインは自分のツールを中継に伝え、
@@ -41,6 +41,16 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 | `list_players` | オンラインのプレイヤー | 閲覧 |
 | `run_command` | コンソールコマンドと、その結果 | コマンド / 危険 |
 
+Velocity では、プロキシそのものを 1 台のサーバーとしてつなぎます（裏のサーバーは、それぞれ Paper 版でつなぎます）。
+ファイル・ログ・バックアップのツールは同じで、ほかに次のツールがあります。
+
+| ツール | | レベル |
+|---|---|---|
+| `proxy_status` | プロキシのバージョン、メモリ、プレイヤー、裏のサーバーそれぞれの応答・バージョン・人数・遅延 | 閲覧 |
+| `list_players` | プロキシ上のプレイヤーと、いるサーバー、ping、バージョン | 閲覧 |
+| `list_plugins` | プロキシのプラグイン。1 つを指定すると詳細と依存関係 | 閲覧 |
+| `run_command` | プロキシのコンソールコマンド（`glist`、`send` など）と、その結果 | コマンド / 危険 |
+
 ## 安全のしくみ
 
 - **レベル**: 閲覧・変更・コマンド・危険。標準で許可しているのは閲覧と変更だけです。
@@ -53,8 +63,11 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 
 ## 使い方
 
-必要なもの: Paper 1.20.6〜26.x（または Purpur）、Java 21 以降。`./gradlew build` でプラグインを作り、
-`plugin/paper/build/libs/CraftMCP-Paper-*.jar` を `plugins/` に入れます。
+必要なもの: Paper 1.20.6〜26.x（または Purpur）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。
+`./gradlew build` でプラグインを作り、`plugin/paper/build/libs/CraftMCP-Paper-*.jar`（Velocity は
+`plugin/velocity/build/libs/CraftMCP-Velocity-*.jar`）を `plugins/` に入れます。Velocity の設定は
+`plugins/craftmcp/config.yml` です。Velocity のプレイヤーに承認させるには、権限プラグイン（LuckPerms など）で
+`craftmcp.approve` を与えます（コンソールはいつでも答えられます）。
 
 ### 公開版の中継（craftmcp.aki.sh）を使う
 
@@ -91,10 +104,11 @@ Node.js 22 以降が必要です。
 |---|---|
 | `plugin/common` | Java の共通部分: ツール、ガード（レベル・承認・回数制限・記録）、パスと秘密の値の扱い、中継との通信 |
 | `plugin/paper` | Paper プラグイン |
+| `plugin/velocity` | Velocity プラグイン |
 | `relay` | MCP サーバーと中継（TypeScript、公式の MCP SDK）。`relay/src/cloud` が公開版の部分（アカウント、OAuth、ペアリング、ダッシュボードの API） |
 | `web` | 公開版のウェブサイトとダッシュボード（React、Vite） |
 | `docs` | [通信の形式](docs/protocol.md)と[要件](docs/requirements.ja.md) |
-| `e2e`、`scripts` | 実際の Paper サーバーと MCP クライアントを使う通しのテスト |
+| `e2e`、`scripts` | 実際の Paper サーバー・Velocity と MCP クライアントを使う通しのテスト |
 
 ## 開発
 
@@ -103,6 +117,7 @@ Node.js 22 以降が必要です。
 cd relay && pnpm test                  # 中継のテスト
 cd web && pnpm dev                     # ウェブサイト（API は手元の :8787 の中継へ転送）
 scripts/e2e.sh 1.21.11                 # 中継 + 実際の Paper サーバー + MCP クライアント
+scripts/velocity-e2e.sh 3.5.1          # 中継 + 実際の Velocity（裏に Paper）+ MCP クライアント
 scripts/cloud-test.sh                  # 公開版の中継（Docker の PostgreSQL を使う）
 scripts/cloud-e2e.sh 1.21.11           # 公開版の中継 + /craftmcp pair + OAuth（実際の Paper サーバー）
 ```

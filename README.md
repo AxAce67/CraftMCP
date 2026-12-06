@@ -2,10 +2,10 @@
 
 # CraftMCP
 
-A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur) safely
+A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur / Velocity) safely
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Velocity-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 **English** | [日本語](README.ja.md)
 
@@ -15,11 +15,11 @@ Let AI assistants set up and manage Minecraft servers in plain language, safely.
 [MCP](https://modelcontextprotocol.io) server for any MCP client (Claude, ChatGPT, Gemini, Cursor, VS Code, ...)
 and a plugin that does the work on the server.
 
-> Early development (stage 2 of 5): Paper plugin, the hosted relay at [craftmcp.aki.sh](https://craftmcp.aki.sh)
-> (preview), and a relay you can run yourself.
+> Early development (stages 1 to 4 of 5): Paper and Velocity plugins, the hosted relay and dashboard at
+> [craftmcp.aki.sh](https://craftmcp.aki.sh) (preview), and a relay you can run yourself.
 
 ```
- AI client ── MCP ──> relay (TypeScript) ── WebSocket ──> CraftMCP plugin on Paper
+ AI client ── MCP ──> relay (TypeScript) ── WebSocket ──> CraftMCP plugin on Paper or Velocity
 ```
 
 The plugin connects out to the relay, so the server needs no open port. It tells the relay which tools it has;
@@ -41,6 +41,16 @@ the relay offers them to the AI.
 | `list_players` | Online players | read |
 | `run_command` | Console commands with their output | command / dangerous |
 
+On Velocity, the proxy itself is connected as one server (pair each backend server with the Paper plugin).
+The file, log and backup tools are the same, plus:
+
+| Tool | | Level |
+|---|---|---|
+| `proxy_status` | Proxy version, memory, players; for each backend server whether it answers, its version, players and latency | read |
+| `list_players` | Players on the proxy with their server, ping and version | read |
+| `list_plugins` | The proxy's plugins; for one plugin its details and dependencies | read |
+| `run_command` | Proxy console commands (`glist`, `send`, ...) with their output | command / dangerous |
+
 ## Safety
 
 - **Levels**: read, modify, command, dangerous. Only read and modify are allowed by default.
@@ -54,8 +64,11 @@ the relay offers them to the AI.
 
 ## Use it
 
-Requirements: Paper 1.20.6 – 26.x (or Purpur), Java 21+. Build the plugin with `./gradlew build` and put
-`plugin/paper/build/libs/CraftMCP-Paper-*.jar` into `plugins/`.
+Requirements: Paper 1.20.6 – 26.x (or Purpur) or Velocity 3.4+ (including 4.x, which needs Java 25), Java 21+.
+Build the plugins with `./gradlew build` and put `plugin/paper/build/libs/CraftMCP-Paper-*.jar` (on Velocity:
+`plugin/velocity/build/libs/CraftMCP-Velocity-*.jar`) into `plugins/`. On Velocity the config is
+`plugins/craftmcp/config.yml`, and players need `craftmcp.approve` from a permission plugin such as LuckPerms to
+answer approvals (the console always can).
 
 ### With the hosted relay (craftmcp.aki.sh)
 
@@ -92,10 +105,11 @@ Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, comm
 |---|---|
 | `plugin/common` | Shared Java: tools, guard (levels, approval, rate limit, audit), path and secret handling, relay client |
 | `plugin/paper` | The Paper plugin |
+| `plugin/velocity` | The Velocity plugin |
 | `relay` | The MCP server and relay (TypeScript, official MCP SDK); `relay/src/cloud` is the hosted part (accounts, OAuth, pairing, dashboard API) |
 | `web` | The website and dashboard of the hosted version (React, Vite) |
 | `docs` | [Protocol](docs/protocol.md) and [requirements](docs/requirements.ja.md) |
-| `e2e`, `scripts` | End-to-end tests with a real Paper server and an MCP client |
+| `e2e`, `scripts` | End-to-end tests with a real Paper server, a real Velocity proxy and an MCP client |
 
 ## Development
 
@@ -104,6 +118,7 @@ Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, comm
 cd relay && pnpm test                  # relay tests
 cd web && pnpm dev                     # website, with the API proxied to a local relay on :8787
 scripts/e2e.sh 1.21.11                 # relay + real Paper server + MCP client
+scripts/velocity-e2e.sh 3.5.1          # relay + real Velocity (Paper behind it) + MCP client
 scripts/cloud-test.sh                  # hosted relay against PostgreSQL in Docker
 scripts/cloud-e2e.sh 1.21.11           # hosted relay + /craftmcp pair + OAuth with a real Paper server
 ```

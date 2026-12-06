@@ -1,0 +1,46 @@
+# CraftMCP for Velocity. Changes take effect after /craftmcp reload.
+# Each backend server (Paper, Purpur) is paired on its own; this connects the proxy itself.
+
+# Message language: auto (each player's game language), en, ja
+language: auto
+
+relay:
+  # The hosted relay, or your own (see its startup output).
+  url: "wss://craftmcp.aki.sh/agent"
+  # Filled in by /craftmcp pair. For a relay you run yourself, copy it from the relay's startup output.
+  token: ""
+
+# The name the AI sees for this proxy. Empty: the proxy folder's name.
+server-name: ""
+
+# What the AI may do: read (status, logs, files), modify (write config files, restore backups),
+# command (proxy console commands), dangerous (shutdown, send, ...; always needs approval in game).
+allowed-levels: [read, modify]
+
+# At most this many AI actions per minute.
+calls-per-minute: 60
+
+files:
+  # Paths the AI may read and write (folders end with /). Only config-like files (.yml, .toml, .json, ...).
+  allowed:
+    - plugins/
+    - velocity.toml
+  # Never, even inside an allowed folder.
+  denied:
+    - plugins/craftmcp/
+  max-size-kb: 512
+
+commands:
+  # Commands that count as dangerous and need approval.
+  dangerous: [shutdown, end, stop, velocity, send, kick, ban, tempban, ipban, unban, lpv, luckpermsvelocity,
+              lp, luckperms, plugman, alert, server]
+  # How long to collect a command's output, in ticks (1 tick = 50 ms).
+  output-ticks: 10
+
+approval:
+  # Seconds to wait for someone with craftmcp.approve to answer. No answer means no.
+  timeout-seconds: 90
+
+backups:
+  # Backups of changed files kept in plugins/craftmcp/backups.
+  keep: 100
