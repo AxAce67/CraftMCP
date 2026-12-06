@@ -164,7 +164,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       {...props}
-      className={cx('h-8 rounded-md border border-line-strong bg-card px-2.5 text-[13px] text-fg outline-none focus:border-fg/45', props.className)}
+      className={cx('select h-8 rounded-md border border-line-strong bg-card px-2.5 text-[13px] text-fg outline-none transition hover:border-fg/30 focus:border-fg/45', props.className)}
     />
   );
 }
