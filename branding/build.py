@@ -173,6 +173,8 @@ def main():
     shutil.copy(OUT / 'logo-white.svg', GITHUB / 'logo-dark.svg')
     draw_svg((OUT / 'logo.svg').read_text(), round(256 * ratios['logo.svg']), 256, png / 'logo-256h.png')
     draw_svg((OUT / 'logo-white.svg').read_text(), round(256 * ratios['logo-white.svg']), 256, png / 'logo-white-256h.png')
+    # Emails cannot show SVG: a PNG at twice the 24 px it is shown at
+    draw_svg((OUT / 'logo.svg').read_text(), round(48 * ratios['logo.svg']), 48, WEB / 'brand' / 'logo-mail.png')
 
     # Share images
     share_image(1200, 630, WEB / 'og.png')

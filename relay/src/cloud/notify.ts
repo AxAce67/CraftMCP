@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import type { Agent, AgentRegistry, ApprovalRequest } from '../agents.js';
+import { mails, type Mail } from './mail.js';
 
 export interface NotifySettings {
   lang: 'ja' | 'en';
@@ -24,13 +25,17 @@ const DEFAULTS: NotifySettings = {
 
 const text = {
   approval: {
-    ja: (server: string, client: string, summary: string, seconds: number) => ({
+    ja: (server: string, client: string, summary: string, seconds: number): Message => ({
       title: `承認待ち: ${server}`,
       body: `${client} が「${summary}」を実行しようとしています。${seconds} 秒以内に答えないと、実行されません。`,
+      details: [['サーバー', server], ['アプリ', client], ['操作', summary]],
+      short: `AI アプリが、承認の必要な操作を実行しようとしています。${seconds} 秒以内に答えないと、実行されません。`,
     }),
-    en: (server: string, client: string, summary: string, seconds: number) => ({
+    en: (server: string, client: string, summary: string, seconds: number): Message => ({
       title: `Waiting for approval: ${server}`,
       body: `${client} wants to run "${summary}". Answer within ${seconds} seconds, or it will not run.`,
+      details: [['Server', server], ['App', client], ['Action', summary]],
+      short: `An AI app wants to do something that needs your approval. Answer within ${seconds} seconds, or it will not run.`,
     }),
   },
   offline: {
@@ -46,8 +51,11 @@ const text = {
     en: () => ({ title: 'CraftMCP test notification', body: 'If you can read this, notifications are set up.' }),
   },
   link: { ja: 'ダッシュボードで開く', en: 'Open the dashboard' },
-  footer: { ja: '通知の設定は、ダッシュボードの設定で変えられます。', en: 'You can change notifications in the dashboard settings.' },
+  approve: { ja: '承認待ちを開く', en: 'Open approvals' },
 };
+
+/** short replaces body in emails, where the details are shown in a box. */
+interface Message { title: string; body: string; details?: [string, string][]; short?: string }
 
 const COLORS = { approvals: 0xd97706, offline: 0xdc2626, online: 0x16a34a, test: 0x2563eb };
 
@@ -59,7 +67,7 @@ export class Notifier {
   private readonly sent = new Map<string, number[]>();
 
   constructor(private readonly db: Pool, private readonly publicUrl: string,
-              private readonly mail: (to: string, subject: string, text: string) => Promise<void>,
+              private readonly mail: (to: string, m: Mail) => Promise<void>,
               private readonly log: (m: string) => void, private readonly offlineAfterMs = OFFLINE_AFTER_MS) {}
 
   async migrate(): Promise<void> {
@@ -136,7 +144,7 @@ export class Notifier {
       } else {
         const to = await this.email(owner);
         if (!to) return 'no email';
-        await this.mail(to, m.title, this.mailText(m.body, '/dashboard/settings/notifications', s.lang));
+        await this.mail(to, this.mailFor(m, '/dashboard/settings/notifications', s.lang));
       }
       return null;
     } catch (e) {
@@ -144,7 +152,7 @@ export class Notifier {
     }
   }
 
-  private async send(owner: string, event: Event, make: (l: 'ja' | 'en') => { title: string; body: string }, color: number, path: string) {
+  private async send(owner: string, event: Event, make: (l: 'ja' | 'en') => Message, color: number, path: string) {
     try {
       const s = await this.get(owner);
       const m = make(s.lang);
@@ -155,7 +163,7 @@ export class Notifier {
       if (s.email[event] && this.allow(`${owner}:email`)) {
         const to = await this.email(owner);
         if (to) {
-          await this.mail(to, `CraftMCP: ${m.title}`, this.mailText(m.body, path, s.lang))
+          await this.mail(to, this.mailFor(m, path, s.lang))
             .catch((e) => this.log(`email notification for ${owner} failed: ${(e as Error).message}`));
         }
       }
@@ -179,8 +187,9 @@ export class Notifier {
     if (!r.ok) throw new Error(`Discord answered ${r.status}`);
   }
 
-  private mailText(body: string, path: string, lang: 'ja' | 'en') {
-    return `${body}\n\n${text.link[lang]}: ${this.publicUrl}${path}\n\n${text.footer[lang]}\n`;
+  private mailFor(m: Message, path: string, lang: 'ja' | 'en'): Mail {
+    const label = path === '/dashboard/approvals' ? text.approve[lang] : text.link[lang];
+    return mails.notification(lang, this.publicUrl, { ...m, body: m.short ?? m.body, button: { label, path } });
   }
 
   private async email(owner: string): Promise<string | null> {

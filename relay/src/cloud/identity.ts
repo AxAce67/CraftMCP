@@ -7,6 +7,7 @@ import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import nodemailer from 'nodemailer';
 import type { Pool } from 'pg';
 import { bearer, type Authenticator } from '../auth.js';
+import { mails, type Mail } from './mail.js';
 import type { ProjectStore } from './projects.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
@@ -51,11 +52,7 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
             const before = ctx?.context.session?.user.email;
             if (!before || !user.email || before.toLowerCase() === user.email.toLowerCase()) return;
             const ja = mailLanguage(ctx?.headers ?? ctx?.request?.headers) === 'ja';
-            await mail(before, ja ? 'CraftMCP のメールアドレスが変わりました' : 'Your CraftMCP email address was changed',
-              ja
-                ? `CraftMCP アカウントのメールアドレスが ${before} から ${user.email} に変わりました。これからのサインインのコードと通知は、新しいアドレスに届きます。\n\n心当たりがなければ、${settings.publicUrl}/dashboard/settings を確かめてください。\n`
-                : `The email address of your CraftMCP account was changed from ${before} to ${user.email}. Sign-in codes and notifications now go to the new address.\n\nIf this was not you, check ${settings.publicUrl}/dashboard/settings.\n`,
-            ).catch((e) => log(`could not tell ${before} about the email change: ${(e as Error).message}`));
+            await mail(before, mails.emailChanged(ja ? 'ja' : 'en', settings.publicUrl, before, user.email)).catch((e) => log(`could not tell ${before} about the email change: ${(e as Error).message}`));
             log(`user ${user.id} changed their email address`);
           },
         },
@@ -83,23 +80,8 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
             log(`${purpose === 'sign-in' ? 'sign-in' : purpose} code for ${email}: ${otp} (${ja ? 'ja' : 'en'}; no SMTP_URL set, development only)`);
             return;
           }
-          const text = {
-            'sign-in': ja
-              ? [`CraftMCP のサインインコード: ${otp}`, `CraftMCP のサインインコードは ${otp} です。10 分で使えなくなります。`]
-              : [`CraftMCP sign-in code: ${otp}`, `Your CraftMCP sign-in code is ${otp}. It expires in 10 minutes.`],
-            confirm: ja
-              ? [`CraftMCP の確認コード: ${otp}`, `メールアドレスを変えるための確認コードは ${otp} です。10 分で使えなくなります。`]
-              : [`CraftMCP confirmation code: ${otp}`, `Your code to change your email address is ${otp}. It expires in 10 minutes.`],
-            'new-address': ja
-              ? [`CraftMCP の新しいアドレスの確認: ${otp}`, `このアドレスを CraftMCP アカウントで使うための確認コードは ${otp} です。10 分で使えなくなります。`]
-              : [`Confirm your new CraftMCP address: ${otp}`, `Your code to use this address for your CraftMCP account is ${otp}. It expires in 10 minutes.`],
-          }[purpose];
-          await mailer.sendMail({
-            from: settings.mailFrom,
-            to: email,
-            subject: text[0],
-            text: `${text[1]}\n\n${ja ? '心当たりがなければ、このメールは無視してください。' : 'If you did not ask for this, ignore this email.'}\n`,
-          });
+          const make = { 'sign-in': mails.signIn, confirm: mails.confirmChange, 'new-address': mails.confirmNewAddress }[purpose];
+          await mail(email, make(ja ? 'ja' : 'en', settings.publicUrl, email, otp));
         },
       }),
       // Passkeys are added in the settings once signed in, then sign in without a code.
@@ -123,14 +105,14 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
     ],
   });
   const resourceMetadata = `${settings.publicUrl}/.well-known/oauth-protected-resource/mcp`;
-  /** Sends a plain-text email; without SMTP it only logs that it would have. */
-  const mail = async (to: string, subject: string, text: string) => {
+  /** Sends an email (HTML with a text version); without SMTP it only logs that it would have. */
+  async function mail(to: string, m: Mail) {
     if (!mailer) {
-      log(`mail to ${to}: ${subject} (no SMTP_URL set, development only)`);
+      log(`mail to ${to}: ${m.subject} (no SMTP_URL set, development only)`);
       return;
     }
-    await mailer.sendMail({ from: settings.mailFrom, to, subject, text });
-  };
+    await mailer.sendMail({ from: settings.mailFrom, to, subject: m.subject, text: m.text, html: m.html });
+  }
   return { auth, resource, resourceMetadata, mail };
 }
 
