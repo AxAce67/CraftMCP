@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Bell, Check, ChevronRight, Download, FolderClosed, Mail, Monitor, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
-import { api, ApiError, type Activity, type App, type Approval, type Notifications, type Project, type Server } from '../api';
+import { Bell, Check, ChevronRight, Download, FolderClosed, KeyRound, Mail, Monitor, Plus, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
+import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
+import { api, ApiError, type Activity, type App, type Approval, type Notifications, type Passkey, type Project, type Server, type Social } from '../api';
 import { useI18n, useRelativeTime } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
 import {
-  AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, Spinner, Status, table,
+  AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, SOCIAL_NAMES, SocialIcon, Spinner, Status, table,
 } from '../components/ui';
 import type { BrandName } from '../components/brands';
 
@@ -1024,6 +1025,72 @@ function EmailChangeDialog({ open, onClose, onDone }: { open: boolean; onClose: 
   );
 }
 
+/** Passkeys of this account: add one from this browser, rename or remove them. */
+function PasskeyCard() {
+  const { t } = useI18n();
+  const ago = useRelativeTime();
+  const [list, reload] = useLoad(api.auth.passkeys);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [removing, setRemoving] = useState<Passkey | null>(null);
+  const supported = browserSupportsWebAuthn();
+  const add = async () => {
+    setBusy('add');
+    setNote(null);
+    try {
+      const optionsJSON = await api.auth.passkeyRegisterOptions();
+      const response = await startRegistration({ optionsJSON: optionsJSON as never });
+      await api.auth.passkeyRegister(response, browserOf(navigator.userAgent, t('settings.unknownDevice')).label);
+      setNote({ text: t('passkey.added') });
+      reload();
+    } catch (e) {
+      const name = e instanceof Error ? e.name : '';
+      if (name !== 'NotAllowedError' && name !== 'AbortError') {
+        setNote({ text: name === 'InvalidStateError' ? t('passkey.already') : t('common.error'), bad: true });
+      }
+    }
+    setBusy(null);
+  };
+  const remove = () => {
+    if (!removing) return;
+    setBusy(removing.id);
+    api.auth.deletePasskey(removing.id).then(() => {
+      setBusy(null);
+      setRemoving(null);
+      reload();
+    }, () => {
+      setBusy(null);
+      setNote({ text: t('common.error'), bad: true });
+    });
+  };
+  return (
+    <SettingCard
+      title={t('passkey.title')} description={t('passkey.lead')}
+      hint={note ? <span className={note.bad ? 'text-danger' : 'text-ok'}>{note.text}</span> : supported ? t('passkey.hint') : t('passkey.unsupported')}
+      action={<Button size="sm" variant="primary" onClick={add} busy={busy === 'add'} disabled={!supported}><Plus className="size-3.5" />{t('passkey.add')}</Button>}
+    >
+      {!list ? <Spinner /> : list.length === 0 ? (
+        <p className="rounded-md border border-dashed border-line px-4 py-5 text-center text-[13px] text-muted">{t('passkey.none')}</p>
+      ) : (
+        <ul className="divide-y divide-line rounded-md border border-line">
+          {list.map((k) => (
+            <ItemRow key={k.id} icon={<KeyRound className="size-4" />} title={k.name || t('passkey.unnamed')}
+              detail={[t('passkey.created', { when: ago(k.createdAt) }), k.backedUp ? t('passkey.synced') : null].filter(Boolean).join(' · ')}>
+              <Button size="sm" onClick={() => setRemoving(k)}>{t('passkey.remove')}</Button>
+            </ItemRow>
+          ))}
+        </ul>
+      )}
+      <Dialog
+        open={!!removing} onClose={() => setRemoving(null)} onConfirm={remove} busy={!!removing && busy === removing.id}
+        title={t('passkey.removeTitle')} confirmLabel={t('passkey.remove')}
+      >
+        <p>{t('passkey.removeBody', { name: removing?.name || t('passkey.unnamed') })}</p>
+      </Dialog>
+    </SettingCard>
+  );
+}
+
 const SETTINGS_TABS = ['general', 'notifications', 'security', 'account'] as const;
 type SettingsTab = typeof SETTINGS_TABS[number];
 
@@ -1043,7 +1110,6 @@ export function SettingsPage() {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const hasDiscord = me.providers.includes('discord');
 
   // Old links to sections of the single page (such as #notify) open the matching tab.
   useEffect(() => {
@@ -1066,13 +1132,13 @@ export function SettingsPage() {
       reload();
     }, failed);
   };
-  const connectDiscord = () => {
-    setBusy('discord');
-    api.auth.linkDiscord('/dashboard/settings/security').then((r) => window.location.assign(r.url), failed);
+  const connect = (provider: Social) => {
+    setBusy(provider);
+    api.auth.linkSocial(provider, '/dashboard/settings/security').then((r) => window.location.assign(r.url), failed);
   };
-  const disconnectDiscord = () => {
-    setBusy('discord');
-    api.auth.unlink('discord').then(() => {
+  const disconnect = (provider: Social) => {
+    setBusy(provider);
+    api.auth.unlink(provider).then(() => {
       setBusy(null);
       reload();
     }, failed);
@@ -1160,21 +1226,22 @@ export function SettingsPage() {
 
         {tab === 'security' && (
           <>
+            <PasskeyCard />
             <SettingCard title={t('settings.methods')} description={t('settings.methodsLead')} hint={t('settings.methodsHint')}>
               <ul className="divide-y divide-line rounded-md border border-line">
                 <ItemRow icon={<Mail className="size-4" />} title={t('settings.emailCode')} detail={me.email}>
                   <Badge>{t('settings.enabled')}</Badge>
                 </ItemRow>
-                {me.discordAvailable && (
-                  <ItemRow icon={<DiscordMark />} title="Discord" detail={t('settings.discordLead')}>
-                    {hasDiscord ? (
+                {me.social.map((p) => (
+                  <ItemRow key={p} icon={<SocialIcon provider={p} />} title={SOCIAL_NAMES[p]} detail={t('settings.socialLead', { provider: SOCIAL_NAMES[p] })}>
+                    {me.providers.includes(p) ? (
                       <>
                         <Badge>{t('settings.connected')}</Badge>
-                        <Button size="sm" onClick={disconnectDiscord} busy={busy === 'discord'}>{t('settings.disconnect')}</Button>
+                        <Button size="sm" onClick={() => disconnect(p)} busy={busy === p}>{t('settings.disconnect')}</Button>
                       </>
-                    ) : <Button size="sm" onClick={connectDiscord} busy={busy === 'discord'}>{t('settings.connect')}</Button>}
+                    ) : <Button size="sm" onClick={() => connect(p)} busy={busy === p}>{t('settings.connect')}</Button>}
                   </ItemRow>
-                )}
+                ))}
               </ul>
             </SettingCard>
 

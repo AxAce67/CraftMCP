@@ -8,7 +8,7 @@ import { DashboardLayout, PublicLayout } from './components/layout';
 import Home from './pages/Home';
 import Docs from './pages/Docs';
 import { Privacy, Terms } from './pages/Legal';
-import { Consent, Login, NotFound, Pair } from './pages/Auth';
+import { Consent, Login, NotFound, Pair, Welcome } from './pages/Auth';
 import { ActivityPage, Apps, ApprovalsPage, Overview, ServerPage, SettingsPage, ProjectsPage } from './pages/Dashboard';
 
 /** Every page: a new page starts at the top, going back returns to where you were. */
@@ -35,6 +35,7 @@ const router = createBrowserRouter([{ element: <Root />, children: [
   { path: '/login', element: <Login /> },
   { path: '/pair', element: <Pair /> },
   { path: '/consent', element: <Consent /> },
+  { path: '/welcome', element: <Welcome /> },
   {
     path: '/dashboard',
     element: <DashboardLayout />,

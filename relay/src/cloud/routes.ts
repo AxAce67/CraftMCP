@@ -9,6 +9,7 @@ import type { ActivityLog } from './activity.js';
 import type { Identity } from './identity.js';
 import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
+import { TERMS_VERSION, type ProfileStore } from './profiles.js';
 import { projectName, type ProjectStore } from './projects.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
@@ -19,6 +20,7 @@ interface Deps {
   servers: ServerStore;
   projects: ProjectStore;
   notifier: Notifier;
+  profiles: ProfileStore;
   activity: ActivityLog;
   pairings: Pairings;
   db: Pool;
@@ -47,7 +49,7 @@ function fromFetch(handler: (request: Request) => Promise<Response>, origin: str
 
 /** The website, its JSON API (/api/v1) and Better Auth (/api/auth). */
 export function cloudRoutes(deps: Deps) {
-  const { settings, identity, servers, projects, activity, pairings, notifier, db, log } = deps;
+  const { settings, identity, servers, projects, activity, pairings, notifier, profiles, db, log } = deps;
   const { auth } = identity;
 
   const requireSession = async (req: ExRequest, res: ExResponse, next: NextFunction) => {
@@ -96,17 +98,49 @@ export function cloudRoutes(deps: Deps) {
       res.json({ clientId, name: c?.name || clientId, uri: c?.uri ?? null, icon: c?.icon ?? null });
     }));
 
+    // Shown on the sign-in page.
+    const social = (['discord', 'github', 'google'] as const).filter((p) => settings[p]);
+    api.get('/sign-in-methods', (_req, res) => {
+      res.json({ social, passkey: true, email: true });
+    });
+
     api.use(requireSession);
 
     api.get('/me', wrap(async (req, res) => {
       const accounts = await db.query(`select "providerId" from account where "userId" = $1`, [user(req).id]);
+      const profile = await profiles.get(user(req).id);
       const u = user(req);
       res.json({
         id: u.id, email: u.email, name: u.name, image: u.image ?? null, createdAt: u.createdAt,
         providers: accounts.rows.map((a) => a.providerId as string),
         discordAvailable: !!settings.discord,
+        social,
+        // Accounts that have not agreed to the current terms go through the first-time setup.
+        onboarded: profile.termsVersion === TERMS_VERSION,
+        termsAcceptedAt: profile.termsAcceptedAt,
         mcpUrl: `${settings.publicUrl}/mcp`,
       });
+    }));
+
+    // The first-time setup: agree to the terms, and make the first project when there is none.
+    api.post('/onboarding', wrap(async (req, res) => {
+      const owner = user(req).id;
+      if (req.body?.acceptTerms !== true) {
+        res.status(400).json({ error: 'the terms must be accepted' });
+        return;
+      }
+      let project = null;
+      if (typeof req.body?.project === 'string' && req.body.project.trim()) {
+        const name = projectName(req.body.project);
+        if (!name) {
+          res.status(400).json({ error: 'project names are 1 to 40 characters' });
+          return;
+        }
+        if ((await projects.list(owner)).length === 0) project = await projects.create(owner, name);
+      }
+      await profiles.acceptTerms(owner, req.ip ?? null);
+      log(`user ${owner} accepted the terms of ${TERMS_VERSION}`);
+      res.json({ ok: true, project });
     }));
 
     // Dangerous calls waiting for an answer, from every connected server of the account.
@@ -212,7 +246,9 @@ export function cloudRoutes(deps: Deps) {
       const data = {
         exportedAt: new Date(),
         account: { id: u.id, email: u.email, name: u.name, createdAt: u.createdAt,
-          signInMethods: accounts.rows.map((a) => ({ method: a.providerId === 'credential' ? 'email-code' : a.providerId, since: a.createdAt })) },
+          signInMethods: accounts.rows.map((a) => ({ method: a.providerId === 'credential' ? 'email-code' : a.providerId, since: a.createdAt })),
+          passkeys: (await db.query(`select name, "createdAt" from passkey where "userId" = $1`, [u.id])).rows,
+          terms: await profiles.get(u.id) },
         projects: projectList.map((p) => ({ name: p.name, servers: p.servers, createdAt: p.createdAt })),
         servers: serverList.map((s) => ({ name: s.name, project: projectName.get(s.projectId) ?? null, platform: s.platform, version: s.version,
           pairedAt: s.createdAt, lastSeen: s.lastSeen })),

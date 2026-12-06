@@ -28,7 +28,22 @@ export interface Me {
   createdAt: string;
   providers: string[];
   discordAvailable: boolean;
+  /** Sign-in providers this site offers. */
+  social: Social[];
+  /** Agreed to the current terms; otherwise the first-time setup comes first. */
+  onboarded: boolean;
+  termsAcceptedAt: string | null;
   mcpUrl: string;
+}
+
+export type Social = 'discord' | 'github' | 'google';
+
+export interface Passkey {
+  id: string;
+  name?: string | null;
+  createdAt: string;
+  deviceType?: string;
+  backedUp?: boolean;
 }
 
 export interface Server {
@@ -122,6 +137,8 @@ export const api = {
     return request<Activity[]>(`/api/v1/activity?${p}`);
   },
   apps: () => request<App[]>('/api/v1/apps'),
+  signInMethods: () => request<{ social: Social[]; passkey: boolean; email: boolean }>('/api/v1/sign-in-methods'),
+  onboarding: (body: { acceptTerms: true; project?: string }) => request<{ ok: true; project: Project | null }>('/api/v1/onboarding', json('POST', body)),
   approvals: () => request<Approval[]>('/api/v1/approvals'),
   answerApproval: (server: string, id: string, approve: boolean) => request('/api/v1/approvals/answer', json('POST', { server, id, approve })),
   notifications: () => request<Notifications>('/api/v1/notifications'),
@@ -150,8 +167,15 @@ export const api = {
       ...json('POST', { email, type: 'sign-in' }), headers: { 'x-craftmcp-lang': document.documentElement.lang || 'en' },
     }),
     signInWithCode: (email: string, otp: string) => request('/api/auth/sign-in/email-otp', json('POST', { email, otp })),
-    discord: (callbackURL: string) => request<{ url: string }>('/api/auth/sign-in/social', json('POST', { provider: 'discord', callbackURL })),
-    linkDiscord: (callbackURL: string) => request<{ url: string }>('/api/auth/link-social', json('POST', { provider: 'discord', callbackURL })),
+    social: (provider: Social, callbackURL: string) => request<{ url: string }>('/api/auth/sign-in/social', json('POST', { provider, callbackURL })),
+    linkSocial: (provider: Social, callbackURL: string) => request<{ url: string }>('/api/auth/link-social', json('POST', { provider, callbackURL })),
+    passkeys: () => request<Passkey[]>('/api/auth/passkey/list-user-passkeys'),
+    passkeyRegisterOptions: () => request<Record<string, unknown>>('/api/auth/passkey/generate-register-options'),
+    passkeyRegister: (response: unknown, name: string) => request<Passkey>('/api/auth/passkey/verify-registration', json('POST', { response, name })),
+    passkeyAuthOptions: () => request<Record<string, unknown>>('/api/auth/passkey/generate-authenticate-options'),
+    passkeySignIn: (response: unknown) => request('/api/auth/passkey/verify-authentication', json('POST', { response })),
+    renamePasskey: (id: string, name: string) => request('/api/auth/passkey/update-passkey', json('POST', { id, name })),
+    deletePasskey: (id: string) => request('/api/auth/passkey/delete-passkey', json('POST', { id })),
     unlink: (providerId: string) => request('/api/auth/unlink-account', json('POST', { providerId })),
     signOut: () => request('/api/auth/sign-out', json('POST')),
     // Changing the address: a code to the current address, then one to the new address.

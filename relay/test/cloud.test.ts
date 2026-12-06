@@ -413,6 +413,37 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect(codes.has('new-address:taken@example.com')).toBe(false);
   });
 
+  it('sends new accounts through the first-time setup and records the terms', async () => {
+    const methods = await (await fetch(`${BASE}/api/v1/sign-in-methods`)).json();
+    expect(methods).toMatchObject({ passkey: true, email: true });
+    const cookie = await signIn('mia@example.com');
+    const get = () => fetch(`${BASE}/api/v1/me`, { headers: { cookie } }).then((r) => r.json());
+    expect((await get()).onboarded).toBe(false);
+    const post = (body: unknown) => fetch(`${BASE}/api/v1/onboarding`, {
+      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect((await post({ project: 'Survival' })).status).toBe(400);
+    const done = await (await post({ acceptTerms: true, project: 'Survival' })).json();
+    expect(done.project).toMatchObject({ name: 'Survival' });
+    const me = await get();
+    expect(me.onboarded).toBe(true);
+    expect(new Date(me.termsAcceptedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
+    // a second run does not make another project
+    await post({ acceptTerms: true, project: 'Other' });
+    const list = await (await fetch(`${BASE}/api/v1/projects`, { headers: { cookie } })).json();
+    expect(list.map((p: { name: string }) => p.name)).toEqual(['Survival']);
+  });
+
+  it('offers passkey registration to signed-in accounts only', async () => {
+    expect((await fetch(`${BASE}/api/auth/passkey/generate-register-options`)).ok).toBe(false);
+    const cookie = await signIn('noah@example.com');
+    const r = await fetch(`${BASE}/api/auth/passkey/generate-register-options`, { headers: { cookie } });
+    expect(r.ok).toBe(true);
+    const options = await r.json();
+    expect(options.rp).toMatchObject({ name: 'CraftMCP', id: '127.0.0.1' });
+    expect(options.user.name).toBe('noah@example.com');
+  });
+
   it('needs a session for the API and serves the website', async () => {
     expect((await fetch(`${BASE}/api/v1/servers`)).status).toBe(401);
     expect((await fetch(`${BASE}/api/v1/nope`, { headers: { cookie: await signIn('frank@example.com') } })).status).toBe(404);

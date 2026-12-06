@@ -144,6 +144,21 @@ export function AuthShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Sends signed-in accounts that have not finished the first-time setup there, then back here. */
+export function useOnboardingGate(me?: Me | null) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const check = (m: Me) => {
+      if (!m.onboarded) {
+        const here = window.location.pathname + window.location.search;
+        navigate(`/welcome?next=${encodeURIComponent(here)}`, { replace: true });
+      }
+    };
+    if (me) check(me);
+    else if (me === undefined) api.me().then(check, () => {});
+  }, [me]);
+}
+
 const MeContext = createContext<{ me: Me; reload: () => void } | null>(null);
 
 export function useMe() {
@@ -341,6 +356,7 @@ export function DashboardLayout() {
   const waiting = approvalState.approvals?.length ?? 0;
   const [drawer, setDrawer] = useState(false);
 
+  useOnboardingGate(me);
   const load = () => api.me().then(setMe, (e) => {
     if (e instanceof ApiError && e.status === 401) {
       navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, { replace: true });

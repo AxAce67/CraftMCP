@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+export interface OAuthApp { clientId: string; clientSecret: string }
+
 /** Settings of the hosted relay, from environment variables. */
 export interface CloudSettings {
   /** Public origin, e.g. https://craftmcp.aki.sh (no trailing slash). */
@@ -7,7 +9,9 @@ export interface CloudSettings {
   databaseUrl: string;
   /** Signs sessions and tokens. At least 32 characters. */
   secret: string;
-  discord?: { clientId: string; clientSecret: string };
+  discord?: OAuthApp;
+  github?: OAuthApp;
+  google?: OAuthApp;
   /** smtps://user:pass@host:465. Without it, sign-in codes are written to the log (development only). */
   smtpUrl?: string;
   mailFrom: string;
@@ -28,14 +32,19 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
   const publicUrl = need('CRAFTMCP_PUBLIC_URL').replace(/\/+$/, '');
   const secret = need('BETTER_AUTH_SECRET');
   if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters');
-  const discord = env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
-    ? { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET }
-    : undefined;
+  // Each sign-in provider is on when both of its variables are set.
+  const app = (prefix: string): OAuthApp | undefined => {
+    const clientId = env[`${prefix}_CLIENT_ID`]?.trim();
+    const clientSecret = env[`${prefix}_CLIENT_SECRET`]?.trim();
+    return clientId && clientSecret ? { clientId, clientSecret } : undefined;
+  };
   return {
     publicUrl,
     databaseUrl: need('DATABASE_URL'),
     secret,
-    discord,
+    discord: app('DISCORD'),
+    github: app('GITHUB'),
+    google: app('GOOGLE'),
     smtpUrl: env.SMTP_URL?.trim() || undefined,
     mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
     clientIpHeader: env.CRAFTMCP_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,

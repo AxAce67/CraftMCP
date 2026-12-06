@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { emailOTP, jwt } from 'better-auth/plugins';
+import { passkey } from '@better-auth/passkey';
 import { mcp, requireMcpAuth } from '@better-auth/mcp';
 import { cimd } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
@@ -30,9 +31,11 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
     secret: settings.secret,
     database: db,
     trustedOrigins: [settings.publicUrl],
-    socialProviders: settings.discord
-      ? { discord: { clientId: settings.discord.clientId, clientSecret: settings.discord.clientSecret } }
-      : {},
+    socialProviders: {
+      ...(settings.discord ? { discord: settings.discord } : {}),
+      ...(settings.github ? { github: settings.github } : {}),
+      ...(settings.google ? { google: { ...settings.google, prompt: 'select_account' as const } } : {}),
+    },
     session: { expiresIn: 60 * 60 * 24 * 30 },
     user: {
       deleteUser: {
@@ -58,9 +61,11 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
         },
       },
     },
-    // Signing in with Discord and with an email code of the same verified address is one account. A Discord account
-    // connected in the settings (signed in, and allowed on Discord) may have another address.
-    account: { accountLinking: { enabled: true, trustedProviders: ['discord', 'email-otp'], allowDifferentEmails: true } },
+    // Signing in with Discord, GitHub, Google or an email code of the same verified address is one account. An account
+    // connected in the settings (signed in, and allowed on the provider) may have another address.
+    account: {
+      accountLinking: { enabled: true, trustedProviders: ['discord', 'github', 'google', 'email-otp'], allowDifferentEmails: true },
+    },
     advanced: {
       cookiePrefix: 'craftmcp',
       ...(settings.clientIpHeader ? { ipAddress: { ipAddressHeaders: [settings.clientIpHeader] } } : {}),
@@ -96,6 +101,13 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
             text: `${text[1]}\n\n${ja ? '心当たりがなければ、このメールは無視してください。' : 'If you did not ask for this, ignore this email.'}\n`,
           });
         },
+      }),
+      // Passkeys are added in the settings once signed in, then sign in without a code.
+      passkey({
+        rpID: new URL(settings.publicUrl).hostname,
+        rpName: 'CraftMCP',
+        origin: settings.publicUrl,
+        authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
       }),
       jwt(),
       mcp({

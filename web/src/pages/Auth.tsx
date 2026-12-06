@@ -1,21 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeftRight, Check, CheckCircle2, Server as ServerIcon } from 'lucide-react';
-import { api, ApiError, safeNext, type Project } from '../api';
+import { ArrowLeftRight, Check, CheckCircle2, KeyRound, Server as ServerIcon } from 'lucide-react';
+import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
+import { api, ApiError, safeNext, type Me, type Project, type Social } from '../api';
 import { useI18n } from '../i18n';
-import { AuthShell, lastProject, rememberProject } from '../components/layout';
+import { AuthShell, lastProject, rememberProject, useOnboardingGate } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
-import { AppIcon, Button, buttonClass, cx, ErrorText, Input, lift, Logo, Select, Spinner } from '../components/ui';
+import { AppIcon, Button, buttonClass, cx, ErrorText, Input, lift, Logo, Select, SOCIAL_NAMES, SocialIcon, Spinner } from '../components/ui';
 
 const NEW = '__new';
-
-function DiscordIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-      <path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.9 19.9 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z" />
-    </svg>
-  );
-}
 
 /** Where to go after signing in: back into an OAuth authorization, or the page that sent people here. */
 function useAfterSignIn(): string {
@@ -42,8 +35,13 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState<'discord' | 'email' | 'code' | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [social, setSocial] = useState<Social[]>(['discord']);
+  const passkeys = typeof window !== 'undefined' && browserSupportsWebAuthn();
+  useEffect(() => {
+    api.signInMethods().then((m) => setSocial(m.social), () => {});
+  }, []);
   const go = () => {
     // Full navigation: the OAuth endpoint and the dashboard both need the new cookie.
     window.location.assign(next);
@@ -53,10 +51,25 @@ export function Login() {
     setBusy(null);
     setError(e instanceof ApiError && e.message ? e.message : t('common.error'));
   };
-  const discord = () => {
-    setBusy('discord');
+  const withProvider = (provider: Social) => {
+    setBusy(provider);
     setError('');
-    api.auth.discord(next).then((r) => window.location.assign(r.url), fail);
+    api.auth.social(provider, next).then((r) => window.location.assign(r.url), fail);
+  };
+  const withPasskey = async () => {
+    setBusy('passkey');
+    setError('');
+    try {
+      const optionsJSON = await api.auth.passkeyAuthOptions();
+      const response = await startAuthentication({ optionsJSON: optionsJSON as never });
+      await api.auth.passkeySignIn(response);
+      go();
+    } catch (e) {
+      setBusy(null);
+      // Closing the browser's passkey window is not an error worth showing.
+      if (e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return;
+      setError(e instanceof ApiError ? t('login.passkeyFailed') : t('common.error'));
+    }
   };
   const sendCode = (e: FormEvent) => {
     e.preventDefault();
@@ -83,12 +96,6 @@ export function Login() {
         <div className="mt-8 space-y-4">
           {!sent && (
             <>
-              <Button size="lg" className="w-full" onClick={discord} busy={busy === 'discord'}>
-                <DiscordIcon /> {t('login.discord')}
-              </Button>
-              <div className="flex items-center gap-3 text-xs text-muted">
-                <span className="h-px flex-1 bg-line" /> {t('login.or')} <span className="h-px flex-1 bg-line" />
-              </div>
               <form onSubmit={sendCode} className="space-y-3">
                 <label className="block text-[13px] font-medium">
                   {t('login.email')}
@@ -96,6 +103,21 @@ export function Login() {
                 </label>
                 <Button type="submit" variant="primary" size="lg" className="w-full" busy={busy === 'email'}>{t('login.sendCode')}</Button>
               </form>
+              <div className="flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-line" /> {t('login.or')} <span className="h-px flex-1 bg-line" />
+              </div>
+              <div className="space-y-2">
+                {passkeys && (
+                  <Button size="lg" className="w-full" onClick={withPasskey} busy={busy === 'passkey'}>
+                    <KeyRound className="size-4" /> {t('login.passkey')}
+                  </Button>
+                )}
+                {social.map((p) => (
+                  <Button key={p} size="lg" className="w-full" onClick={() => withProvider(p)} busy={busy === p}>
+                    <SocialIcon provider={p} /> {t('login.with', { provider: SOCIAL_NAMES[p] })}
+                  </Button>
+                ))}
+              </div>
             </>
           )}
           {sent && (
@@ -124,6 +146,7 @@ export function Login() {
 }
 
 export function Pair() {
+  useOnboardingGate();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -247,6 +270,7 @@ export function Pair() {
 }
 
 export function Consent() {
+  useOnboardingGate();
   const { t } = useI18n();
   const [params] = useSearchParams();
   const clientId = params.get('client_id') ?? '';
@@ -328,5 +352,95 @@ export function NotFound() {
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">{t('common.notFound')}</h1>
       <Link to="/" className={`${buttonClass('secondary')} mt-8`}>{t('common.home')}</Link>
     </div>
+  );
+}
+
+/** The first-time setup: a name, the first project, and agreeing to the terms. Also shown when the terms change. */
+export function Welcome() {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get('next'));
+  const navigate = useNavigate();
+  const [me, setMe] = useState<Me>();
+  const [hasProjects, setHasProjects] = useState(true);
+  const [name, setName] = useState('');
+  const [project, setProject] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.me().then((m) => {
+      if (m.onboarded) {
+        window.location.replace(next);
+        return;
+      }
+      setMe(m);
+      setName(m.name || m.email.split('@')[0]);
+      api.projects().then((list) => {
+        setHasProjects(list.length > 0);
+        if (list.length === 0) setProject(t('project.default'));
+      }, () => {});
+    }, (e) => {
+      if (e instanceof ApiError && e.status === 401) navigate(`/login?next=${encodeURIComponent(next)}`, { replace: true });
+      else setError(t('common.error'));
+    });
+  }, []);
+
+  const updated = !!me?.termsAcceptedAt;
+  const ready = agreed && name.trim().length > 0 && (hasProjects || project.trim().length > 0);
+  const start = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!me || !ready) return;
+    setBusy(true);
+    setError('');
+    try {
+      if (name.trim() !== me.name) await api.auth.updateName(name.trim());
+      const r = await api.onboarding({ acceptTerms: true, ...(hasProjects ? {} : { project: project.trim() }) });
+      if (r.project) rememberProject(r.project.id);
+      window.location.assign(next);
+    } catch {
+      setBusy(false);
+      setError(t('common.error'));
+    }
+  };
+  const link = (to: string, label: string) => <Link key={to} to={to} target="_blank" className="text-fg underline underline-offset-2 hover:text-accent">{label}</Link>;
+
+  return (
+    <AuthShell>
+      {!me ? (error ? <ErrorText>{error}</ErrorText> : <Spinner />) : (
+        <form onSubmit={start}>
+          <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{updated ? t('welcome.updatedTitle') : t('welcome.title')}</h1>
+          <p className="mt-1.5 text-[13px] text-muted">{updated ? t('welcome.updatedLead') : t('welcome.lead', { email: me.email })}</p>
+
+          <div className="mt-8 space-y-5">
+            {!updated && (
+              <label className="block text-[13px] font-medium">
+                {t('settings.name')}
+                <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={32} required className="mt-1.5" />
+                <span className="mt-1.5 block text-xs font-normal text-muted">{t('welcome.nameHint')}</span>
+              </label>
+            )}
+            {!hasProjects && (
+              <label className="block text-[13px] font-medium">
+                {t('welcome.project')}
+                <Input value={project} onChange={(e) => setProject(e.target.value)} maxLength={40} required className="mt-1.5" />
+                <span className="mt-1.5 block text-xs font-normal text-muted">{t('welcome.projectHint')}</span>
+              </label>
+            )}
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-line bg-subtle px-3.5 py-3 text-[13px] leading-relaxed">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-[3px] size-3.5 shrink-0 accent-fg" />
+              <span>
+                {t('welcome.agree', { terms: '{terms}', privacy: '{privacy}' }).split(/(\{terms\}|\{privacy\})/).map((part) =>
+                  part === '{terms}' ? link('/terms', t('legal.terms')) : part === '{privacy}' ? link('/privacy', t('legal.privacy')) : part)}
+              </span>
+            </label>
+            <Button type="submit" variant="primary" size="lg" className="w-full" busy={busy} disabled={!ready}>
+              {updated ? t('welcome.continue') : t('welcome.start')}
+            </Button>
+            <ErrorText>{error}</ErrorText>
+          </div>
+        </form>
+      )}
+    </AuthShell>
   );
 }
