@@ -1,6 +1,9 @@
 <div align="center">
 
-# CraftMCP
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
+  <img src=".github/logo.svg" alt="CraftMCP" height="56">
+</picture>
 
 A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur / Velocity) safely
 

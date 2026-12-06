@@ -8,22 +8,23 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 }
 
 /** The mark: an isometric block, drawn in the text colour. */
+// The mark: four bars turning around the middle (branding/build.py draws the same shape on a 744 square).
+const GLYPH = 'M0 0H328A158 158 0 0 1 486 158V228H0Z M516 0H744V328A158 158 0 0 1 586 486H516Z '
+  + 'M258 516H744V744H416A158 158 0 0 1 258 586Z M158 258H228V744H0V416A158 158 0 0 1 158 258Z';
+
+/** The mark on its tile, as in the app icon. */
 export function Logo({ size = 20 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="block shrink-0">
-      <rect width="32" height="32" rx="6" fill="currentColor" />
-      <path d="M16 6 25 11v10l-9 5-9-5V11z M7 11l9 5 9-5M16 16v10" fill="none" stroke="var(--bg)" strokeWidth="2.2" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" className="block shrink-0">
+      <rect width="1024" height="1024" rx="106" fill="currentColor" />
+      <path d={GLYPH} transform="translate(140 140)" fill="var(--bg)" />
     </svg>
   );
 }
 
-export function Wordmark() {
-  return (
-    <span className="flex items-center gap-2 text-[15px] leading-none font-semibold tracking-[-0.01em] text-fg">
-      <Logo />
-      CraftMCP
-    </span>
-  );
+/** The mark and the name, as drawn in branding/source/logo.svg. */
+export function Wordmark({ height = 20, white = false }: { height?: number; white?: boolean }) {
+  return <img src={white ? '/brand/logo-white.svg' : '/brand/logo.svg'} alt="CraftMCP" style={{ height }} className="block w-auto shrink-0" />;
 }
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline';

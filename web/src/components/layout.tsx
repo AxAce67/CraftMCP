@@ -384,7 +384,7 @@ export function DashboardLayout() {
   const sidebar = (
     <div className="flex h-full flex-col gap-4 px-3 py-4">
       <div className="flex items-center justify-between px-1.5">
-        <Link to="/" className="flex items-center gap-2 text-fg"><Logo size={22} /><span className="text-[14px] font-semibold tracking-[-0.01em]">CraftMCP</span></Link>
+        <Link to="/" className="flex items-center text-fg"><Wordmark height={19} /></Link>
         <button onClick={() => setDrawer(false)} className="rounded p-1 text-muted hover:bg-subtle lg:hidden" aria-label="close"><X className="size-4" /></button>
       </div>
       <ProjectSwitcher />

@@ -166,6 +166,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     await connectAgent(agentToken);
 
     const aliceAi = await mcp(await oauthToken(alice));
+    expect(aliceAi.getServerVersion()).toMatchObject({ title: 'CraftMCP', websiteUrl: BASE, icons: [{ src: `${BASE}/favicon.svg` }, { src: `${BASE}/icon-512.png` }] });
     expect((await aliceAi.listTools()).tools.map((t) => t.name)).toEqual(['list_servers', 'read_file']);
     const r = await aliceAi.callTool({ name: 'read_file', arguments: {} });
     expect((r.content as { text: string }[])[0].text).toBe('ran read_file');

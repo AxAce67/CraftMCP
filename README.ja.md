@@ -1,6 +1,9 @@
 <div align="center">
 
-# CraftMCP
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
+  <img src=".github/logo.svg" alt="CraftMCP" height="56">
+</picture>
 
 AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Velocity）の構築と管理を安全に任せられる、プラグインと MCP サーバー
 

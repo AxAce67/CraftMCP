@@ -37,6 +37,7 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
   await activity.migrate();
   const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
   const relay = createRelay({
+    publicUrl: settings.publicUrl,
     ...options,
     auth: cloudAuthenticator(identity, servers, projects, db),
     log,

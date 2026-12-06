@@ -55,6 +55,8 @@ export interface McpOptions {
   timeoutMs: number;
   log: (msg: string) => void;
   record?: (call: CallRecord) => void;
+  /** Public address of the website, for the icon and link AI apps may show (hosted relay only). */
+  publicUrl?: string;
 }
 
 /**
@@ -66,7 +68,16 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
                                 scope?: Record<string, string>, clientName?: string): Server {
   const visible = () => registry.list(owner).filter((a) => !scope || Object.hasOwn(scope, a.info.name));
   const server = new Server(
-    { name: 'craftmcp', version: VERSION },
+    {
+      name: 'craftmcp', title: 'CraftMCP', version: VERSION,
+      ...(options.publicUrl ? {
+        websiteUrl: options.publicUrl,
+        icons: [
+          { src: `${options.publicUrl}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+          { src: `${options.publicUrl}/icon-512.png`, mimeType: 'image/png', sizes: ['512x512'] },
+        ],
+      } : {}),
+    },
     { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS },
   );
 
