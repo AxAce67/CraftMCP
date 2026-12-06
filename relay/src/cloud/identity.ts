@@ -40,6 +40,24 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
         afterDelete: async (user) => hooks.userDeleted?.(user.id),
       },
     },
+    // Changing the email address (with codes to both the old and the new address) tells the old address too.
+    databaseHooks: {
+      user: {
+        update: {
+          after: async (user, ctx) => {
+            const before = ctx?.context.session?.user.email;
+            if (!before || !user.email || before.toLowerCase() === user.email.toLowerCase()) return;
+            const ja = mailLanguage(ctx?.headers ?? ctx?.request?.headers) === 'ja';
+            await mail(before, ja ? 'CraftMCP のメールアドレスが変わりました' : 'Your CraftMCP email address was changed',
+              ja
+                ? `CraftMCP アカウントのメールアドレスが ${before} から ${user.email} に変わりました。これからのサインインのコードと通知は、新しいアドレスに届きます。\n\n心当たりがなければ、${settings.publicUrl}/dashboard/settings を確かめてください。\n`
+                : `The email address of your CraftMCP account was changed from ${before} to ${user.email}. Sign-in codes and notifications now go to the new address.\n\nIf this was not you, check ${settings.publicUrl}/dashboard/settings.\n`,
+            ).catch((e) => log(`could not tell ${before} about the email change: ${(e as Error).message}`));
+            log(`user ${user.id} changed their email address`);
+          },
+        },
+      },
+    },
     // Signing in with Discord and with an email code of the same verified address is one account.
     account: { accountLinking: { enabled: true, trustedProviders: ['discord', 'email-otp'] } },
     advanced: {
@@ -50,19 +68,31 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
       emailOTP({
         otpLength: 6,
         expiresIn: 600,
-        async sendVerificationOTP({ email, otp }, ctx) {
+        // Changing the address needs a code from the current address and one from the new address.
+        changeEmail: { enabled: true, verifyCurrentEmail: true },
+        async sendVerificationOTP({ email, otp, type }, ctx) {
           const ja = mailLanguage(ctx?.headers ?? ctx?.request?.headers) === 'ja';
+          const purpose = type === 'change-email' ? 'new-address' : type === 'email-verification' ? 'confirm' : 'sign-in';
           if (!mailer) {
-            log(`sign-in code for ${email}: ${otp} (${ja ? 'ja' : 'en'}; no SMTP_URL set, development only)`);
+            log(`${purpose === 'sign-in' ? 'sign-in' : purpose} code for ${email}: ${otp} (${ja ? 'ja' : 'en'}; no SMTP_URL set, development only)`);
             return;
           }
+          const text = {
+            'sign-in': ja
+              ? [`CraftMCP のサインインコード: ${otp}`, `CraftMCP のサインインコードは ${otp} です。10 分で使えなくなります。`]
+              : [`CraftMCP sign-in code: ${otp}`, `Your CraftMCP sign-in code is ${otp}. It expires in 10 minutes.`],
+            confirm: ja
+              ? [`CraftMCP の確認コード: ${otp}`, `メールアドレスを変えるための確認コードは ${otp} です。10 分で使えなくなります。`]
+              : [`CraftMCP confirmation code: ${otp}`, `Your code to change your email address is ${otp}. It expires in 10 minutes.`],
+            'new-address': ja
+              ? [`CraftMCP の新しいアドレスの確認: ${otp}`, `このアドレスを CraftMCP アカウントで使うための確認コードは ${otp} です。10 分で使えなくなります。`]
+              : [`Confirm your new CraftMCP address: ${otp}`, `Your code to use this address for your CraftMCP account is ${otp}. It expires in 10 minutes.`],
+          }[purpose];
           await mailer.sendMail({
             from: settings.mailFrom,
             to: email,
-            subject: ja ? `CraftMCP のサインインコード: ${otp}` : `CraftMCP sign-in code: ${otp}`,
-            text: ja
-              ? `CraftMCP のサインインコードは ${otp} です。10 分で使えなくなります。\n\n心当たりがなければ、このメールは無視してください。\n`
-              : `Your CraftMCP sign-in code is ${otp}. It expires in 10 minutes.\n\nIf you did not ask for this, ignore this email.\n`,
+            subject: text[0],
+            text: `${text[1]}\n\n${ja ? '心当たりがなければ、このメールは無視してください。' : 'If you did not ask for this, ignore this email.'}\n`,
           });
         },
       }),

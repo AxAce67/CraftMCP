@@ -925,7 +925,87 @@ function NotifyCard() {
   );
 }
 
+/** Three steps: a code to the current address, the new address, a code to the new address. */
+function EmailChangeDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (email: string) => void }) {
+  const { t } = useI18n();
+  const { me, reload } = useMe();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (open) {
+      setStep(1); setCurrent(''); setNext(''); setCode(''); setError('');
+    }
+  }, [open]);
+  const fail = (e: unknown) => {
+    setBusy(false);
+    setError(e instanceof ApiError && e.status === 400 ? t('email.badCode') : t('common.error'));
+  };
+  const go = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setError('');
+    if (step === 1) {
+      setBusy(true);
+      api.auth.sendCurrentCode(me.email).then(() => { setBusy(false); setStep(2); }, fail);
+    } else if (step === 2) {
+      if (next.trim().toLowerCase() === me.email.toLowerCase()) {
+        setError(t('email.same'));
+        return;
+      }
+      setBusy(true);
+      api.auth.requestEmailChange(next.trim(), current).then(() => { setBusy(false); setStep(3); }, fail);
+    } else {
+      setBusy(true);
+      api.auth.changeEmail(next.trim(), code).then(() => {
+        setBusy(false);
+        reload();
+        onDone(next.trim().toLowerCase());
+      }, fail);
+    }
+  };
+  const label = step === 1 ? t('email.send') : step === 2 ? t('email.next') : t('email.finish');
+  const ready = step === 1 || (step === 2 ? current.length === 6 && /.+@.+\..+/.test(next) : code.length === 6);
+  return (
+    <Dialog open={open} onClose={onClose} title={t('email.title')} onConfirm={() => go()} confirmDisabled={!ready} confirmLabel={label} confirmVariant="primary" busy={busy}>
+      <form onSubmit={go} className="space-y-4 pt-1">
+        <ol className="flex gap-1.5" aria-hidden>
+          {[1, 2, 3].map((n) => <li key={n} className={cx('h-1 flex-1 rounded-full', n <= step ? 'bg-fg' : 'bg-line')} />)}
+        </ol>
+        {step === 1 && <p>{t('email.step1', { email: me.email })}</p>}
+        {step === 2 && (
+          <>
+            <label className="block text-[13px] font-medium text-fg">
+              {t('email.currentCode', { email: me.email })}
+              <Input autoFocus value={current} onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="mt-1.5 text-center font-mono text-base tracking-[0.4em]" />
+            </label>
+            <label className="block text-[13px] font-medium text-fg">
+              {t('email.newAddress')}
+              <Input type="email" autoComplete="email" value={next} onChange={(e) => setNext(e.target.value)} required className="mt-1.5" />
+            </label>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <p>{t('email.step3', { email: next.trim() })}</p>
+            <label className="block text-[13px] font-medium text-fg">
+              {t('email.newCode')}
+              <Input autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="mt-1.5 text-center font-mono text-base tracking-[0.4em]" />
+            </label>
+          </>
+        )}
+        {error && <p className="text-[13px] text-danger">{error}{step > 1 && <> · <button type="button" className="underline" onClick={() => { setStep(1); setError(''); setCurrent(''); setCode(''); }}>{t('email.back')}</button></>}</p>}
+        <button type="submit" hidden />
+      </form>
+    </Dialog>
+  );
+}
+
 export function SettingsPage() {
+  const [emailDialog, setEmailDialog] = useState(false);
+  const [emailChanged, setEmailChanged] = useState('');
   const { t, lang, setLang } = useI18n();
   const ago = useRelativeTime();
   const { me, reload } = useMe();
@@ -1057,12 +1137,17 @@ export function SettingsPage() {
               </form>
             </SettingCard>
 
-            <SettingCard title={t('settings.email')} description={t('settings.emailLead')} hint={t('settings.emailHint')}>
+            <SettingCard
+              title={t('settings.email')} description={t('settings.emailLead')}
+              hint={emailChanged ? <span className="text-ok">{t('email.done', { email: emailChanged })}</span> : t('settings.emailHint')}
+              action={<Button size="sm" onClick={() => setEmailDialog(true)}>{t('email.change')}</Button>}
+            >
               <div className="flex max-w-md items-center gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-sm">
                 <Mail className="size-4 text-muted" />
                 <span className="min-w-0 flex-1 truncate">{me.email}</span>
                 <Badge><Check className="size-3" />{t('settings.verified')}</Badge>
               </div>
+              <EmailChangeDialog open={emailDialog} onClose={() => setEmailDialog(false)} onDone={(email) => { setEmailDialog(false); setEmailChanged(email); }} />
             </SettingCard>
 
             <SettingCard

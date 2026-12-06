@@ -154,6 +154,16 @@ export const api = {
     linkDiscord: (callbackURL: string) => request<{ url: string }>('/api/auth/link-social', json('POST', { provider: 'discord', callbackURL })),
     unlink: (providerId: string) => request('/api/auth/unlink-account', json('POST', { providerId })),
     signOut: () => request('/api/auth/sign-out', json('POST')),
+    // Changing the address: a code to the current address, then one to the new address.
+    sendCurrentCode: (email: string) => request('/api/auth/email-otp/send-verification-otp', {
+      ...json('POST', { email, type: 'email-verification' }), headers: { 'x-craftmcp-lang': document.documentElement.lang || 'en' },
+    }),
+    requestEmailChange: (newEmail: string, otp: string) => request('/api/auth/email-otp/request-email-change', {
+      ...json('POST', { newEmail, otp }), headers: { 'x-craftmcp-lang': document.documentElement.lang || 'en' },
+    }),
+    changeEmail: (newEmail: string, otp: string) => request('/api/auth/email-otp/change-email', {
+      ...json('POST', { newEmail, otp }), headers: { 'x-craftmcp-lang': document.documentElement.lang || 'en' },
+    }),
     updateName: (name: string) => request('/api/auth/update-user', json('POST', { name })),
     deleteUser: () => request('/api/auth/delete-user', json('POST')),
     consent: (accept: boolean, oauthQuery: string) =>

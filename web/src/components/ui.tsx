@@ -170,9 +170,9 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 /** A modal dialog; with onConfirm it asks to confirm something. */
-export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel, confirmVariant = 'danger', busy }: {
+export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel, confirmVariant = 'danger', busy, confirmDisabled }: {
   open: boolean; title: string; children: ReactNode; onClose: () => void;
-  onConfirm?: () => void; confirmLabel?: string; confirmVariant?: Variant; busy?: boolean;
+  onConfirm?: () => void; confirmLabel?: string; confirmVariant?: Variant; busy?: boolean; confirmDisabled?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useI18n();
@@ -194,7 +194,7 @@ export function Dialog({ open, title, children, onClose, onConfirm, confirmLabel
       </div>
       <div className="flex justify-end gap-2 border-t border-line bg-subtle px-5 py-3">
         <Button onClick={onClose}>{onConfirm ? t('server.cancel') : t('common.close')}</Button>
-        {onConfirm && <Button variant={confirmVariant} busy={busy} onClick={onConfirm}>{confirmLabel}</Button>}
+        {onConfirm && <Button variant={confirmVariant} busy={busy} disabled={confirmDisabled} onClick={onConfirm}>{confirmLabel}</Button>}
       </div>
     </dialog>
   );

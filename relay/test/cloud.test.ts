@@ -33,6 +33,8 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     }, { host: '127.0.0.1', port: PORT, timeoutMs: 3000 }, (m) => {
       const otp = /sign-in code for (\S+): (\d{6})/.exec(m);
       if (otp) codes.set(otp[1], otp[2]);
+      const other = m.match(/(confirm|new-address) code for (\S+): (\d{6})/);
+      if (other) codes.set(`${other[1]}:${other[2]}`, other[3]);
       if (m.startsWith('mail to ')) mails.push(m);
     });
     await cloud.relay.listen();
@@ -377,6 +379,38 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     await until(() => mails.some((m) => m.includes('kate-srv がオフラインです')));
     await connectAgent(tokenOf.get('kate-srv')!);
     await until(() => mails.some((m) => m.includes('kate-srv がオンラインに戻りました')));
+  });
+
+  it('changes the email address with codes to the old and the new address', async () => {
+    const cookie = await signIn('liam@example.com');
+    await signIn('taken@example.com');
+    const post = (path: string, body: unknown) => fetch(`${BASE}/api/auth${path}`, {
+      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    // without the code from the current address, nothing is sent to the new one
+    expect((await post('/email-otp/request-email-change', { newEmail: 'liam2@example.com' })).ok).toBe(false);
+    expect((await post('/email-otp/send-verification-otp', { email: 'liam@example.com', type: 'email-verification' })).ok).toBe(true);
+    await until(() => codes.has('confirm:liam@example.com'));
+    expect((await post('/email-otp/request-email-change', { newEmail: 'liam2@example.com', otp: '000000' })).ok).toBe(false);
+    expect((await post('/email-otp/send-verification-otp', { email: 'liam@example.com', type: 'email-verification' })).ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 100));
+    expect((await post('/email-otp/request-email-change', { newEmail: 'liam2@example.com', otp: codes.get('confirm:liam@example.com') })).ok).toBe(true);
+    await until(() => codes.has('new-address:liam2@example.com'));
+    expect((await post('/email-otp/change-email', { newEmail: 'liam2@example.com', otp: '000000' })).ok).toBe(false);
+    mails.length = 0;
+    const done = await post('/email-otp/change-email', { newEmail: 'liam2@example.com', otp: codes.get('new-address:liam2@example.com') });
+    expect(done.ok).toBe(true);
+    const me = await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie } })).json();
+    expect(me.email).toBe('liam2@example.com');
+    await until(() => mails.some((m) => m.startsWith('mail to liam@example.com')));
+    // an address that already has an account is never sent a code
+    expect((await post('/email-otp/send-verification-otp', { email: 'liam2@example.com', type: 'email-verification' })).ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 200));
+    const confirm = codes.get('confirm:liam2@example.com');
+    codes.delete('new-address:taken@example.com');
+    await post('/email-otp/request-email-change', { newEmail: 'taken@example.com', otp: confirm });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(codes.has('new-address:taken@example.com')).toBe(false);
   });
 
   it('needs a session for the API and serves the website', async () => {
