@@ -271,7 +271,13 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect((await list()).split('\n').map((l) => l.split(':')[0])).toEqual(['lobby', 'staging']);
     const lobbyCall = await limited.callTool({ name: 'read_file', arguments: { server: 'lobby' } });
     expect(lobbyCall.isError).toBeFalsy();
-    expect((await get(`/activity?project=${test.id}`)).length).toBe(2);
+    // the activity log is written in the background
+    let inTest: unknown[] = [];
+    for (let i = 0; i < 50 && inTest.length < 2; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      inTest = await get(`/activity?project=${test.id}`);
+    }
+    expect(inTest.length).toBe(2);
     expect(await get(`/activity?project=${fallback.id}`)).toEqual([]);
 
     // only empty projects can be deleted; an app limited to nothing is refused
