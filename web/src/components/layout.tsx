@@ -332,7 +332,6 @@ export function DashboardLayout() {
     { to: '/dashboard', label: t('dash.servers'), icon: Server, active: location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/servers') },
     { to: '/dashboard/activity', label: t('dash.activity'), icon: Activity },
     { to: '/dashboard/apps', label: t('dash.apps'), icon: Bot },
-    { to: '/dashboard/projects', label: t('dash.projects'), icon: FolderClosed },
   ];
   const item = (on: boolean) => cx('flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors',
     on ? 'bg-black/[0.055] font-medium text-fg' : 'text-muted hover:bg-black/[0.035] hover:text-fg');
@@ -352,6 +351,7 @@ export function DashboardLayout() {
         ))}
       </nav>
       <div className="mt-auto flex flex-col gap-0.5">
+        <NavLink to="/dashboard/projects" className={({ isActive }) => item(isActive)}><FolderClosed className="size-4" strokeWidth={1.75} />{t('project.manage')}</NavLink>
         <Link to="/docs" className={item(false)}><BookOpen className="size-4" strokeWidth={1.75} />{t('nav.docs')}</Link>
         <NavLink to="/dashboard/settings" className={({ isActive }) => item(isActive)}><Settings className="size-4" strokeWidth={1.75} />{t('dash.settings')}</NavLink>
         <div className="mt-2 border-t border-line pt-2"><AccountMenu me={me} /></div>
