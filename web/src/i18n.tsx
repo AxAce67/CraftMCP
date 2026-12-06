@@ -106,6 +106,10 @@ const en = {
 
   'footer.tagline': 'AI for Minecraft servers, safely.',
   'footer.status': 'Status',
+  'footer.terms': 'Terms',
+  'legal.terms': 'Terms of Service',
+  'legal.privacy': 'Privacy Policy',
+  'footer.privacy': 'Privacy',
   'footer.source': 'Source code',
 
   'docs.title': 'Getting started',
@@ -138,7 +142,7 @@ const en = {
   'login.code': 'Code',
   'login.signIn': 'Sign in',
   'login.otherEmail': 'Use another email',
-  'login.terms': 'By signing in you agree that we store your email address and the data described on the home page.',
+  'login.terms': 'By continuing you agree to the {terms} and the {privacy}.',
 
   'pair.title': 'Connect a server',
   'pair.lead': 'Connect this Minecraft server to your account?',
@@ -167,6 +171,10 @@ const en = {
   'dash.signOut': 'Sign out',
   'dash.servers': 'Servers',
   'dash.mcpUrl': 'MCP server URL',
+  'dash.stat.servers': 'Servers',
+  'dash.stat.online': 'Online now',
+  'dash.stat.calls': 'Calls, last 24 h',
+  'dash.stat.apps': 'AI apps',
   'dash.mcpUrlHint': 'Add this to your AI client.',
   'dash.howTo': 'How to connect',
   'dash.noServers.title': 'No servers yet',
@@ -371,6 +379,10 @@ const ja: Record<Key, string> = {
 
   'footer.tagline': 'Minecraft サーバーに、安全な AI を。',
   'footer.status': '稼働状況',
+  'footer.terms': '利用規約',
+  'legal.terms': '利用規約',
+  'legal.privacy': 'プライバシーポリシー',
+  'footer.privacy': 'プライバシーポリシー',
   'footer.source': 'ソースコード',
 
   'docs.title': 'はじめかた',
@@ -403,7 +415,7 @@ const ja: Record<Key, string> = {
   'login.code': 'コード',
   'login.signIn': 'サインイン',
   'login.otherEmail': '別のメールアドレスにする',
-  'login.terms': 'サインインすると、メールアドレスと、トップページに書いたデータを保存することに同意したものとします。',
+  'login.terms': '続けると、{terms}と{privacy}に同意したものとみなされます。',
 
   'pair.title': 'サーバーをつなぐ',
   'pair.lead': 'この Minecraft サーバーを、あなたのアカウントにつなぎますか？',
@@ -432,6 +444,10 @@ const ja: Record<Key, string> = {
   'dash.signOut': 'サインアウト',
   'dash.servers': 'サーバー',
   'dash.mcpUrl': 'MCP サーバーの URL',
+  'dash.stat.servers': 'サーバー',
+  'dash.stat.online': '接続中',
+  'dash.stat.calls': '直近 24 時間の操作',
+  'dash.stat.apps': 'AI アプリ',
   'dash.mcpUrlHint': 'AI クライアントに追加してください。',
   'dash.howTo': 'つなぎかた',
   'dash.noServers.title': 'まだサーバーがありません',

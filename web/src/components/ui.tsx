@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Check, Copy, Loader2 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { brands, type BrandName } from './brands';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -237,4 +238,46 @@ export function Rich({ text }: { text: string }) {
         : part)}
     </>
   );
+}
+
+/** A soft shadow for things that sit on top of the page. */
+export const lift = 'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_20px_-14px_rgba(0,0,0,0.12)]';
+
+/** A brand mark (Claude, ChatGPT, …), drawn in the text colour. */
+export function Mark({ name, className = 'size-5' }: { name: BrandName; className?: string }) {
+  const b = brands[name];
+  return (
+    <svg viewBox={b.viewBox} className={cx('shrink-0', className)} aria-hidden="true">
+      {b.paths.map((d, i) => <path key={i} d={d} fill="currentColor" fillRule={b.evenOdd ? 'evenodd' : undefined} clipRule={b.evenOdd ? 'evenodd' : undefined} />)}
+    </svg>
+  );
+}
+
+/** The mark for an AI client, guessed from the name it registered with. */
+export function clientMark(name: string): BrandName | null {
+  const n = name.toLowerCase();
+  if (n.includes('claude')) return 'claude';
+  if (n.includes('chatgpt') || n.includes('openai')) return 'openai';
+  if (n.includes('codex')) return 'codex';
+  if (n.includes('gemini')) return 'gemini';
+  if (n.includes('cursor')) return 'cursor';
+  if (n.includes('copilot')) return 'copilot';
+  if (n.includes('visual studio code') || n.includes('vscode') || n.includes('vs code')) return 'vscode';
+  if (n.includes('windsurf')) return 'windsurf';
+  if (n.includes('cline')) return 'cline';
+  return null;
+}
+
+/** An AI app: its icon if it has one, else its brand mark, else its initial. */
+export function AppIcon({ name, icon, size = 24 }: { name: string; icon?: string | null; size?: number }) {
+  if (icon) return <img src={icon} alt="" width={size} height={size} className="shrink-0 rounded border border-line" />;
+  const mark = clientMark(name);
+  if (mark) {
+    return (
+      <span style={{ width: size, height: size }} className="inline-flex shrink-0 items-center justify-center rounded border border-line bg-subtle text-fg/80">
+        <Mark name={mark} className="size-[60%]" />
+      </span>
+    );
+  }
+  return <Avatar name={name} size={size} />;
 }

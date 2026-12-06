@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CheckCircle2, Server as ServerIcon } from 'lucide-react';
+import { ArrowLeftRight, Check, CheckCircle2, Server as ServerIcon } from 'lucide-react';
 import { api, ApiError, safeNext } from '../api';
 import { useI18n } from '../i18n';
 import { AuthShell } from '../components/layout';
-import { Button, buttonClass, ErrorText, Input, Spinner } from '../components/ui';
+import { AppIcon, Button, buttonClass, cx, ErrorText, Input, lift, Logo, Spinner } from '../components/ui';
 
 function DiscordIcon() {
   return (
@@ -19,6 +19,18 @@ function useAfterSignIn(): string {
   const [params] = useSearchParams();
   if (params.has('client_id')) return `/api/auth/oauth2/authorize?${params.toString()}`;
   return safeNext(params.get('next'));
+}
+
+/** "By continuing you agree to the Terms and the Privacy Policy", with links. */
+function Agreement() {
+  const { t } = useI18n();
+  const link = (to: string, label: string) => <Link key={to} to={to} className="text-fg underline underline-offset-2 hover:text-accent">{label}</Link>;
+  return (
+    <>
+      {t('login.terms', { terms: '{terms}', privacy: '{privacy}' }).split(/(\{terms\}|\{privacy\})/).map((part) =>
+        part === '{terms}' ? link('/terms', t('legal.terms')) : part === '{privacy}' ? link('/privacy', t('legal.privacy')) : part)}
+    </>
+  );
 }
 
 export function Login() {
@@ -103,7 +115,7 @@ export function Login() {
           <ErrorText>{error}</ErrorText>
         </div>
       </div>
-      <p className="mt-8 border-t border-line pt-4 text-xs leading-relaxed text-muted">{t('login.terms')}</p>
+      <p className="mt-8 border-t border-line pt-4 text-xs leading-relaxed text-muted"><Agreement /></p>
     </AuthShell>
   );
 }
@@ -173,10 +185,10 @@ export function Pair() {
             {info && (
               <>
                 <p className="mt-1.5 text-sm text-muted">{t('pair.lead')}</p>
-                <div className="mt-5 flex items-center gap-3 rounded-md border border-line bg-subtle p-3">
+                <div className={cx('mt-5 flex items-center gap-3 rounded-lg border border-line-strong bg-card p-3.5', lift)}>
                   <span className="flex size-9 items-center justify-center rounded-md border border-line bg-card text-muted"><ServerIcon className="size-4" /></span>
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{info.name}</p>
+                    <p className="flex items-center gap-2 truncate font-medium"><span className="size-1.5 rounded-full bg-ok" />{info.name}</p>
                     <p className="truncate text-xs text-muted">{info.version}</p>
                   </div>
                 </div>
@@ -230,21 +242,18 @@ export function Consent() {
     <AuthShell>
       <div>
         <div className="flex items-center gap-3">
-          {client.icon
-            ? <img src={client.icon} alt="" className="size-10 rounded-md border border-line" />
-            : <span className="flex size-10 items-center justify-center rounded-md border border-line bg-subtle text-base font-semibold">{client.name.slice(0, 1).toUpperCase()}</span>}
-          <div className="min-w-0">
-            <p className="truncate font-medium">{client.name}</p>
-            {host && <p className="truncate text-xs text-muted">{host}</p>}
-          </div>
+          <AppIcon name={client.name} icon={client.icon} size={44} />
+          <span aria-hidden className="flex items-center gap-1 text-muted"><span className="h-px w-5 border-t border-dashed border-line-strong" /><ArrowLeftRight className="size-3.5" /><span className="h-px w-5 border-t border-dashed border-line-strong" /></span>
+          <span className="flex size-11 items-center justify-center rounded border border-line bg-subtle"><Logo size={26} /></span>
         </div>
-        <h1 className="mt-8 text-[22px] font-semibold tracking-[-0.01em]">{t('consent.title')}</h1>
+        <p className="mt-4 truncate text-[13px] text-muted"><span className="font-medium text-fg">{client.name}</span>{host && ` · ${host}`}</p>
+        <h1 className="mt-6 text-[22px] font-semibold tracking-[-0.01em]">{t('consent.title')}</h1>
         <p className="mt-1.5 text-sm text-muted">{t('consent.wants', { name: client.name })}</p>
-        <div className="mt-5 rounded-md border border-line bg-subtle p-4 text-[13px]">
+        <div className="mt-5 rounded-lg border border-line bg-subtle p-4 text-[13px]">
           <p className="font-medium">{t('consent.can')}</p>
           <ul className="mt-2 space-y-1.5 text-muted">
-            <li className="flex gap-2"><span className="mt-2 size-1 shrink-0 rounded-full bg-muted" />{t('consent.can.1')}</li>
-            <li className="flex gap-2"><span className="mt-2 size-1 shrink-0 rounded-full bg-muted" />{t('consent.can.2')}</li>
+            <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-ok" />{t('consent.can.1')}</li>
+            <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-ok" />{t('consent.can.2')}</li>
           </ul>
         </div>
         <p className="mt-4 text-xs text-muted">{t('consent.revoke')}</p>

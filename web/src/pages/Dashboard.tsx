@@ -1,12 +1,23 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Search, Server as ServerIcon } from 'lucide-react';
 import { api, ApiError, type Activity, type App, type Server } from '../api';
 import { useI18n, useRelativeTime } from '../i18n';
 import { PageTitle, useMe } from '../components/layout';
 import {
-  Avatar, Badge, Button, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Rich, Select, Spinner, Status, table,
+  AppIcon, Badge, Button, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, Spinner, Status, table,
 } from '../components/ui';
+import type { BrandName } from '../components/brands';
+
+/** A server's square icon, with a dot for whether it is connected. */
+function ServerBadge({ online, size = 32 }: { online: boolean; size?: number }) {
+  return (
+    <span style={{ width: size, height: size }} className="relative inline-flex shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted">
+      <ServerIcon className="size-[45%]" />
+      <span className={cx('absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card', online ? 'bg-ok' : 'bg-line-strong')} />
+    </span>
+  );
+}
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefined, () => void, unknown] {
   const [data, setData] = useState<T>();
@@ -48,7 +59,7 @@ function ActivityTable({ rows, showServer = true }: { rows: Activity[]; showServ
               <td className={cx(table.td, 'whitespace-nowrap text-muted')} title={new Date(r.at).toLocaleString(lang)}>{ago(r.at)}</td>
               {showServer && <td className={cx(table.td, 'font-medium whitespace-nowrap')}>{r.server}</td>}
               <td className={table.td}><code className="font-mono text-[12.5px]">{r.tool}</code></td>
-              <td className={cx(table.td, 'max-w-[220px] truncate')}>{r.client}</td>
+              <td className={cx(table.td, 'max-w-[240px]')}><span className="flex items-center gap-2"><AppIcon name={r.client} size={20} /><span className="truncate">{r.client}</span></span></td>
               <td className={cx(table.td, 'whitespace-nowrap')}>
                 <span className={cx('inline-flex items-center gap-1.5', r.ok ? 'text-fg' : 'text-danger')}>
                   <span className={cx('size-1.5 rounded-full', r.ok ? 'bg-ok' : 'bg-danger')} />
@@ -85,19 +96,42 @@ export function Overview() {
   const navigate = useNavigate();
   const { me } = useMe();
   const [servers] = useLoad(api.servers);
+  const [apps] = useLoad(api.apps);
+  const [recent] = useLoad(() => api.activity({ limit: 200 }));
   const [query, setQuery] = useState('');
+  const dayAgo = Date.now() - 86_400_000;
+  const stats: [string, number | undefined][] = [
+    [t('dash.stat.servers'), servers?.length],
+    [t('dash.stat.online'), servers?.filter((s) => s.online).length],
+    [t('dash.stat.calls'), recent?.filter((a) => new Date(a.at).getTime() > dayAgo).length],
+    [t('dash.stat.apps'), apps?.length],
+  ];
+  const marks: BrandName[] = ['claude', 'openai', 'gemini', 'cursor', 'vscode', 'copilot'];
   const shown = servers?.filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <>
       <PageTitle title={t('dash.servers')} description={t('dash.serversLead')} action={<AddServer />} />
 
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-line bg-subtle px-4 py-3">
-        <div className="min-w-[180px]">
-          <p className="text-[13px] font-medium">{t('dash.mcpUrl')}</p>
-          <p className="text-xs text-muted">{t('dash.mcpUrlHint')} <Link to="/docs#connect" className="text-accent hover:underline">{t('dash.howTo')}</Link></p>
+      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+        {stats.map(([label, value]) => (
+          <div key={label} className="bg-card px-5 py-4">
+            <p className="text-xs text-muted">{label}</p>
+            <p className="mt-1 text-[24px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{value ?? <span className="text-line-strong">—</span>}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="relative mb-8 overflow-hidden rounded-lg border border-line bg-subtle">
+        <div aria-hidden className="bg-dots absolute inset-0 [mask-image:linear-gradient(90deg,transparent_40%,#000)]" />
+        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+          <div className="min-w-[200px]">
+            <p className="text-[13px] font-medium">{t('dash.mcpUrl')}</p>
+            <p className="mt-0.5 text-xs text-muted">{t('dash.mcpUrlHint')} <Link to="/docs#connect" className="text-accent hover:underline">{t('dash.howTo')}</Link></p>
+            <div className="mt-2.5 flex gap-2.5 text-fg/50">{marks.map((m) => <Mark key={m} name={m} className="size-4" />)}</div>
+          </div>
+          <CopyField value={me.mcpUrl} className="min-w-0 flex-1 basis-[320px]" />
         </div>
-        <CopyField value={me.mcpUrl} className="min-w-0 flex-1 basis-[320px]" />
       </div>
 
       {servers && servers.length > 0 && (
@@ -109,10 +143,20 @@ export function Overview() {
 
       <Card>
         {!shown ? <div className="px-5"><Spinner /></div> : servers!.length === 0 ? (
-          <div className="px-5 py-14 text-center">
-            <p className="text-[14px] font-medium">{t('dash.noServers.title')}</p>
-            <p className="mt-1 text-[13px] text-muted"><Rich text={t('dash.noServers.body')} /></p>
-            <code className="mt-4 inline-block rounded border border-line bg-code px-2.5 py-1 font-mono text-xs">/craftmcp pair</code>
+          <div className="px-5 py-12">
+            <div className="text-center">
+              <span className="mx-auto flex size-11 items-center justify-center rounded-lg border border-line bg-subtle text-muted"><ServerIcon className="size-5" /></span>
+              <p className="mt-4 text-[15px] font-semibold">{t('dash.noServers.title')}</p>
+              <p className="mt-1 text-[13px] text-muted"><Rich text={t('dash.noServers.body')} /></p>
+            </div>
+            <ol className="mx-auto mt-8 grid max-w-3xl gap-3 md:grid-cols-3">
+              {([1, 2, 3] as const).map((n) => (
+                <li key={n} className="rounded-lg border border-line bg-subtle p-4">
+                  <p className="text-[13px] font-semibold"><span className="mr-1.5 text-muted">{n}.</span>{t(`home.steps.${n}.title`)}</p>
+                  <code className="mt-3 block truncate rounded border border-line bg-card px-2 py-1.5 font-mono text-xs">{n === 1 ? 'plugins/CraftMCP.jar' : n === 2 ? '/craftmcp pair' : me.mcpUrl}</code>
+                </li>
+              ))}
+            </ol>
           </div>
         ) : (
           <div className={table.wrap}>
@@ -131,8 +175,13 @@ export function Overview() {
                 {shown.map((s: Server) => (
                   <tr key={s.id} onClick={() => navigate(`/dashboard/servers/${s.id}`)} className={cx(table.row, 'cursor-pointer hover:bg-subtle')}>
                     <td className={table.td}>
-                      <Link to={`/dashboard/servers/${s.id}`} className="font-medium hover:underline">{s.name}</Link>
-                      <p className="text-xs text-muted">{s.version || s.platform}</p>
+                      <span className="flex items-center gap-3">
+                        <ServerBadge online={s.online} />
+                        <span className="min-w-0">
+                          <Link to={`/dashboard/servers/${s.id}`} className="font-medium hover:underline">{s.name}</Link>
+                          <p className="text-xs text-muted">{s.version || s.platform}</p>
+                        </span>
+                      </span>
                     </td>
                     <td className={table.td}><Status online={s.online} label={s.online ? t('server.online') : t('server.offline')} /></td>
                     <td className={table.td}>
@@ -228,7 +277,7 @@ export function ServerPage() {
         </form>
       ) : (
         <PageTitle
-          title={server.name}
+          title={<span className="flex items-center gap-3"><ServerBadge online={server.online} size={36} />{server.name}</span>}
           action={<Button onClick={() => { setName(server.name); setRenaming(true); }}>{t('server.rename')}</Button>}
         />
       )}
@@ -399,7 +448,7 @@ export function Apps() {
                     <tr key={a.id} className={table.row}>
                       <td className={table.td}>
                         <span className="flex items-center gap-2.5">
-                          {a.icon ? <img src={a.icon} alt="" className="size-6 rounded border border-line" /> : <Avatar name={a.name} size={24} />}
+                          <AppIcon name={a.name} icon={a.icon} size={28} />
                           <span className="font-medium">{a.name}</span>
                         </span>
                       </td>

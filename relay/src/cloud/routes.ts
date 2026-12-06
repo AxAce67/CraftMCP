@@ -26,7 +26,7 @@ type Authed = ExRequest & { session: Session };
 
 const NAME = /^[A-Za-z0-9_.-]{1,32}$/;
 /** Paths the website (single-page app) answers. Anything else that asks for HTML gets its 404 page. */
-const PAGES = /^\/(|login|pair|consent|docs|dashboard(\/.*)?)$/;
+const PAGES = /^\/(|login|pair|consent|docs|terms|privacy|dashboard(\/.*)?)$/;
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
   + "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";

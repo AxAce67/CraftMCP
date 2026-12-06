@@ -7,6 +7,7 @@ import { I18nProvider } from './i18n';
 import { DashboardLayout, PublicLayout } from './components/layout';
 import Home from './pages/Home';
 import Docs from './pages/Docs';
+import { Privacy, Terms } from './pages/Legal';
 import { Consent, Login, NotFound, Pair } from './pages/Auth';
 import { ActivityPage, Apps, Overview, ServerPage, SettingsPage } from './pages/Dashboard';
 
@@ -16,6 +17,8 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       { path: '/docs', element: <Docs /> },
+      { path: '/terms', element: <Terms /> },
+      { path: '/privacy', element: <Privacy /> },
       { path: '*', element: <NotFound /> },
     ],
   },

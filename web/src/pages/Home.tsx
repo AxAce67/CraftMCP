@@ -2,20 +2,10 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Check, FileArchive, Folder, Lock, X } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { brands, type BrandName } from '../components/brands';
-import { buttonClass, cx, LevelBadge, Logo, Rich, Status } from '../components/ui';
+import { type BrandName } from '../components/brands';
+import { buttonClass, cx, LevelBadge, lift, Logo, Mark, Rich, Status } from '../components/ui';
 
 const wrap = 'mx-auto max-w-[1120px] px-5 sm:px-8';
-const lift = 'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_20px_-14px_rgba(0,0,0,0.12)]';
-
-function Mark({ name, className = 'size-5' }: { name: BrandName; className?: string }) {
-  const b = brands[name];
-  return (
-    <svg viewBox={b.viewBox} className={cx('shrink-0', className)} aria-hidden="true">
-      {b.paths.map((d, i) => <path key={i} d={d} fill="currentColor" fillRule={b.evenOdd ? 'evenodd' : undefined} clipRule={b.evenOdd ? 'evenodd' : undefined} />)}
-    </svg>
-  );
-}
 
 const clients: [BrandName, string][] = [
   ['claude', 'Claude'], ['openai', 'ChatGPT'], ['gemini', 'Gemini'], ['cursor', 'Cursor'], ['vscode', 'VS Code'],

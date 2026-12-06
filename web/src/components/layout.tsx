@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { ChevronDown } from 'lucide-react';
 import { api, ApiError, type Me } from '../api';
 import { useI18n } from '../i18n';
-import { Avatar, buttonClass, cx, Logo, Spinner, Wordmark } from './ui';
+import { Avatar, buttonClass, cx, LevelBadge, lift, Logo, Mark, Spinner, Wordmark } from './ui';
+import type { BrandName } from './brands';
 
 export const GITHUB = 'https://github.com/AxAce67/CraftMCP';
 export const STATUS = 'https://status.aki.sh';
@@ -58,7 +59,7 @@ export function SiteFooter() {
   const { t } = useI18n();
   return (
     <footer className="border-t border-line bg-subtle">
-      <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-12 text-[13px] sm:grid-cols-[1fr_auto_auto] sm:px-8">
+      <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-12 text-[13px] sm:grid-cols-[1fr_auto_auto_auto] sm:px-8">
         <div>
           <Wordmark />
           <p className="mt-3 max-w-xs text-muted">{t('footer.tagline')}</p>
@@ -70,6 +71,10 @@ export function SiteFooter() {
         <ul className="space-y-2 text-muted sm:min-w-[140px]">
           <li><a href={GITHUB} className="hover:text-fg">{t('footer.source')}</a></li>
           <li><a href={STATUS} className="hover:text-fg">{t('footer.status')}</a></li>
+        </ul>
+        <ul className="space-y-2 text-muted sm:min-w-[140px]">
+          <li><Link to="/terms" className="hover:text-fg">{t('footer.terms')}</Link></li>
+          <li><Link to="/privacy" className="hover:text-fg">{t('footer.privacy')}</Link></li>
         </ul>
       </div>
       <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
@@ -89,17 +94,52 @@ export function PublicLayout() {
   );
 }
 
-/** Sign-in, pairing and consent: a narrow column on a plain page. */
+/** The picture beside the sign-in form: a piece of the console and the AI clients. */
+function AuthAside() {
+  const { t } = useI18n();
+  const rows = [
+    { name: 'survival', version: 'Paper 1.21.11', levels: ['read', 'modify'] },
+    { name: 'lobby', version: 'Purpur 1.21.11', levels: ['read', 'modify', 'command'] },
+  ];
+  const marks: BrandName[] = ['claude', 'openai', 'gemini', 'cursor', 'vscode', 'copilot'];
+  return (
+    <aside className="relative hidden overflow-hidden border-l border-line bg-subtle lg:flex lg:items-center lg:justify-center">
+      <div aria-hidden className="bg-blocks absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,#000_20%,transparent_75%)]" />
+      <div className="relative w-full max-w-[420px] px-8">
+        <h2 className="text-[22px] leading-snug font-semibold tracking-[-0.02em]">{t('footer.tagline')}</h2>
+        <div className={cx('mt-6 overflow-hidden rounded-lg border border-line-strong bg-card', lift)}>
+          {rows.map((r) => (
+            <div key={r.name} className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-[13px] font-medium"><span className="size-1.5 rounded-full bg-ok" />{r.name}</p>
+                <p className="mt-0.5 pl-3.5 text-xs text-muted">{r.version}</p>
+              </div>
+              <span className="flex gap-1">{r.levels.map((l) => <LevelBadge key={l} level={l} />)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex items-center gap-3 text-fg/55">
+          {marks.map((m) => <Mark key={m} name={m} className="size-[18px]" />)}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/** Sign-in, pairing and consent: the form on the left, a picture on the right on wide screens. */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <div className="flex h-14 items-center justify-between border-b border-line px-5 sm:px-8">
-        <Link to="/" className="flex items-center"><Wordmark /></Link>
-        <LanguageToggle />
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,46%)]">
+      <div className="flex min-h-dvh flex-col">
+        <div className="flex h-14 items-center justify-between px-5 sm:px-8">
+          <Link to="/" className="flex items-center"><Wordmark /></Link>
+          <LanguageToggle />
+        </div>
+        <main className="flex flex-1 items-center justify-center px-5 pb-20">
+          <div className="w-full max-w-[380px]">{children}</div>
+        </main>
       </div>
-      <main className="flex flex-1 justify-center px-5 pt-[10vh] pb-16">
-        <div className="w-full max-w-[380px]">{children}</div>
-      </main>
+      <AuthAside />
     </div>
   );
 }
