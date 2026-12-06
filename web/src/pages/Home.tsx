@@ -247,12 +247,11 @@ function ChatVisual() {
   );
 }
 
-function Showcase({ tools, title, body, visual, flip }: { tools: string; title: string; body: string; visual: ReactNode; flip?: boolean }) {
+function Showcase({ title, body, visual, flip }: { title: string; body: string; visual: ReactNode; flip?: boolean }) {
   return (
     <div className={cx('grid items-center gap-10 lg:gap-16', flip ? 'lg:grid-cols-[7fr_5fr]' : 'lg:grid-cols-[5fr_7fr]')}>
       <div className={cx(flip && 'lg:order-2')}>
-        <p className="font-mono text-[12px] text-accent">{tools}</p>
-        <h3 className="mt-3 text-[24px] leading-snug font-semibold tracking-[-0.02em]">{title}</h3>
+        <h3 className="text-[24px] leading-snug font-semibold tracking-[-0.02em]">{title}</h3>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">{body}</p>
       </div>
       <div className={cx('min-w-0', flip && 'lg:order-1')}>{visual}</div>
@@ -513,9 +512,9 @@ export default function Home() {
 
       <section>
         <div className={cx(wrap, 'space-y-28 py-24')}>
-          <Showcase tools="server_status · read_logs" title={t('home.x.status.title')} body={t('home.x.status.body')} visual={<StatusVisual />} />
-          <Showcase flip tools="write_file · restore_backup" title={t('home.x.files.title')} body={t('home.x.files.body')} visual={<DiffVisual />} />
-          <Showcase tools="run_command" title={t('home.x.approve.title')} body={t('home.x.approve.body')} visual={<ChatVisual />} />
+          <Showcase title={t('home.x.status.title')} body={t('home.x.status.body')} visual={<StatusVisual />} />
+          <Showcase flip title={t('home.x.files.title')} body={t('home.x.files.body')} visual={<DiffVisual />} />
+          <Showcase title={t('home.x.approve.title')} body={t('home.x.approve.body')} visual={<ChatVisual />} />
         </div>
       </section>
 
