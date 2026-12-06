@@ -3,6 +3,12 @@ import type { Pool } from 'pg';
 /** The date of the terms and privacy policy people agree to (web/src/pages/Legal.tsx shows the same date). */
 export const TERMS_VERSION = '2026-12-06';
 
+/**
+ * Accounts made before the first-time setup existed agreed by signing in: the sign-in page said that continuing
+ * meant agreeing to the terms of TERMS_VERSION. They are recorded as such instead of being asked again.
+ */
+const SETUP_STARTED = '2026-12-06T17:00:00Z';
+
 export interface Profile {
   termsAcceptedAt: Date | null;
   termsVersion: string | null;
@@ -20,6 +26,12 @@ export class ProfileStore {
         terms_accepted_at timestamptz,
         terms_ip text
       )`);
+    await this.db.query(`alter table craftmcp_profile add column if not exists terms_how text`);
+    await this.db.query(
+      `insert into craftmcp_profile (owner_id, terms_version, terms_accepted_at, terms_how)
+       select id, $1, "createdAt", 'signed in before the setup' from "user" where "createdAt" < $2
+       on conflict (owner_id) do nothing`,
+      [TERMS_VERSION, SETUP_STARTED]);
   }
 
   async get(owner: string): Promise<Profile> {
@@ -29,8 +41,8 @@ export class ProfileStore {
 
   async acceptTerms(owner: string, ip: string | null): Promise<void> {
     await this.db.query(
-      `insert into craftmcp_profile (owner_id, terms_version, terms_accepted_at, terms_ip) values ($1, $2, now(), $3)
-       on conflict (owner_id) do update set terms_version = $2, terms_accepted_at = now(), terms_ip = $3`,
+      `insert into craftmcp_profile (owner_id, terms_version, terms_accepted_at, terms_ip, terms_how) values ($1, $2, now(), $3, 'setup')
+       on conflict (owner_id) do update set terms_version = $2, terms_accepted_at = now(), terms_ip = $3, terms_how = 'setup'`,
       [owner, TERMS_VERSION, ip]);
   }
 }

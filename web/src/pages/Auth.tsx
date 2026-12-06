@@ -453,6 +453,11 @@ export function Welcome() {
             </Button>
             <ErrorText>{error}</ErrorText>
           </div>
+          <p className="mt-8 border-t border-line pt-4 text-xs text-muted">
+            {t('welcome.notYou', { email: me.email })}{' '}
+            <button type="button" className="text-fg underline underline-offset-2 hover:text-accent"
+              onClick={() => api.auth.signOut().finally(() => window.location.assign('/login'))}>{t('welcome.signOut')}</button>
+          </p>
         </form>
       )}
     </AuthShell>

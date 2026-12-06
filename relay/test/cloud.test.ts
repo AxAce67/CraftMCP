@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { startCloud, type CloudRelay } from '../src/cloud/index.js';
 import { ProjectStore } from '../src/cloud/projects.js';
+import { ProfileStore } from '../src/cloud/profiles.js';
 import { mailLanguage } from '../src/cloud/identity.js';
 
 // Needs PostgreSQL: scripts/cloud-test.sh starts one in Docker and sets this.
@@ -432,6 +433,17 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     await post({ acceptTerms: true, project: 'Other' });
     const list = await (await fetch(`${BASE}/api/v1/projects`, { headers: { cookie } })).json();
     expect(list.map((p: { name: string }) => p.name)).toEqual(['Survival']);
+  });
+
+  it('counts accounts from before the setup as having agreed when they signed in', async () => {
+    const cookie = await signIn('olivia@example.com');
+    const me = await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie } })).json();
+    await cloud.db.query(`update "user" set "createdAt" = '2026-12-01' where id = $1`, [me.id]);
+    await cloud.db.query(`delete from craftmcp_profile where owner_id = $1`, [me.id]);
+    await new ProfileStore(cloud.db).migrate();
+    const after = await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie } })).json();
+    expect(after.onboarded).toBe(true);
+    expect(new Date(after.termsAcceptedAt).toISOString()).toBe('2026-12-01T00:00:00.000Z');
   });
 
   it('offers passkey registration to signed-in accounts only', async () => {
