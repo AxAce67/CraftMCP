@@ -335,7 +335,7 @@ export function DashboardLayout() {
     { to: '/dashboard/projects', label: t('dash.projects'), icon: FolderClosed },
   ];
   const item = (on: boolean) => cx('flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors',
-    on ? 'bg-card font-medium text-fg shadow-[0_0_0_1px_var(--color-line)]' : 'text-muted hover:bg-black/[0.035] hover:text-fg');
+    on ? 'bg-black/[0.055] font-medium text-fg' : 'text-muted hover:bg-black/[0.035] hover:text-fg');
 
   const sidebar = (
     <div className="flex h-full flex-col gap-4 px-3 py-4">

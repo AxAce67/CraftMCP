@@ -155,7 +155,7 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={cx('h-9 w-full rounded-md border border-line-strong bg-card px-3 text-sm text-fg outline-none transition',
-        'placeholder:text-muted/70 focus:border-accent focus:ring-3 focus:ring-accent/15', props.className)}
+        'placeholder:text-muted/70 focus:border-fg/45 focus:ring-3 focus:ring-black/[0.05]', props.className)}
     />
   );
 }
@@ -164,7 +164,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       {...props}
-      className={cx('h-8 rounded-md border border-line-strong bg-card px-2.5 text-[13px] text-fg outline-none focus:border-accent', props.className)}
+      className={cx('h-8 rounded-md border border-line-strong bg-card px-2.5 text-[13px] text-fg outline-none focus:border-fg/45', props.className)}
     />
   );
 }

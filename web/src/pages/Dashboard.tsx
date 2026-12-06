@@ -605,7 +605,7 @@ export function ProjectsPage() {
       {error && !creating && !renaming && <div className="mb-4"><ErrorText>{error}</ErrorText></div>}
       <Card>
         {!projects ? <div className="px-5"><Spinner /></div>
-          : projects.length === 0 ? <Empty>{t('project.empty')}</Empty>
+          : projects.length === 0 ? <Empty>{t('project.none')}</Empty>
           : (
             <div className={table.wrap}>
               <table className={table.table}>
