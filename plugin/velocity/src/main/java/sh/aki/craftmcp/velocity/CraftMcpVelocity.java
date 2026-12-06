@@ -177,7 +177,7 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks() * 50L));
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), YamlSource::check));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals, new AuditLog(dataDir.resolve("audit.log"), log));
-        relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log);
+        relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
         relay.start();
         log.info("CraftMCP " + BuildInfo.VERSION + ": " + tools.size() + " tools, allowed levels "
                 + settings.allowed().stream().map(l -> l.id()).sorted().collect(Collectors.joining(", ")));

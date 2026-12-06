@@ -18,6 +18,8 @@ const webRoot = fileURLToPath(new URL('../../web/dist', import.meta.url));
 let cloud: CloudRelay;
 const codes = new Map<string, string>();
 const sockets: WebSocket[] = [];
+const mails: string[] = [];
+const tokenOf = new Map<string, string>();
 
 describe.skipIf(!DATABASE_URL)('hosted relay', () => {
   beforeAll(async () => {
@@ -27,9 +29,11 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
       secret: 'test-secret-test-secret-test-secret-0123',
       mailFrom: 'test@example.com',
       webRoot,
+      offlineAfterMs: 300,
     }, { host: '127.0.0.1', port: PORT, timeoutMs: 3000 }, (m) => {
       const otp = /sign-in code for (\S+): (\d{6})/.exec(m);
       if (otp) codes.set(otp[1], otp[2]);
+      if (m.startsWith('mail to ')) mails.push(m);
     });
     await cloud.relay.listen();
   });
@@ -70,7 +74,9 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     });
     expect(done.status).toBe(200);
     await until(() => messages.some((m) => m.type === 'paired'));
-    return messages.find((m) => m.type === 'paired')!.token;
+    const token = messages.find((m) => m.type === 'paired')!.token;
+    tokenOf.set(name, token);
+    return token;
   }
 
   /** Connects a fake server plugin with its token; it echoes calls. */
@@ -318,6 +324,59 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     const text = await exported.text();
     expect(JSON.parse(text)).toMatchObject({ account: { email: 'ivy@example.com' }, servers: [{ name: 'ivy-server', project: 'Main' }] });
     expect(text).not.toMatch(/cmcp_|token_hash/);
+  });
+
+  it('shows approvals on the dashboard and lets the owner answer them', async () => {
+    const judy = await signIn('judy@example.com');
+    const ws = await connectAgent(await pair(judy, 'judy-srv'));
+    const answers: Record<string, unknown>[] = [];
+    ws.on('message', (d) => {
+      const m = JSON.parse(d.toString());
+      if (m.type === 'approval_answer') answers.push(m);
+    });
+    ws.send(JSON.stringify({ type: 'approval', id: '4321', client: 'Test AI', tool: 'run_command', summary: 'run_command stop', expiresAt: Date.now() + 60_000 }));
+    await new Promise((r) => setTimeout(r, 100));
+    const list = await (await fetch(`${BASE}/api/v1/approvals`, { headers: { cookie: judy } })).json();
+    expect(list).toMatchObject([{ server: 'judy-srv', id: '4321', summary: 'run_command stop', client: 'Test AI' }]);
+
+    const answer = (cookie: string, body: unknown) => fetch(`${BASE}/api/v1/approvals/answer`, {
+      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const mallory = await signIn('mallory@example.com');
+    expect((await answer(mallory, { server: 'judy-srv', id: '4321', approve: true })).status).toBe(404);
+    expect((await answer(judy, { server: 'judy-srv', id: '9999', approve: true })).status).toBe(404);
+    expect((await answer(judy, { server: 'judy-srv', id: '4321', approve: false })).status).toBe(202);
+    await until(() => answers.length === 1);
+    expect(answers[0]).toMatchObject({ id: '4321', approve: false, by: 'judy' });
+
+    ws.send(JSON.stringify({ type: 'approval_closed', id: '4321', outcome: 'denied', by: 'judy (dashboard)' }));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await (await fetch(`${BASE}/api/v1/approvals`, { headers: { cookie: judy } })).json()).toEqual([]);
+  });
+
+  it('notifies by email about approvals and offline servers', async () => {
+    const kate = await signIn('kate@example.com');
+    const put = (body: unknown) => fetch(`${BASE}/api/v1/notifications`, {
+      method: 'PUT', headers: { cookie: kate, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect((await put({ discordWebhook: 'http://127.0.0.1/hook' })).status).toBe(400);
+    expect((await put({ discordWebhook: 'https://evil.example/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' })).status).toBe(400);
+    const saved = await (await put({ lang: 'ja', email: { approvals: true, offline: true },
+      discordWebhook: 'https://discord.com/api/webhooks/1234567890/abcdefghijklmnopqrstuvwxyz_ABC' })).json();
+    expect(saved).toMatchObject({ lang: 'ja', email: { approvals: true, offline: true }, discordWebhook: true });
+    expect(JSON.stringify(saved)).not.toContain('abcdefghijklmnopqrstuvwxyz_ABC');
+    // turn Discord off again, so the test does not call discord.com
+    await put({ discord: { approvals: false, offline: false } });
+
+    const ws = await connectAgent(await pair(kate, 'kate-srv'));
+    mails.length = 0;
+    ws.send(JSON.stringify({ type: 'approval', id: '1111', client: 'Test AI', tool: 'run_command', summary: 'run_command op kate', expiresAt: Date.now() + 60_000 }));
+    await until(() => mails.some((m) => m.includes('kate@example.com') && m.includes('承認待ち: kate-srv')));
+
+    ws.close();
+    await until(() => mails.some((m) => m.includes('kate-srv がオフラインです')));
+    await connectAgent(tokenOf.get('kate-srv')!);
+    await until(() => mails.some((m) => m.includes('kate-srv がオンラインに戻りました')));
   });
 
   it('needs a session for the API and serves the website', async () => {

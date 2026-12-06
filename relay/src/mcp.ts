@@ -63,7 +63,7 @@ export interface McpOptions {
  * some projects). The scope maps each server's name to its project, which list_servers shows.
  */
 export function createMcpServer(registry: AgentRegistry, owner: string, options: McpOptions, clientId = '',
-                                scope?: Record<string, string>): Server {
+                                scope?: Record<string, string>, clientName?: string): Server {
   const visible = () => registry.list(owner).filter((a) => !scope || Object.hasOwn(scope, a.info.name));
   const server = new Server(
     { name: 'craftmcp', version: VERSION },
@@ -119,7 +119,7 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
     if (!agent) return error('No Minecraft server is connected.');
     if (!agent.tools.some((t) => t.name === name)) return error(`The server ${agent.info.name} has no tool ${name}.`);
     const meta = request.params._meta as Record<string, { name?: string }> | undefined;
-    const client = meta?.[CLIENT_INFO_META_KEY]?.name ?? server.getClientVersion()?.name ?? 'unknown client';
+    const client = clientName ?? meta?.[CLIENT_INFO_META_KEY]?.name ?? server.getClientVersion()?.name ?? 'unknown client';
     options.log(`${client} -> ${agent.info.name}: ${name}`);
     const started = Date.now();
     const result = await agent.call(name, args, client, options.timeoutMs);

@@ -81,6 +81,24 @@ export interface Session {
   current: boolean;
 }
 
+export interface Approval {
+  server: string;
+  id: string;
+  client: string;
+  tool: string;
+  summary: string;
+  expiresAt: number;
+  openedAt: number;
+}
+
+export interface Notifications {
+  lang: 'ja' | 'en';
+  discord: { approvals: boolean; offline: boolean };
+  email: { approvals: boolean; offline: boolean };
+  discordWebhook: boolean;
+  discordWebhookHint: string | null;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -104,6 +122,12 @@ export const api = {
     return request<Activity[]>(`/api/v1/activity?${p}`);
   },
   apps: () => request<App[]>('/api/v1/apps'),
+  approvals: () => request<Approval[]>('/api/v1/approvals'),
+  answerApproval: (server: string, id: string, approve: boolean) => request('/api/v1/approvals/answer', json('POST', { server, id, approve })),
+  notifications: () => request<Notifications>('/api/v1/notifications'),
+  saveNotifications: (n: Partial<Omit<Notifications, 'discordWebhook' | 'discordWebhookHint'>> & { discordWebhook?: string | null }) =>
+    request<Notifications>('/api/v1/notifications', json('PUT', n)),
+  testNotification: (channel: 'discord' | 'email') => request('/api/v1/notifications/test', json('POST', { channel })),
   sessions: () => request<Session[]>('/api/v1/sessions'),
   signOutSession: (id: string) => request<void>(`/api/v1/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   signOutOthers: () => request<{ signedOut: number }>('/api/v1/sessions/sign-out-others', json('POST')),

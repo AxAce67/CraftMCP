@@ -5,6 +5,7 @@ import { ActivityLog } from './activity.js';
 import { cloudAuthenticator, createIdentity, type IdentityHooks } from './identity.js';
 import { Pairings } from './pairing.js';
 import { cloudRoutes } from './routes.js';
+import { Notifier } from './notify.js';
 import { ProjectStore } from './projects.js';
 import { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
@@ -27,6 +28,8 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
   await servers.migrate();
   const projects = new ProjectStore(db);
   await projects.migrate();
+  const notifier = new Notifier(db, settings.publicUrl, identity.mail, log, settings.offlineAfterMs);
+  await notifier.migrate();
   const activity = new ActivityLog(db, log);
   await activity.migrate();
   const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
@@ -35,9 +38,10 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
     auth: cloudAuthenticator(identity, servers, projects, db),
     log,
     record: (call) => activity.record(call),
-    routes: cloudRoutes({ settings, identity, servers, projects, activity, pairings, db, log }),
+    routes: cloudRoutes({ settings, identity, servers, projects, activity, pairings, notifier, db, log }),
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
+  notifier.watch(relay.registry);
   hooks.userDeleted = (userId) => {
     for (const agent of relay.registry.list(userId)) agent.close('the account was deleted');
     log(`account ${userId} deleted`);

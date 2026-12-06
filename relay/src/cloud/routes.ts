@@ -8,6 +8,7 @@ import type { AgentRegistry } from '../agents.js';
 import type { ActivityLog } from './activity.js';
 import type { Identity } from './identity.js';
 import { normaliseCode, type Pairings } from './pairing.js';
+import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { projectName, type ProjectStore } from './projects.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
@@ -17,6 +18,7 @@ interface Deps {
   identity: Identity;
   servers: ServerStore;
   projects: ProjectStore;
+  notifier: Notifier;
   activity: ActivityLog;
   pairings: Pairings;
   db: Pool;
@@ -45,7 +47,7 @@ function fromFetch(handler: (request: Request) => Promise<Response>, origin: str
 
 /** The website, its JSON API (/api/v1) and Better Auth (/api/auth). */
 export function cloudRoutes(deps: Deps) {
-  const { settings, identity, servers, projects, activity, pairings, db, log } = deps;
+  const { settings, identity, servers, projects, activity, pairings, notifier, db, log } = deps;
   const { auth } = identity;
 
   const requireSession = async (req: ExRequest, res: ExResponse, next: NextFunction) => {
@@ -105,6 +107,68 @@ export function cloudRoutes(deps: Deps) {
         discordAvailable: !!settings.discord,
         mcpUrl: `${settings.publicUrl}/mcp`,
       });
+    }));
+
+    // Dangerous calls waiting for an answer, from every connected server of the account.
+    api.get('/approvals', wrap(async (req, res) => {
+      const list = registry.list(user(req).id).flatMap((agent) =>
+        [...agent.approvals.values()].map((a) => ({ server: agent.info.name, ...a })));
+      res.json(list.filter((a) => a.expiresAt > Date.now()).sort((a, b) => a.openedAt - b.openedAt));
+    }));
+
+    api.post('/approvals/answer', wrap(async (req, res) => {
+      const u = user(req);
+      const agent = registry.get(u.id, String(req.body?.server ?? ''));
+      const by = u.name || u.email.split('@')[0];
+      if (!agent || typeof req.body?.approve !== 'boolean' || !agent.answerApproval(String(req.body?.id ?? ''), req.body.approve, by)) {
+        res.status(404).json({ error: 'no such request; it may have been answered or expired' });
+        return;
+      }
+      log(`approval ${String(req.body.id)} on ${agent.info.name} ${req.body.approve ? 'approved' : 'denied'} by ${u.id} on the dashboard`);
+      res.status(202).json({ ok: true });
+    }));
+
+    // Where to be told about waiting approvals and offline servers. The webhook itself is never sent back.
+    const notifyJson = (s: Awaited<ReturnType<Notifier['get']>>) => ({
+      lang: s.lang, discord: s.discord, email: s.email, discordWebhook: !!s.discordWebhook,
+      discordWebhookHint: s.discordWebhook ? s.discordWebhook.replace(/\/[\w-]+$/, '/…') : null,
+    });
+
+    api.get('/notifications', wrap(async (req, res) => {
+      res.json(notifyJson(await notifier.get(user(req).id)));
+    }));
+
+    api.put('/notifications', wrap(async (req, res) => {
+      const b = req.body ?? {};
+      const current = await notifier.get(user(req).id);
+      let webhook = current.discordWebhook;
+      if (b.discordWebhook === null || b.discordWebhook === '') webhook = null;
+      else if (typeof b.discordWebhook === 'string') {
+        if (!DISCORD_WEBHOOK.test(b.discordWebhook.trim())) {
+          res.status(400).json({ error: 'not a Discord webhook URL' });
+          return;
+        }
+        webhook = b.discordWebhook.trim();
+      }
+      const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+      const next = {
+        lang: b.lang === 'ja' ? 'ja' as const : b.lang === 'en' ? 'en' as const : current.lang,
+        discordWebhook: webhook,
+        discord: { approvals: flag(b.discord?.approvals, current.discord.approvals), offline: flag(b.discord?.offline, current.discord.offline) },
+        email: { approvals: flag(b.email?.approvals, current.email.approvals), offline: flag(b.email?.offline, current.email.offline) },
+      };
+      await notifier.set(user(req).id, next);
+      res.json(notifyJson(next));
+    }));
+
+    api.post('/notifications/test', wrap(async (req, res) => {
+      const channel = req.body?.channel === 'email' ? 'email' : 'discord';
+      const failed = await notifier.test(user(req).id, channel);
+      if (failed) {
+        res.status(400).json({ error: failed });
+        return;
+      }
+      res.json({ ok: true });
     }));
 
     // Signed-in browsers. Only ids leave the server, never the session tokens.

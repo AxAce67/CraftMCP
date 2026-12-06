@@ -42,13 +42,13 @@ export function createRelay(options: RelayOptions): Relay {
 
   const handler = createMcpHandler((ctx) =>
     createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions, ctx.authInfo?.clientId ?? '',
-      ctx.authInfo?.extra?.scope as Record<string, string> | undefined), {
+      ctx.authInfo?.extra?.scope as Record<string, string> | undefined, ctx.authInfo?.extra?.clientName as string | undefined), {
     onerror: (e) => log(`MCP: ${e.message}`),
   });
   const mcp = toNodeHandler({
     fetch: auth.mcp((request, caller) =>
       handler.fetch(request, {
-        authInfo: { token: caller.token, clientId: caller.clientId, scopes: [], extra: { owner: caller.owner, scope: caller.scope } },
+        authInfo: { token: caller.token, clientId: caller.clientId, scopes: [], extra: { owner: caller.owner, scope: caller.scope, clientName: caller.clientName } },
       }),
     ),
   });

@@ -9,7 +9,7 @@ import Home from './pages/Home';
 import Docs from './pages/Docs';
 import { Privacy, Terms } from './pages/Legal';
 import { Consent, Login, NotFound, Pair } from './pages/Auth';
-import { ActivityPage, Apps, Overview, ServerPage, SettingsPage, ProjectsPage } from './pages/Dashboard';
+import { ActivityPage, Apps, ApprovalsPage, Overview, ServerPage, SettingsPage, ProjectsPage } from './pages/Dashboard';
 
 /** Every page: a new page starts at the top, going back returns to where you were. */
 function Root() {
@@ -41,6 +41,7 @@ const router = createBrowserRouter([{ element: <Root />, children: [
     children: [
       { index: true, element: <Overview /> },
       { path: 'servers/:id', element: <ServerPage /> },
+      { path: 'approvals', element: <ApprovalsPage /> },
       { path: 'activity', element: <ActivityPage /> },
       { path: 'apps', element: <Apps /> },
       { path: 'projects', element: <ProjectsPage /> },

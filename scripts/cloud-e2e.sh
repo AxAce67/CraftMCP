@@ -37,5 +37,8 @@ relay:
   url: "ws://127.0.0.1:18788/agent"
   token: ""
 server-name: lobby
+allowed-levels: [read, modify, command, dangerous]
+approval:
+  timeout-seconds: 30
 YAML
 node "$ROOT/e2e/cloud.e2e.mjs" "$DIR" "$JAVA"

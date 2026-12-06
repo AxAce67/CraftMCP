@@ -52,6 +52,10 @@ public final class RelayClient implements WebSocket.Listener {
     private CompletableFuture<?> sending = CompletableFuture.completedFuture(null);
     private long backoffMs = 1000;
 
+    private volatile ApprovalQueue approvals;
+    /** The relay said it shows approval requests on the dashboard. */
+    private volatile boolean remoteApprovals;
+
     public RelayClient(URI uri, String token, ServerInfo info, List<Tool> tools, Guard guard, Logger log) {
         this.uri = uri;
         this.token = token;
@@ -59,6 +63,13 @@ public final class RelayClient implements WebSocket.Listener {
         this.tools = tools.stream().collect(Collectors.toMap(Tool::name, Function.identity()));
         this.guard = guard;
         this.log = log;
+    }
+
+    /** Lets the dashboard answer approval requests (when the relay supports it). */
+    public RelayClient withApprovals(ApprovalQueue queue) {
+        this.approvals = queue;
+        queue.attach(this);
+        return this;
     }
 
     public void start() {
@@ -171,6 +182,12 @@ public final class RelayClient implements WebSocket.Listener {
         switch (type) {
             case "hello_ok" -> {
                 ready = true;
+                remoteApprovals = msg.has("features") && msg.get("features").isJsonArray()
+                        && msg.getAsJsonArray("features").contains(new com.google.gson.JsonPrimitive("approvals"));
+                ApprovalQueue queue = approvals;
+                if (remoteApprovals && queue != null) {
+                    queue.waiting().forEach(this::approvalOpened);
+                }
                 backoffMs = 1000;
                 lastError = "";
                 log.info("CraftMCP connected to the relay as " + info.name() + " (" + tools.size() + " tools)");
@@ -181,6 +198,13 @@ public final class RelayClient implements WebSocket.Listener {
             }
             case "ping" -> send(json("pong"));
             case "call" -> call(msg);
+            case "approval_answer" -> {
+                ApprovalQueue queue = approvals;
+                if (queue != null && msg.has("id") && msg.has("approve")) {
+                    String by = msg.has("by") ? msg.get("by").getAsString() : "dashboard";
+                    queue.answer(msg.get("id").getAsString(), msg.get("approve").getAsBoolean(), by + " (dashboard)");
+                }
+            }
             default -> {
             }
         }
@@ -206,6 +230,32 @@ public final class RelayClient implements WebSocket.Listener {
         });
     }
 
+    /** Shows a waiting approval on the dashboard. */
+    void approvalOpened(ApprovalQueue.Pending p) {
+        if (!remoteApprovals || !ready) {
+            return;
+        }
+        JsonObject o = json("approval");
+        o.addProperty("id", p.id());
+        o.addProperty("client", p.client());
+        o.addProperty("tool", p.tool());
+        o.addProperty("summary", p.summary());
+        o.addProperty("expiresAt", p.expiresAt());
+        send(o);
+    }
+
+    /** Removes it from the dashboard: approved, denied, expired or cancelled. */
+    void approvalClosed(String id, String outcome, String by) {
+        if (!remoteApprovals || !ready) {
+            return;
+        }
+        JsonObject o = json("approval_closed");
+        o.addProperty("id", id);
+        o.addProperty("outcome", outcome);
+        o.addProperty("by", by);
+        send(o);
+    }
+
     private synchronized void send(JsonObject msg) {
         WebSocket ws = socket;
         if (ws == null) {
@@ -218,6 +268,7 @@ public final class RelayClient implements WebSocket.Listener {
     @Override
     public CompletionStage<?> onClose(WebSocket ws, int status, String reason) {
         ready = false;
+        remoteApprovals = false;
         socket = null;
         if (!stopped) {
             lastError = "closed: " + (reason.isEmpty() ? status : reason);

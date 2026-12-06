@@ -25,6 +25,16 @@ export interface ToolResult {
   text: string;
 }
 
+/** A dangerous call waiting for someone to approve it (in game, in the console, or on the dashboard). */
+export interface ApprovalRequest {
+  id: string;
+  client: string;
+  tool: string;
+  summary: string;
+  expiresAt: number;
+  openedAt: number;
+}
+
 interface Pending {
   resolve: (r: ToolResult) => void;
   timer: NodeJS.Timeout;
@@ -35,6 +45,7 @@ const NAME = /^[A-Za-z0-9_.-]{1,32}$/;
 /** One connected server plugin. */
 export class Agent {
   private readonly pending = new Map<string, Pending>();
+  readonly approvals = new Map<string, ApprovalRequest>();
 
   constructor(
     /** The account the server belongs to ("self" for a relay you run yourself). */
@@ -75,6 +86,13 @@ export class Agent {
     }
   }
 
+  /** Answers an approval request on behalf of the account owner. */
+  answerApproval(id: string, approve: boolean, by: string): boolean {
+    if (!this.approvals.has(id)) return false;
+    this.socket.send(JSON.stringify({ type: 'approval_answer', id, approve, by }));
+    return true;
+  }
+
   close(reason: string): void {
     this.failAll(reason);
     this.socket.close(1000, reason.slice(0, 120));
@@ -83,7 +101,8 @@ export class Agent {
 
 /**
  * Connected agents, by owner and server name. Each owner only ever sees their own servers. Emits `change` with
- * the owner when the set of agents or their tools changes.
+ * the owner when the set of agents or their tools changes, `connected` and `disconnected` with the agent, and
+ * `approval` / `approval_closed` with the agent and the request.
  */
 export class AgentRegistry extends EventEmitter {
   private readonly agents = new Map<string, Agent>();
@@ -143,13 +162,33 @@ export class AgentRegistry extends EventEmitter {
         const previous = this.agents.get(key);
         if (previous) previous.close('replaced by a new connection with the same name');
         this.agents.set(key, agent);
-        socket.send(JSON.stringify({ type: 'hello_ok' }));
+        socket.send(JSON.stringify({ type: 'hello_ok', features: ['approvals'] }));
         log(`agent ${server.name} of ${owner} connected (${server.version}, ${agent.tools.length} tools)`);
         this.emit('change', owner);
+        this.emit('connected', agent);
         return;
       }
       if (msg.type === 'result' && typeof msg.id === 'string') {
         agent.settle(msg.id, { isError: msg.isError === true, text: String(msg.text ?? '') });
+      }
+      if (msg.type === 'approval' && typeof msg.id === 'string' && /^\d{4}$/.test(msg.id) && agent.approvals.size < 50) {
+        const request: ApprovalRequest = {
+          id: msg.id,
+          client: String(msg.client ?? '').slice(0, 100),
+          tool: String(msg.tool ?? '').slice(0, 64),
+          summary: String(msg.summary ?? '').slice(0, 500),
+          expiresAt: Math.min(Number(msg.expiresAt) || 0, Date.now() + 3_600_000),
+          openedAt: Date.now(),
+        };
+        agent.approvals.set(request.id, request);
+        this.emit('approval', agent, request);
+      }
+      if (msg.type === 'approval_closed' && typeof msg.id === 'string') {
+        const request = agent.approvals.get(msg.id);
+        if (request) {
+          agent.approvals.delete(msg.id);
+          this.emit('approval_closed', agent, request, String(msg.outcome ?? ''), String(msg.by ?? ''));
+        }
       }
     });
 
@@ -160,7 +199,9 @@ export class AgentRegistry extends EventEmitter {
         this.agents.delete(key);
         agent.failAll(`The server ${agent.info.name} disconnected.`);
         log(`agent ${agent.info.name} of ${agent.owner} disconnected`);
+        agent.approvals.clear();
         this.emit('change', agent.owner);
+        this.emit('disconnected', agent);
       }
     });
   }

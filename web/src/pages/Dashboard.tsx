@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Check, ChevronRight, Download, FolderClosed, Mail, Monitor, Search, Server as ServerIcon, Smartphone } from 'lucide-react';
-import { api, ApiError, type Activity, type App, type Project, type Server } from '../api';
+import { Bell, Check, ChevronRight, Download, FolderClosed, Mail, Monitor, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
+import { api, ApiError, type Activity, type App, type Approval, type Notifications, type Project, type Server } from '../api';
 import { useI18n, useRelativeTime } from '../i18n';
-import { PageTitle, useMe, useProjects } from '../components/layout';
+import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
 import {
   AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, Spinner, Status, table,
@@ -97,6 +97,7 @@ export function Overview() {
   const navigate = useNavigate();
   const { me } = useMe();
   const { projects, current, setCurrent } = useProjects();
+  const { approvals } = useApprovals();
   const [servers] = useLoad(api.servers);
   const [apps] = useLoad(api.apps);
   const [recent] = useLoad(() => api.activity({ limit: 200, project: current || undefined }), [current]);
@@ -125,6 +126,15 @@ export function Overview() {
         description={project ? t('dash.serversLeadProject') : t('dash.serversLead')}
         action={<AddServer />}
       />
+
+      {approvals && approvals.length > 0 && (
+        <Link to="/dashboard/approvals" className="mb-6 flex items-center gap-3 rounded-lg border border-warn/30 bg-warn-soft px-4 py-3 text-[13px] hover:border-warn/50">
+          <ShieldAlert className="size-4 shrink-0 text-warn" />
+          <span className="min-w-0 flex-1 truncate"><span className="font-medium">{t('dash.approvals')} · {approvals.length}</span>
+            <span className="ml-2 text-muted">{approvals[0].server}: <code className="font-mono text-xs">{approvals[0].summary}</code></span></span>
+          <ChevronRight className="size-4 text-muted" />
+        </Link>
+      )}
 
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
         {stats.map(([label, value]) => (
@@ -401,6 +411,79 @@ export function ServerPage() {
       >
         {t('server.removeBody')}
       </Dialog>
+    </>
+  );
+}
+
+function ApprovalCard({ a, now }: { a: Approval; now: number }) {
+  const { t } = useI18n();
+  const { reload } = useApprovals();
+  const [busy, setBusy] = useState<'yes' | 'no' | null>(null);
+  const [note, setNote] = useState('');
+  const left = Math.max(0, Math.ceil((a.expiresAt - now) / 1000));
+  const total = Math.max(1, a.expiresAt - a.openedAt);
+  const share = Math.max(0, Math.min(1, (a.expiresAt - now) / total));
+  const answer = (approve: boolean) => {
+    setBusy(approve ? 'yes' : 'no');
+    api.answerApproval(a.server, a.id, approve).then(() => {
+      setNote(t('approvals.sent'));
+      setTimeout(reload, 800);
+    }, (e) => {
+      setBusy(null);
+      setNote(e instanceof ApiError && e.status === 404 ? t('approvals.gone') : t('common.error'));
+      setTimeout(reload, 1500);
+    });
+  };
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex gap-4 px-5 py-4">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-warn/25 bg-warn-soft text-warn"><ShieldAlert className="size-4" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+            <span className="inline-flex items-center gap-1.5 font-medium text-fg"><ServerIcon className="size-3.5" />{a.server}</span>
+            <span>·</span>
+            <span className="inline-flex items-center gap-1.5"><AppIcon name={a.client} size={18} />{t('approvals.wants', { client: a.client })}</span>
+          </p>
+          <code className="mt-2.5 block rounded-md border border-line bg-subtle px-3 py-2 font-mono text-[13px] break-all text-fg">{a.summary}</code>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-subtle px-5 py-3">
+        <p className="text-[13px] text-muted tabular-nums">{note || t('approvals.left', { n: left })} <span className="ml-1 font-mono text-xs">#{a.id}</span></p>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => answer(false)} busy={busy === 'no'} disabled={!!busy || left === 0}>{t('approvals.deny')}</Button>
+          <Button size="sm" variant="primary" onClick={() => answer(true)} busy={busy === 'yes'} disabled={!!busy || left === 0}>{t('approvals.approve')}</Button>
+        </div>
+      </div>
+      <div className="h-0.5 bg-line"><div className="h-full bg-warn transition-[width] duration-1000 ease-linear" style={{ width: `${share * 100}%` }} /></div>
+    </Card>
+  );
+}
+
+export function ApprovalsPage() {
+  const { t } = useI18n();
+  const { approvals, reload } = useApprovals();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    reload();
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const live = approvals?.filter((a) => a.expiresAt > now - 2000);
+  return (
+    <>
+      <PageTitle title={t('dash.approvals')} description={t('approvals.lead')} />
+      {!live ? <Spinner /> : live.length === 0 ? (
+        <Card>
+          <div className="px-5 py-14 text-center">
+            <span className="mx-auto flex size-11 items-center justify-center rounded-lg border border-line bg-subtle text-muted"><ShieldAlert className="size-5" /></span>
+            <p className="mt-4 text-[15px] font-semibold">{t('approvals.none')}</p>
+            <p className="mx-auto mt-1 max-w-md text-[13px] text-muted">{t('approvals.noneBody')}</p>
+            <Link to="/dashboard/settings#notify" className={cx(buttonClass('secondary', 'sm'), 'mt-5')}><Bell className="size-3.5" />{t('approvals.notifySettings')}</Link>
+          </div>
+        </Card>
+      ) : (
+        <div className="space-y-4">{live.map((a) => <ApprovalCard key={`${a.server}/${a.id}`} a={a} now={now} />)}</div>
+      )}
     </>
   );
 }
@@ -717,6 +800,131 @@ function ItemRow({ icon, title, detail, children }: { icon: ReactNode; title: Re
   );
 }
 
+const WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2.5 py-1 text-[13px]">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-3.5 accent-fg" />
+      {label}
+    </label>
+  );
+}
+
+/** Discord webhook and email, for waiting approvals and offline servers. */
+function NotifyCard() {
+  const { t, lang } = useI18n();
+  const { me } = useMe();
+  const [saved, setSaved] = useState<Notifications>();
+  const [n, setN] = useState<Notifications>();
+  const [webhook, setWebhook] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  useEffect(() => {
+    api.notifications().then((x) => {
+      setSaved(x);
+      setN(x);
+      setEditing(!x.discordWebhook);
+    }, () => {});
+  }, []);
+  if (!n || !saved) return <SettingCard id="notify" title={t('notify.title')} description={t('notify.lead')}><Spinner /></SettingCard>;
+
+  const newHook = editing && webhook.trim() !== '' ? webhook.trim() : undefined;
+  const badHook = newHook !== undefined && !WEBHOOK.test(newHook);
+  const dirty = JSON.stringify([n.discord, n.email]) !== JSON.stringify([saved.discord, saved.email]) || newHook !== undefined || removing;
+  const save = () => {
+    setBusy('save');
+    setNote(null);
+    api.saveNotifications({ lang, discord: n.discord, email: n.email, ...(removing ? { discordWebhook: null } : newHook ? { discordWebhook: newHook } : {}) })
+      .then((x) => {
+        setBusy(null);
+        setSaved(x);
+        setN(x);
+        setWebhook('');
+        setRemoving(false);
+        setEditing(!x.discordWebhook);
+        setNote({ text: t('settings.saved') });
+      }, (e) => {
+        setBusy(null);
+        setNote({ text: e instanceof ApiError && e.status === 400 ? t('notify.webhookInvalid') : t('common.error'), bad: true });
+      });
+  };
+  const test = (channel: 'discord' | 'email') => {
+    setBusy(channel);
+    setNote(null);
+    api.testNotification(channel).then(() => {
+      setBusy(null);
+      setNote({ text: t('notify.testSent', { where: channel === 'discord' ? 'Discord' : me.email }) });
+    }, (e) => {
+      setBusy(null);
+      setNote({ text: t('notify.testFailed', { error: e instanceof Error ? e.message : '' }), bad: true });
+    });
+  };
+  const set = (channel: 'discord' | 'email', key: 'approvals' | 'offline', v: boolean) =>
+    setN({ ...n, [channel]: { ...n[channel], [key]: v } });
+
+  return (
+    <SettingCard
+      id="notify" title={t('notify.title')} description={t('notify.lead')}
+      hint={note ? <span className={note.bad ? 'text-danger' : 'text-ok'}>{note.text}</span> : t('notify.hint')}
+      action={<Button variant="primary" size="sm" onClick={save} busy={busy === 'save'} disabled={!dirty || badHook}>{t('settings.save')}</Button>}
+    >
+      <div className="divide-y divide-line rounded-md border border-line">
+        <div className="flex flex-wrap gap-x-6 gap-y-3 px-4 py-4">
+          <div className="flex min-w-[220px] flex-1 gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted"><DiscordMark /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium">{t('notify.discord')}</p>
+              <p className="mt-0.5 text-xs text-muted">{t('notify.discordLead')}</p>
+              <div className="mt-3">
+                {!editing && saved.discordWebhook && !removing ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="min-w-0 truncate rounded border border-line bg-subtle px-2 py-1 font-mono text-xs">{t('notify.webhookSet', { hint: saved.discordWebhookHint ?? '' })}</code>
+                    <Button size="sm" onClick={() => setEditing(true)}>{t('notify.webhookChange')}</Button>
+                    <Button size="sm" variant="danger-outline" onClick={() => setRemoving(true)}>{t('notify.webhookRemove')}</Button>
+                  </div>
+                ) : removing ? (
+                  <p className="text-xs text-muted line-through">{saved.discordWebhookHint}</p>
+                ) : (
+                  <>
+                    <Input value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" aria-label={t('notify.webhook')} className="font-mono text-xs" />
+                    {badHook && <p className="mt-1.5 text-xs text-danger">{t('notify.webhookInvalid')}</p>}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col justify-between gap-2">
+            <div>
+              <Toggle checked={n.discord.approvals} onChange={(v) => set('discord', 'approvals', v)} label={t('notify.approvals')} />
+              <Toggle checked={n.discord.offline} onChange={(v) => set('discord', 'offline', v)} label={t('notify.offline')} />
+            </div>
+            <Button size="sm" onClick={() => test('discord')} busy={busy === 'discord'} disabled={!saved.discordWebhook || dirty}>{t('notify.test')}</Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 px-4 py-4">
+          <div className="flex min-w-[220px] flex-1 gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted"><Mail className="size-4" /></span>
+            <div>
+              <p className="text-[13px] font-medium">{t('notify.email')}</p>
+              <p className="mt-0.5 text-xs text-muted">{t('notify.emailLead', { email: me.email })}</p>
+            </div>
+          </div>
+          <div className="flex flex-col justify-between gap-2">
+            <div>
+              <Toggle checked={n.email.approvals} onChange={(v) => set('email', 'approvals', v)} label={t('notify.approvals')} />
+              <Toggle checked={n.email.offline} onChange={(v) => set('email', 'offline', v)} label={t('notify.offline')} />
+            </div>
+            <Button size="sm" onClick={() => test('email')} busy={busy === 'email'} disabled={dirty}>{t('notify.test')}</Button>
+          </div>
+        </div>
+      </div>
+    </SettingCard>
+  );
+}
+
 export function SettingsPage() {
   const { t, lang, setLang } = useI18n();
   const ago = useRelativeTime();
@@ -780,6 +988,12 @@ export function SettingsPage() {
   const confirmed = typed.trim().toLowerCase() === me.email.toLowerCase();
   const nameChanged = name.trim() !== me.name && name.trim().length > 0;
 
+  // A link to a section (such as #notify from the approvals page) opens there.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView(), 300);
+  }, []);
+
   // Which section is on screen, for the list on the left.
   const [visible, setVisible] = useState('general');
   const jumped = useRef(0);
@@ -790,7 +1004,7 @@ export function SettingsPage() {
       const shown = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
       if (shown) setVisible(shown.target.id);
     }, { rootMargin: '0px 0px -60% 0px' });
-    for (const id of ['general', 'signin', 'sessions', 'data', 'delete']) {
+    for (const id of ['general', 'notify', 'signin', 'sessions', 'data', 'delete']) {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     }
@@ -799,6 +1013,7 @@ export function SettingsPage() {
 
   const nav: [string, string][] = [
     ['general', t('settings.nav.general')],
+    ['notify', t('settings.nav.notify')],
     ['signin', t('settings.nav.signin')],
     ['sessions', t('settings.nav.sessions')],
     ['data', t('settings.nav.data')],
@@ -860,6 +1075,8 @@ export function SettingsPage() {
               )}
             />
           </div>
+
+          <NotifyCard />
 
           <SettingCard id="signin" title={t('settings.methods')} description={t('settings.methodsLead')} hint={t('settings.methodsHint')}>
             <ul className="divide-y divide-line rounded-md border border-line">

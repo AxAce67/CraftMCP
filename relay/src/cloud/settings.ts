@@ -15,6 +15,8 @@ export interface CloudSettings {
   clientIpHeader?: string;
   /** The built website (web/dist). */
   webRoot?: string;
+  /** How long a server must stay disconnected before it is reported offline (tests use a short one). */
+  offlineAfterMs?: number;
 }
 
 export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {

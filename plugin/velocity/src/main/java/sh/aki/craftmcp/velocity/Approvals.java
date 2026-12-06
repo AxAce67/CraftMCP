@@ -1,52 +1,35 @@
 package sh.aki.craftmcp.velocity;
 
-import com.google.gson.JsonObject;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
-import sh.aki.craftmcp.common.CallContext;
-import sh.aki.craftmcp.common.Guard;
-import sh.aki.craftmcp.common.Tool;
+import sh.aki.craftmcp.common.ApprovalQueue;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 
-/** Dangerous AI actions wait here until someone with craftmcp.approve answers in game or in the console. */
-final class Approvals implements Guard.Approver {
-
-    private record Request(CompletableFuture<Boolean> answer, String summary) {
-    }
+/** Approval requests shown to players with craftmcp.approve (clickable) and in the proxy console. */
+final class Approvals extends ApprovalQueue {
 
     private final CraftMcpVelocity plugin;
-    private final Map<String, Request> pending = new ConcurrentHashMap<>();
 
     Approvals(CraftMcpVelocity plugin) {
         this.plugin = plugin;
     }
 
     @Override
-    public CompletableFuture<Boolean> ask(CallContext ctx, Tool tool, JsonObject args) {
-        String id = Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
-        String summary = tool.name() + " " + (args.has("command") ? args.get("command").getAsString() : args.toString());
-        CompletableFuture<Boolean> answer = new CompletableFuture<>();
-        pending.put(id, new Request(answer, summary));
-        int timeout = plugin.settings().approvalSeconds();
-        announce(id, ctx.client(), summary, timeout);
-        plugin.later(() -> {
-            Request r = pending.remove(id);
-            if (r != null && r.answer().complete(false)) {
-                broadcast("approval.expired", id, summary);
-            }
-        }, timeout * 1000L);
-        return answer;
+    protected int timeoutSeconds() {
+        return plugin.settings().approvalSeconds();
     }
 
-    private void announce(String id, String client, String summary, int timeout) {
+    @Override
+    protected void later(Runnable task, long millis) {
+        plugin.later(task, millis);
+    }
+
+    @Override
+    protected void announce(String id, String client, String summary, int timeout) {
         for (CommandSource to : recipients()) {
             Component approve = plugin.messages().get(to, "approval.approve")
                     .clickEvent(ClickEvent.runCommand("/craftmcp approve " + id));
@@ -57,26 +40,19 @@ final class Approvals implements Guard.Approver {
         }
     }
 
+    @Override
+    protected void broadcast(String key, Object... args) {
+        recipients().forEach(to -> plugin.messages().send(to, key, args));
+    }
+
+    @Override
+    protected void log(String line) {
+        plugin.log().info(line);
+    }
+
     /** @return false when there is no such request */
     boolean answer(String id, boolean yes, CommandSource by) {
-        Request r = pending.remove(id);
-        if (r == null) {
-            return false;
-        }
-        r.answer().complete(yes);
-        String name = by instanceof Player p ? p.getUsername() : "CONSOLE";
-        plugin.log().info(name + (yes ? " approved " : " denied ") + "AI action " + id + ": " + r.summary());
-        broadcast(yes ? "approval.approved" : "approval.denied", name, r.summary());
-        return true;
-    }
-
-    void denyAll() {
-        pending.values().forEach(r -> r.answer().complete(false));
-        pending.clear();
-    }
-
-    private void broadcast(String key, Object... args) {
-        recipients().forEach(to -> plugin.messages().send(to, key, args));
+        return answer(id, yes, by instanceof Player p ? p.getUsername() : "CONSOLE");
     }
 
     private List<CommandSource> recipients() {

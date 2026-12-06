@@ -80,7 +80,15 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
     ],
   });
   const resourceMetadata = `${settings.publicUrl}/.well-known/oauth-protected-resource/mcp`;
-  return { auth, resource, resourceMetadata };
+  /** Sends a plain-text email; without SMTP it only logs that it would have. */
+  const mail = async (to: string, subject: string, text: string) => {
+    if (!mailer) {
+      log(`mail to ${to}: ${subject} (no SMTP_URL set, development only)`);
+      return;
+    }
+    await mailer.sendMail({ from: settings.mailFrom, to, subject, text });
+  };
+  return { auth, resource, resourceMetadata, mail };
 }
 
 /** The language the website is shown in (sent with the request), else the browser's first choice. */
@@ -100,7 +108,9 @@ export function cloudAuthenticator(identity: Identity, servers: ServerStore, pro
         const owner = typeof claims.sub === 'string' ? claims.sub : '';
         const clientId = String(claims.azp ?? claims.client_id ?? 'oauth');
         // Access tokens are signed and live for a while; a revoked app must stop working at once.
-        const consent = await db.query(`select 1 from "oauthConsent" where "userId" = $1 and "clientId" = $2 limit 1`, [owner, clientId]);
+        const consent = await db.query(
+          `select o.name from "oauthConsent" c left join "oauthClient" o on o."clientId" = c."clientId"
+            where c."userId" = $1 and c."clientId" = $2 limit 1`, [owner, clientId]);
         if (consent.rowCount === 0) {
           return new Response(JSON.stringify({ error: 'invalid_token', error_description: 'access was revoked' }), {
             status: 401,
@@ -110,7 +120,8 @@ export function cloudAuthenticator(identity: Identity, servers: ServerStore, pro
         }
         // Which servers this app may use (by project), looked up on every request so changes apply at once.
         const scope = await projects.visible(owner, clientId);
-        return serve(request, { owner, clientId, token: bearer(request.headers.get('authorization')) ?? '', scope });
+        return serve(request, { owner, clientId, token: bearer(request.headers.get('authorization')) ?? '', scope,
+          clientName: consent.rows[0]?.name || undefined });
       }, { resource: identity.resource }),
     async agent(req) {
       const token = bearer(req.headers.authorization);

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Activity, BookOpen, Bot, Check, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
-import { api, ApiError, type Me, type Project } from '../api';
+import { Activity, BookOpen, Bot, Check, ShieldAlert, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
+import { api, ApiError, type Approval, type Me, type Project } from '../api';
 import { useI18n } from '../i18n';
 import { Avatar, buttonClass, cx, LevelBadge, lift, Logo, Mark, Spinner, Wordmark } from './ui';
 import type { BrandName } from './brands';
@@ -161,6 +161,29 @@ interface Projects {
 }
 
 const ProjectContext = createContext<Projects | null>(null);
+const ApprovalContext = createContext<{ approvals: Approval[] | undefined; reload: () => void } | null>(null);
+
+export function useApprovals() {
+  const c = useContext(ApprovalContext);
+  if (!c) throw new Error('useApprovals outside the dashboard');
+  return c;
+}
+
+/** Waiting approvals, checked every few seconds while the page is visible. */
+function useApprovalState() {
+  const [approvals, setApprovals] = useState<Approval[]>();
+  const reload = () => {
+    api.approvals().then(setApprovals, () => {});
+  };
+  useEffect(() => {
+    reload();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') reload();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+  return { approvals, reload };
+}
 const CURRENT = 'craftmcp.project';
 
 export function useProjects() {
@@ -314,6 +337,8 @@ export function DashboardLayout() {
   const location = useLocation();
   const [me, setMe] = useState<Me | null>(null);
   const projects = useProjectState();
+  const approvalState = useApprovalState();
+  const waiting = approvalState.approvals?.length ?? 0;
   const [drawer, setDrawer] = useState(false);
 
   const load = () => api.me().then(setMe, (e) => {
@@ -330,6 +355,7 @@ export function DashboardLayout() {
 
   const sections = [
     { to: '/dashboard', label: t('dash.servers'), icon: Server, active: location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/servers') },
+    { to: '/dashboard/approvals', label: t('dash.approvals'), icon: ShieldAlert, count: waiting },
     { to: '/dashboard/activity', label: t('dash.activity'), icon: Activity },
     { to: '/dashboard/apps', label: t('dash.apps'), icon: Bot },
   ];
@@ -346,7 +372,10 @@ export function DashboardLayout() {
       <nav className="flex flex-col gap-0.5">
         {sections.map((s) => (
           <NavLink key={s.to} to={s.to} end className={({ isActive }) => item(s.active ?? isActive)}>
-            <s.icon className="size-4 shrink-0" strokeWidth={1.75} />{s.label}
+            <s.icon className="size-4 shrink-0" strokeWidth={1.75} /><span className="flex-1">{s.label}</span>
+            {'count' in s && s.count ? (
+              <span className="min-w-5 rounded-full bg-warn px-1.5 text-center text-[11px] leading-5 font-semibold text-white tabular-nums">{s.count}</span>
+            ) : null}
           </NavLink>
         ))}
       </nav>
@@ -362,6 +391,7 @@ export function DashboardLayout() {
   return (
     <MeContext.Provider value={{ me, reload: load }}>
       <ProjectContext.Provider value={projects}>
+      <ApprovalContext.Provider value={approvalState}>
         <div className="min-h-dvh lg:pl-[248px]">
           <aside className="fixed inset-y-0 left-0 hidden w-[248px] border-r border-line bg-subtle lg:block">{sidebar}</aside>
           {drawer && (
@@ -374,11 +404,17 @@ export function DashboardLayout() {
             <button onClick={() => setDrawer(true)} className="-ml-1 rounded p-1.5 text-fg hover:bg-subtle" aria-label="menu"><Menu className="size-4" /></button>
             <Link to="/" className="text-fg"><Logo size={20} /></Link>
             <span className="truncate text-[13px] font-medium">{projects.projects?.find((p) => p.id === projects.current)?.name ?? t('project.all')}</span>
+            {waiting > 0 && (
+              <Link to="/dashboard/approvals" className="ml-auto flex items-center gap-1.5 rounded-full bg-warn px-2 py-0.5 text-xs font-semibold text-white">
+                <ShieldAlert className="size-3.5" />{waiting}
+              </Link>
+            )}
           </header>
           <main className="mx-auto max-w-[1080px] px-5 py-8 sm:px-8 lg:py-10">
             <Outlet />
           </main>
         </div>
+      </ApprovalContext.Provider>
       </ProjectContext.Provider>
     </MeContext.Provider>
   );

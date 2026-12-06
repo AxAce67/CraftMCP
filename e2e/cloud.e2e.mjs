@@ -24,6 +24,7 @@ const relay = spawn('node', [new URL('../relay/dist/main.js', import.meta.url).p
 });
 relay.stderr.on('data', (d) => { relayLog += d; });
 const server = spawn(java, ['-Xmx1G', '-Duser.language=en', '-jar', 'paper.jar', 'nogui'], { cwd: dir });
+const minecraft = server; // the dashboard part below has its own `server`
 server.stdout.on('data', (d) => { serverLog += d; });
 server.stderr.on('data', (d) => { serverLog += d; });
 const cmd = (c) => server.stdin.write(c + '\n');
@@ -84,6 +85,35 @@ try {
   check('the AI sees the paired server\'s tools', tools.includes('server_status') && tools.includes('read_file'), `(${tools.length})`);
   const status = await client.callTool({ name: 'server_status', arguments: {} });
   check('the AI can use the server', !status.isError && /TPS/.test(status.content[0].text));
+
+  // a dangerous command waits; the owner answers it on the dashboard
+  const approvals = () => fetch(`${BASE}/api/v1/approvals`, { headers: { cookie } }).then((r) => r.json());
+  const answer = (id, approve) => fetch(`${BASE}/api/v1/approvals/answer`, {
+    method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ server: 'lobby', id, approve }),
+  });
+  const waitApproval = async (summary) => {
+    for (let i = 0; i < 100; i++) {
+      const found = (await approvals()).find((a) => a.summary.includes(summary));
+      if (found) return found;
+      await sleep(100);
+    }
+    throw new Error('no approval request for ' + summary);
+  };
+  const player = `e2e_${Date.now() % 100000}`;
+  const opCall = client.callTool({ name: 'run_command', arguments: { command: `op ${player}` } });
+  const opRequest = await waitApproval(`op ${player}`);
+  check('a dangerous command shows up on the dashboard', opRequest.client === 'E2E AI' && opRequest.expiresAt > Date.now());
+  check('the owner approves it there', (await answer(opRequest.id, true)).status === 202);
+  const opped = await opCall;
+  check('the approved command runs', !opped.isError && opped.content[0].text.includes(player), opped.content[0].text);
+  check('the server says who approved it', new RegExp(`approved AI action .*op ${player}`).test(plain(serverLog)) && /\(dashboard\)/.test(plain(serverLog)));
+  check('it is gone from the dashboard', (await approvals()).length === 0);
+  const stopCall = client.callTool({ name: 'run_command', arguments: { command: 'stop' } });
+  const stopRequest = await waitApproval('stop');
+  await answer(stopRequest.id, false);
+  const stopped = await stopCall;
+  await sleep(1000);
+  check('a command denied on the dashboard does not run', stopped.isError && minecraft.exitCode === null);
 
   relayLog = '';
   cmd('craftmcp reload');

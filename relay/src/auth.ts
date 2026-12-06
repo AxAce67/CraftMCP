@@ -8,6 +8,8 @@ export interface Caller {
   token: string;
   /** The servers this caller may use, by name, with the project each is in. Absent: all of the owner's servers. */
   scope?: Record<string, string>;
+  /** The name the app was registered with, when known; shown to people instead of what the client calls itself. */
+  clientName?: string;
 }
 
 /** A server plugin connecting: whose it is, and the name the relay already knows for it (paired servers). */
