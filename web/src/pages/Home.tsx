@@ -6,7 +6,7 @@ import { brands, type BrandName } from '../components/brands';
 import { buttonClass, cx, LevelBadge, Logo, Rich, Status } from '../components/ui';
 
 const wrap = 'mx-auto max-w-[1120px] px-5 sm:px-8';
-const lift = 'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_48px_-28px_rgba(0,0,0,0.25)]';
+const lift = 'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_20px_-14px_rgba(0,0,0,0.12)]';
 
 function Mark({ name, className = 'size-5' }: { name: BrandName; className?: string }) {
   const b = brands[name];
@@ -57,7 +57,7 @@ function ConsolePreview() {
   const th = 'h-9 border-b border-line px-4 text-left text-xs font-medium text-muted first:pl-5';
   const td = 'border-b border-line px-4 py-3 first:pl-5';
   return (
-    <div className="overflow-hidden rounded-lg border border-line-strong bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_32px_64px_-32px_rgba(0,0,0,0.25)]">
+    <div className="overflow-hidden rounded-lg border border-line-strong bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_32px_-24px_rgba(0,0,0,0.14)]">
       <div className="flex h-11 items-center gap-2.5 border-b border-line px-5 text-[13px]">
         <Logo size={18} />
         <span className="text-line-strong">/</span>
