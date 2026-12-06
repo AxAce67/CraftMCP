@@ -340,7 +340,7 @@ export function DashboardLayout() {
   const sidebar = (
     <div className="flex h-full flex-col gap-4 px-3 py-4">
       <div className="flex items-center justify-between px-1.5">
-        <Link to="/dashboard" className="flex items-center gap-2 text-fg"><Logo size={22} /><span className="text-[14px] font-semibold tracking-[-0.01em]">CraftMCP</span></Link>
+        <Link to="/" className="flex items-center gap-2 text-fg"><Logo size={22} /><span className="text-[14px] font-semibold tracking-[-0.01em]">CraftMCP</span></Link>
         <button onClick={() => setDrawer(false)} className="rounded p-1 text-muted hover:bg-subtle lg:hidden" aria-label="close"><X className="size-4" /></button>
       </div>
       <ProjectSwitcher />
@@ -372,7 +372,7 @@ export function DashboardLayout() {
           )}
           <header className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-bg/95 px-4 backdrop-blur lg:hidden">
             <button onClick={() => setDrawer(true)} className="-ml-1 rounded p-1.5 text-fg hover:bg-subtle" aria-label="menu"><Menu className="size-4" /></button>
-            <Link to="/dashboard" className="text-fg"><Logo size={20} /></Link>
+            <Link to="/" className="text-fg"><Logo size={20} /></Link>
             <span className="truncate text-[13px] font-medium">{projects.projects?.find((p) => p.id === projects.current)?.name ?? t('project.all')}</span>
           </header>
           <main className="mx-auto max-w-[1080px] px-5 py-8 sm:px-8 lg:py-10">
