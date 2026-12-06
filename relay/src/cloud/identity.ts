@@ -58,8 +58,9 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
         },
       },
     },
-    // Signing in with Discord and with an email code of the same verified address is one account.
-    account: { accountLinking: { enabled: true, trustedProviders: ['discord', 'email-otp'] } },
+    // Signing in with Discord and with an email code of the same verified address is one account. A Discord account
+    // connected in the settings (signed in, and allowed on Discord) may have another address.
+    account: { accountLinking: { enabled: true, trustedProviders: ['discord', 'email-otp'], allowDifferentEmails: true } },
     advanced: {
       cookiePrefix: 'craftmcp',
       ...(settings.clientIpHeader ? { ipAddress: { ipAddressHeaders: [settings.clientIpHeader] } } : {}),
