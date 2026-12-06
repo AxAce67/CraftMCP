@@ -41,12 +41,15 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-4">
           <LanguageToggle />
-          {signedIn ? (
+          {signedIn === null ? (
+            // Until we know, keep the space so the header does not jump.
+            <span className={cx(buttonClass('primary'), 'invisible')} aria-hidden>{t('nav.dashboard')}</span>
+          ) : signedIn ? (
             <Link to="/dashboard" className={buttonClass('primary')}>{t('nav.dashboard')}</Link>
           ) : (
             <>
-              <Link to="/login" className="hidden text-[13px] text-muted hover:text-fg sm:block">{t('nav.signIn')}</Link>
-              <Link to="/docs" className={buttonClass('primary')}>{t('home.start')}</Link>
+              <Link to="/login" className="text-[13px] text-muted hover:text-fg">{t('nav.signIn')}</Link>
+              <Link to="/login?signup" className={buttonClass('primary')}>{t('nav.signUp')}</Link>
             </>
           )}
         </div>

@@ -38,6 +38,15 @@ export function Login() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [social, setSocial] = useState<Social[]>(['discord']);
+  const [params] = useSearchParams();
+  const signup = params.has('signup');
+  // Keep the OAuth or return parameters when switching between sign-in and sign-up.
+  const other = (() => {
+    const p = new URLSearchParams(params);
+    if (signup) p.delete('signup'); else p.set('signup', '');
+    const q = p.toString().replace(/signup=(&|$)/, 'signup$1');
+    return `/login${q ? `?${q}` : ''}`;
+  })();
   const passkeys = typeof window !== 'undefined' && browserSupportsWebAuthn();
   useEffect(() => {
     api.signInMethods().then((m) => setSocial(m.social), () => {});
@@ -90,8 +99,11 @@ export function Login() {
   return (
     <AuthShell>
       <div>
-        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{t('login.title')}</h1>
-        <p className="mt-1.5 text-[13px] text-muted">{t('login.lead')}</p>
+        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{signup ? t('login.signupTitle') : t('login.title')}</h1>
+        <p className="mt-1.5 text-[13px] text-muted">
+          {signup ? t('login.signupLead') : t('login.lead')}{' '}
+          <Link to={other} className="text-fg underline underline-offset-2 hover:text-accent">{signup ? t('login.toSignIn') : t('login.toSignUp')}</Link>
+        </p>
 
         <div className="mt-8 space-y-4">
           {!sent && (
@@ -101,13 +113,15 @@ export function Login() {
                   {t('login.email')}
                   <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5" />
                 </label>
-                <Button type="submit" variant="primary" size="lg" className="w-full" busy={busy === 'email'}>{t('login.sendCode')}</Button>
+                <Button type="submit" variant="primary" size="lg" className="w-full" busy={busy === 'email'}>{signup ? t('login.sendSignupCode') : t('login.sendCode')}</Button>
               </form>
-              <div className="flex items-center gap-3 text-xs text-muted">
-                <span className="h-px flex-1 bg-line" /> {t('login.or')} <span className="h-px flex-1 bg-line" />
-              </div>
+              {((passkeys && !signup) || social.length > 0) && (
+                <div className="flex items-center gap-3 text-xs text-muted">
+                  <span className="h-px flex-1 bg-line" /> {t('login.or')} <span className="h-px flex-1 bg-line" />
+                </div>
+              )}
               <div className="space-y-2">
-                {passkeys && (
+                {passkeys && !signup && (
                   <Button size="lg" className="w-full" onClick={withPasskey} busy={busy === 'passkey'}>
                     <KeyRound className="size-4" /> {t('login.passkey')}
                   </Button>

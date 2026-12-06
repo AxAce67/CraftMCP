@@ -551,8 +551,8 @@ export default function Home() {
                 <p className="mt-1 text-[13px] text-muted">{t('home.free')}</p>
               </div>
               <div className="flex gap-3">
-                <Link to="/docs" className={buttonClass('primary', 'lg')}>{t('home.start')} <ArrowRight className="size-4" /></Link>
-                <Link to="/login" className={buttonClass('secondary', 'lg')}>{t('nav.signIn')}</Link>
+                <Link to="/login?signup" className={buttonClass('primary', 'lg')}>{t('nav.signUp')} <ArrowRight className="size-4" /></Link>
+                <Link to="/docs" className={buttonClass('secondary', 'lg')}>{t('nav.docs')}</Link>
               </div>
             </div>
           </div>
