@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import './styles.css';
 import { I18nProvider } from './i18n';
@@ -11,7 +11,17 @@ import { Privacy, Terms } from './pages/Legal';
 import { Consent, Login, NotFound, Pair } from './pages/Auth';
 import { ActivityPage, Apps, Overview, ServerPage, SettingsPage } from './pages/Dashboard';
 
-const router = createBrowserRouter([
+/** Every page: a new page starts at the top, going back returns to where you were. */
+function Root() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
+}
+
+const router = createBrowserRouter([{ element: <Root />, children: [
   {
     element: <PublicLayout />,
     children: [
@@ -36,7 +46,7 @@ const router = createBrowserRouter([
       { path: 'settings', element: <SettingsPage /> },
     ],
   },
-]);
+] }]);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
