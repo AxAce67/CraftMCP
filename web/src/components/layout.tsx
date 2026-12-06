@@ -249,9 +249,9 @@ function ProjectSwitcher() {
             <span className="flex-1 truncate">{t('project.all')}</span>
             {current === '' && <Check className="size-3.5 text-fg" />}
           </button>
-          <div className="my-1 border-t border-line" />
-          <div className="max-h-72 overflow-y-auto">
-            {projects?.map((p) => (
+          {projects && projects.length > 0 && (
+          <div className="mt-1 max-h-72 overflow-y-auto border-t border-line pt-1">
+            {projects.map((p) => (
               <button key={p.id} onClick={() => pick(p.id)} className={item}>
                 <span className="flex-1 truncate">{p.name}</span>
                 <span className="text-xs text-muted tabular-nums">{p.servers}</span>
@@ -259,6 +259,7 @@ function ProjectSwitcher() {
               </button>
             ))}
           </div>
+          )}
           <div className="mt-1 border-t border-line pt-1">
             <Link to="/dashboard/projects?new=1" onClick={() => setOpen(false)} className={cx(item, 'text-muted hover:text-fg')}><Plus className="size-3.5" />{t('project.new')}</Link>
             <Link to="/dashboard/projects" onClick={() => setOpen(false)} className={cx(item, 'text-muted hover:text-fg')}><Settings2 className="size-3.5" />{t('project.manage')}</Link>
