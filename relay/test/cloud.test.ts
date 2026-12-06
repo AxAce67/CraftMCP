@@ -298,6 +298,28 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect(r.rows).toEqual([{ name: 'Main' }]);
   });
 
+  it('lists and signs out other browsers, and exports the account', async () => {
+    const laptop = await signIn('ivy@example.com');
+    const phone = await signIn('ivy@example.com');
+    const get = async (cookie: string, url: string) => fetch(`${BASE}/api/v1${url}`, { headers: { cookie } });
+    const sessions = await (await get(laptop, '/sessions')).json();
+    expect(sessions.length).toBe(2);
+    expect(JSON.stringify(sessions)).not.toMatch(/token/i);
+    const other = sessions.find((x: { current: boolean }) => !x.current);
+    const mine = sessions.find((x: { current: boolean }) => x.current);
+    expect((await fetch(`${BASE}/api/v1/sessions/${mine.id}`, { method: 'DELETE', headers: { cookie: laptop, origin: BASE } })).status).toBe(400);
+    expect((await fetch(`${BASE}/api/v1/sessions/${other.id}`, { method: 'DELETE', headers: { cookie: laptop, origin: BASE } })).status).toBe(204);
+    expect((await get(phone, '/me')).status).toBe(401);
+    expect((await get(laptop, '/me')).status).toBe(200);
+
+    await pair(laptop, 'ivy-server');
+    const exported = await get(laptop, '/export');
+    expect(exported.headers.get('content-disposition')).toMatch(/attachment; filename="craftmcp-export-/);
+    const text = await exported.text();
+    expect(JSON.parse(text)).toMatchObject({ account: { email: 'ivy@example.com' }, servers: [{ name: 'ivy-server', project: 'Main' }] });
+    expect(text).not.toMatch(/cmcp_|token_hash/);
+  });
+
   it('needs a session for the API and serves the website', async () => {
     expect((await fetch(`${BASE}/api/v1/servers`)).status).toBe(401);
     expect((await fetch(`${BASE}/api/v1/nope`, { headers: { cookie: await signIn('frank@example.com') } })).status).toBe(404);

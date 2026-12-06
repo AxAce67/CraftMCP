@@ -68,7 +68,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
     amber: 'border-warn/30 text-warn',
     blue: 'border-accent/30 text-accent',
   };
-  return <span className={cx('inline-flex h-5 items-center rounded border bg-card px-1.5 text-xs leading-none font-medium whitespace-nowrap', tones[tone])}>{children}</span>;
+  return <span className={cx('inline-flex h-5 items-center gap-1 rounded border bg-card px-1.5 text-xs leading-none font-medium whitespace-nowrap', tones[tone])}>{children}</span>;
 }
 
 export function LevelBadge({ level }: { level: string }) {

@@ -107,6 +107,60 @@ export function cloudRoutes(deps: Deps) {
       });
     }));
 
+    // Signed-in browsers. Only ids leave the server, never the session tokens.
+    api.get('/sessions', wrap(async (req, res) => {
+      const current = (req as Authed).session.session.id;
+      const r = await db.query(
+        `select id, "userAgent", "ipAddress", "createdAt", "updatedAt" from session
+          where "userId" = $1 and "expiresAt" > now() order by "updatedAt" desc`, [user(req).id]);
+      res.json(r.rows.map((x) => ({
+        id: x.id, userAgent: x.userAgent ?? '', ip: x.ipAddress ?? '', createdAt: x.createdAt, lastActive: x.updatedAt, current: x.id === current,
+      })));
+    }));
+
+    api.delete('/sessions/:id', wrap(async (req, res) => {
+      if (String(req.params.id) === (req as Authed).session.session.id) {
+        res.status(400).json({ error: 'sign out instead' });
+        return;
+      }
+      const r = await db.query(`delete from session where id = $1 and "userId" = $2`, [String(req.params.id), user(req).id]);
+      res.status(r.rowCount ? 204 : 404).end();
+    }));
+
+    api.post('/sessions/sign-out-others', wrap(async (req, res) => {
+      const r = await db.query(`delete from session where "userId" = $1 and id <> $2`, [user(req).id, (req as Authed).session.session.id]);
+      res.json({ signedOut: r.rowCount ?? 0 });
+    }));
+
+    // Everything the account holds, as one JSON file. No tokens or secrets.
+    api.get('/export', wrap(async (req, res) => {
+      const u = user(req);
+      const [accounts, projectList, serverList, apps, access, sessions, calls] = await Promise.all([
+        db.query(`select "providerId", "createdAt" from account where "userId" = $1`, [u.id]),
+        projects.list(u.id),
+        servers.list(u.id),
+        db.query(`select c."clientId", c."createdAt", o.name from "oauthConsent" c left join "oauthClient" o on o."clientId" = c."clientId" where c."userId" = $1`, [u.id]),
+        projects.accessAll(u.id),
+        db.query(`select "userAgent", "ipAddress", "createdAt", "updatedAt" from session where "userId" = $1`, [u.id]),
+        db.query(`select server, tool, client, ok, ms, at from craftmcp_activity where owner_id = $1 order by id desc limit 20000`, [u.id]),
+      ]);
+      const projectName = new Map(projectList.map((p) => [p.id, p.name]));
+      const data = {
+        exportedAt: new Date(),
+        account: { id: u.id, email: u.email, name: u.name, createdAt: u.createdAt,
+          signInMethods: accounts.rows.map((a) => ({ method: a.providerId === 'credential' ? 'email-code' : a.providerId, since: a.createdAt })) },
+        projects: projectList.map((p) => ({ name: p.name, servers: p.servers, createdAt: p.createdAt })),
+        servers: serverList.map((s) => ({ name: s.name, project: projectName.get(s.projectId) ?? null, platform: s.platform, version: s.version,
+          pairedAt: s.createdAt, lastSeen: s.lastSeen })),
+        aiApps: apps.rows.map((a) => ({ name: a.name || a.clientId, allowedAt: a.createdAt,
+          projects: access.get(a.clientId)?.map((id) => projectName.get(id)) ?? 'all' })),
+        sessions: sessions.rows.map((x) => ({ userAgent: x.userAgent, ip: x.ipAddress, createdAt: x.createdAt, lastActive: x.updatedAt })),
+        activity: calls.rows,
+      };
+      res.setHeader('content-disposition', `attachment; filename="craftmcp-export-${new Date().toISOString().slice(0, 10)}.json"`);
+      res.type('application/json').send(JSON.stringify(data, null, 2));
+    }));
+
     const serverJson = (s: Awaited<ReturnType<ServerStore['list']>>[number], ownerId: string) => {
       const agent = registry.get(ownerId, s.name);
       return {

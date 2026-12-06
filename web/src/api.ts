@@ -72,6 +72,15 @@ export interface App {
   projects: string[] | null;
 }
 
+export interface Session {
+  id: string;
+  userAgent: string;
+  ip: string;
+  createdAt: string;
+  lastActive: string;
+  current: boolean;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -95,6 +104,9 @@ export const api = {
     return request<Activity[]>(`/api/v1/activity?${p}`);
   },
   apps: () => request<App[]>('/api/v1/apps'),
+  sessions: () => request<Session[]>('/api/v1/sessions'),
+  signOutSession: (id: string) => request<void>(`/api/v1/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  signOutOthers: () => request<{ signedOut: number }>('/api/v1/sessions/sign-out-others', json('POST')),
   revokeApp: (id: string) => request<void>(`/api/v1/apps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   pairInfo: (code: string) => request<{ code: string; name: string; platform: string; version: string }>(`/api/v1/pair/${encodeURIComponent(code)}`),
   pair: (code: string, project: { projectId?: string; newProject?: string } = {}) =>
@@ -118,6 +130,7 @@ export const api = {
     linkDiscord: (callbackURL: string) => request<{ url: string }>('/api/auth/link-social', json('POST', { provider: 'discord', callbackURL })),
     unlink: (providerId: string) => request('/api/auth/unlink-account', json('POST', { providerId })),
     signOut: () => request('/api/auth/sign-out', json('POST')),
+    updateName: (name: string) => request('/api/auth/update-user', json('POST', { name })),
     deleteUser: () => request('/api/auth/delete-user', json('POST')),
     consent: (accept: boolean, oauthQuery: string) =>
       request<{ url?: string; redirect_uri?: string; redirectURI?: string }>('/api/auth/oauth2/consent', json('POST', { accept, oauth_query: oauthQuery })),

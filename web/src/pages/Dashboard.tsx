@@ -1,12 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ChevronRight, FolderClosed, Search, Server as ServerIcon } from 'lucide-react';
+import { Check, ChevronRight, Download, FolderClosed, Mail, Monitor, Search, Server as ServerIcon, Smartphone } from 'lucide-react';
 import { api, ApiError, type Activity, type App, type Project, type Server } from '../api';
 import { useI18n, useRelativeTime } from '../i18n';
 import { PageTitle, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
 import {
-  AppIcon, Badge, Button, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, Spinner, Status, table,
+  AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, Spinner, Status, table,
 } from '../components/ui';
 import type { BrandName } from '../components/brands';
 
@@ -665,54 +665,109 @@ export function ProjectsPage() {
   );
 }
 
-/** A settings block: what it is on the left, the controls on the right. */
-function SettingsBlock({ title, description, children, danger }: { title: string; description?: string; children: ReactNode; danger?: boolean }) {
+/** A settings card: what it is, the control, and a footer with a hint and the action (like Vercel's). */
+function SettingCard({ id, title, description, children, hint, action, danger }: {
+  id?: string; title: string; description?: ReactNode; children?: ReactNode; hint?: ReactNode; action?: ReactNode; danger?: boolean;
+}) {
   return (
-    <section className="grid gap-4 border-t border-line py-8 first:border-t-0 first:pt-0 md:grid-cols-[240px_1fr] md:gap-10">
-      <div>
-        <h2 className={cx('text-[14px] font-semibold', danger && 'text-danger')}>{title}</h2>
-        {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
+    <section id={id} className={cx('scroll-mt-8 overflow-hidden rounded-lg border bg-card', danger ? 'border-danger/35' : 'border-line')}>
+      <div className="px-5 pt-5 pb-5 sm:px-6">
+        <h2 className="text-[15px] font-semibold">{title}</h2>
+        {description && <p className="mt-1 max-w-2xl text-[13px] text-muted">{description}</p>}
+        {children && <div className="mt-4">{children}</div>}
       </div>
-      <Card className={cx('self-start', danger && 'border-danger/30')}>{children}</Card>
+      {(hint || action) && (
+        <div className={cx('flex min-h-14 flex-wrap items-center justify-between gap-3 border-t px-5 py-3 sm:px-6',
+          danger ? 'border-danger/25 bg-danger/[0.03]' : 'border-line bg-subtle')}>
+          <p className="text-[13px] text-muted">{hint}</p>
+          {action}
+        </div>
+      )}
     </section>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function browserOf(ua: string, unknown: string) {
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : '';
+  return { label: [browser, os].filter(Boolean).join(' · ') || unknown, mobile: /iPhone|Android|Mobile/.test(ua) };
+}
+
+function DiscordMark() {
   return (
-    <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-[13px] last:border-b-0">
-      <span className="text-muted">{label}</span>
-      <span className="flex items-center gap-3">{children}</span>
-    </div>
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+      <path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.9 19.9 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z" />
+    </svg>
+  );
+}
+
+/** One line in a list inside a settings card: an icon, what it is, and its controls. */
+function ItemRow({ icon, title, detail, children }: { icon: ReactNode; title: ReactNode; detail?: ReactNode; children?: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium">{title}</p>
+        {detail && <p className="truncate text-xs text-muted">{detail}</p>}
+      </div>
+      {children && <div className="flex items-center gap-2">{children}</div>}
+    </li>
   );
 }
 
 export function SettingsPage() {
   const { t, lang, setLang } = useI18n();
+  const ago = useRelativeTime();
   const { me, reload } = useMe();
   const navigate = useNavigate();
+  const [sessions, reloadSessions] = useLoad(api.sessions);
+  const [name, setName] = useState(me.name);
+  const [saved, setSaved] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const hasDiscord = me.providers.includes('discord');
 
+  const failed = () => {
+    setBusy(null);
+    setError(t('common.error'));
+  };
+  const saveName = () => {
+    setBusy('name');
+    setSaved(false);
+    api.auth.updateName(name.trim()).then(() => {
+      setBusy(null);
+      setSaved(true);
+      reload();
+    }, failed);
+  };
   const connectDiscord = () => {
     setBusy('discord');
-    api.auth.linkDiscord('/dashboard/settings').then((r) => window.location.assign(r.url), () => {
-      setBusy(null);
-      setError(t('common.error'));
-    });
+    api.auth.linkDiscord('/dashboard/settings').then((r) => window.location.assign(r.url), failed);
   };
   const disconnectDiscord = () => {
     setBusy('discord');
     api.auth.unlink('discord').then(() => {
       setBusy(null);
       reload();
-    }, () => {
+    }, failed);
+  };
+  const signOutSession = (id: string) => {
+    setBusy(id);
+    api.signOutSession(id).then(() => {
       setBusy(null);
-      setError(t('common.error'));
-    });
+      reloadSessions();
+    }, failed);
+  };
+  const signOutOthers = () => {
+    setBusy('others');
+    api.signOutOthers().then(() => {
+      setBusy(null);
+      reloadSessions();
+    }, failed);
   };
   const deleteAccount = () => {
     setBusy('delete');
@@ -723,42 +778,145 @@ export function SettingsPage() {
     });
   };
   const confirmed = typed.trim().toLowerCase() === me.email.toLowerCase();
+  const nameChanged = name.trim() !== me.name && name.trim().length > 0;
+
+  // Which section is on screen, for the list on the left.
+  const [visible, setVisible] = useState('general');
+  const jumped = useRef(0);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      // Right after a click on the list the page may not scroll that far; keep the clicked one.
+      if (Date.now() - jumped.current < 1000) return;
+      const shown = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (shown) setVisible(shown.target.id);
+    }, { rootMargin: '0px 0px -60% 0px' });
+    for (const id of ['general', 'signin', 'sessions', 'data', 'delete']) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  const nav: [string, string][] = [
+    ['general', t('settings.nav.general')],
+    ['signin', t('settings.nav.signin')],
+    ['sessions', t('settings.nav.sessions')],
+    ['data', t('settings.nav.data')],
+    ['delete', t('settings.nav.delete')],
+  ];
 
   return (
     <>
-      <PageTitle title={t('settings.title')} />
+      <PageTitle title={t('settings.title')} description={t('settings.lead')} />
       {error && <div className="mb-6"><ErrorText>{error}</ErrorText></div>}
-      <SettingsBlock title={t('settings.account')} description={t('settings.accountLead')}>
-        <Row label={t('settings.email')}>{me.email}</Row>
-        <Row label={t('settings.since')}>{new Date(me.createdAt).toLocaleDateString(lang)}</Row>
-        <Row label={t('settings.language')}>
-          <Select value={lang} onChange={(e) => setLang(e.target.value as 'en' | 'ja')}>
-            <option value="ja">日本語</option>
-            <option value="en">English</option>
-          </Select>
-        </Row>
-      </SettingsBlock>
+      <div className="grid gap-8 lg:grid-cols-[168px_1fr]">
+        <nav className="hidden lg:block">
+          <ul className="sticky top-10 space-y-0.5 text-[13px]">
+            {nav.map(([id, label]) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    jumped.current = Date.now();
+                    setVisible(id);
+                    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className={cx('block rounded-md px-2 py-1.5 hover:text-fg', visible === id ? 'bg-black/[0.055] font-medium text-fg' : id === 'delete' ? 'text-danger/80' : 'text-muted')}
+                >{label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      <SettingsBlock title={t('settings.methods')} description={t('settings.methodsLead')}>
-        <Row label={t('settings.emailCode')}><Badge>{t('settings.connected')}</Badge></Row>
-        {me.discordAvailable && (
-          <Row label="Discord">
-            {hasDiscord ? (
-              <>
-                <Badge>{t('settings.connected')}</Badge>
-                <Button size="sm" onClick={disconnectDiscord} busy={busy === 'discord'}>{t('settings.disconnect')}</Button>
-              </>
-            ) : <Button size="sm" onClick={connectDiscord} busy={busy === 'discord'}>{t('settings.connect')}</Button>}
-          </Row>
-        )}
-      </SettingsBlock>
+        <div className="min-w-0 space-y-6">
+          <div id="general" className="scroll-mt-8 space-y-6">
+            <SettingCard
+              title={t('settings.name')} description={t('settings.nameLead')}
+              hint={saved && !nameChanged ? <span className="text-ok">{t('settings.saved')}</span> : t('settings.nameHint')}
+              action={<Button variant="primary" size="sm" onClick={saveName} busy={busy === 'name'} disabled={!nameChanged}>{t('settings.save')}</Button>}
+            >
+              <form onSubmit={(e) => { e.preventDefault(); if (nameChanged) saveName(); }} className="flex max-w-md items-center gap-3">
+                <Avatar name={name || me.email} image={me.image} size={36} />
+                <Input value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} maxLength={32} placeholder={me.email.split('@')[0]} aria-label={t('settings.name')} />
+              </form>
+            </SettingCard>
 
-      <SettingsBlock title={t('settings.delete')} description={t('settings.dangerLead')} danger>
-        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <p className="max-w-lg text-[13px] text-muted">{t('settings.deleteBody')}</p>
-          <Button variant="danger-outline" onClick={() => { setTyped(''); setDeleting(true); }}>{t('settings.delete')}</Button>
+            <SettingCard title={t('settings.email')} description={t('settings.emailLead')} hint={t('settings.emailHint')}>
+              <div className="flex max-w-md items-center gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-sm">
+                <Mail className="size-4 text-muted" />
+                <span className="min-w-0 flex-1 truncate">{me.email}</span>
+                <Badge><Check className="size-3" />{t('settings.verified')}</Badge>
+              </div>
+            </SettingCard>
+
+            <SettingCard
+              title={t('settings.language')} description={t('settings.languageLead')} hint={t('settings.languageHint')}
+              action={(
+                <Select value={lang} onChange={(e) => setLang(e.target.value as 'en' | 'ja')} aria-label={t('settings.language')}>
+                  <option value="ja">日本語</option>
+                  <option value="en">English</option>
+                </Select>
+              )}
+            />
+          </div>
+
+          <SettingCard id="signin" title={t('settings.methods')} description={t('settings.methodsLead')} hint={t('settings.methodsHint')}>
+            <ul className="divide-y divide-line rounded-md border border-line">
+              <ItemRow icon={<Mail className="size-4" />} title={t('settings.emailCode')} detail={me.email}>
+                <Badge>{t('settings.enabled')}</Badge>
+              </ItemRow>
+              {me.discordAvailable && (
+                <ItemRow icon={<DiscordMark />} title="Discord" detail={t('settings.discordLead')}>
+                  {hasDiscord ? (
+                    <>
+                      <Badge>{t('settings.connected')}</Badge>
+                      <Button size="sm" onClick={disconnectDiscord} busy={busy === 'discord'}>{t('settings.disconnect')}</Button>
+                    </>
+                  ) : <Button size="sm" onClick={connectDiscord} busy={busy === 'discord'}>{t('settings.connect')}</Button>}
+                </ItemRow>
+              )}
+            </ul>
+          </SettingCard>
+
+          <SettingCard
+            id="sessions" title={t('settings.sessions')} description={t('settings.sessionsLead')} hint={t('settings.sessionsHint')}
+            action={(
+              <Button size="sm" onClick={signOutOthers} busy={busy === 'others'} disabled={!sessions || sessions.length < 2}>
+                {t('settings.signOutOthers')}
+              </Button>
+            )}
+          >
+            {!sessions ? <Spinner /> : (
+              <ul className="divide-y divide-line rounded-md border border-line">
+                {sessions.map((x) => {
+                  const device = browserOf(x.userAgent, t('settings.unknownDevice'));
+                  return (
+                    <ItemRow
+                      key={x.id}
+                      icon={device.mobile ? <Smartphone className="size-4" /> : <Monitor className="size-4" />}
+                      title={<>{device.label}{x.current && <Badge>{t('settings.thisDevice')}</Badge>}</>}
+                      detail={[x.ip, t('settings.lastActive', { when: ago(x.lastActive) })].filter(Boolean).join(' · ')}
+                    >
+                      {!x.current && <Button size="sm" onClick={() => signOutSession(x.id)} busy={busy === x.id}>{t('settings.signOut')}</Button>}
+                    </ItemRow>
+                  );
+                })}
+              </ul>
+            )}
+          </SettingCard>
+
+          <SettingCard
+            id="data" title={t('settings.export')} description={t('settings.exportLead')} hint={t('settings.exportHint')}
+            action={<a href="/api/v1/export" download className={buttonClass('secondary', 'sm')}><Download className="size-3.5" />{t('settings.download')}</a>}
+          />
+
+          <SettingCard
+            id="delete" danger title={t('settings.delete')} description={t('settings.deleteBody')} hint={t('settings.deleteHint')}
+            action={<Button size="sm" variant="danger" onClick={() => { setTyped(''); setDeleting(true); }}>{t('settings.delete')}</Button>}
+          />
         </div>
-      </SettingsBlock>
+      </div>
 
       <Dialog
         open={deleting} onClose={() => setDeleting(false)} busy={busy === 'delete'}
