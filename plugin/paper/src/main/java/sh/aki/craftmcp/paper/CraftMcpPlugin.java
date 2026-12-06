@@ -18,8 +18,12 @@ import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.paper.tools.CommandTool;
 import sh.aki.craftmcp.paper.tools.FileTools;
 import sh.aki.craftmcp.paper.tools.LogsTool;
+import sh.aki.craftmcp.paper.tools.PerformanceTool;
 import sh.aki.craftmcp.paper.tools.PlayersTool;
+import sh.aki.craftmcp.paper.tools.PluginsTool;
+import sh.aki.craftmcp.paper.tools.SearchLogsTool;
 import sh.aki.craftmcp.paper.tools.StatusTool;
+import sh.aki.craftmcp.paper.tools.WorldStatsTool;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -70,7 +74,11 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         Backups backups = new Backups(getDataFolder().toPath().resolve("backups"), root, settings.keepBackups());
         List<Tool> tools = new ArrayList<>();
         tools.add(new StatusTool(this));
+        tools.add(new PerformanceTool(this));
+        tools.add(new WorldStatsTool(this));
+        tools.add(new PluginsTool(this));
         tools.add(new LogsTool(root));
+        tools.add(new SearchLogsTool(root));
         tools.add(new PlayersTool(this));
         tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks()));
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb()));

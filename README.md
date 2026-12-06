@@ -30,7 +30,11 @@ the relay offers them to the AI.
 | Tool | | Level |
 |---|---|---|
 | `server_status` | Version, TPS and tick time, memory, worlds, plugins | read |
+| `performance` | Tick times of the last 100 ticks, garbage collection, CPU, threads | read |
+| `world_stats` | Entities and block entities by type per world, the busiest chunks, lag-related settings | read |
+| `list_plugins` | Installed plugins; for one plugin its details, commands, usage and permissions | read |
 | `read_logs` | Recent log lines; errors and warnings with stack traces; text search | read |
+| `search_logs` | Search the logs of the last days, including archived `.log.gz` files | read |
 | `list_files`, `read_file` | Config files (secrets are hidden) | read |
 | `write_file` | Write a config file; the old one is backed up, invalid YAML/JSON is refused | modify |
 | `list_backups`, `restore_backup` | Undo changes | read / modify |

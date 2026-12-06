@@ -1,3 +1,4 @@
+import zlib from 'node:zlib';
 // End-to-end test: the real relay, a real Paper server with the plugin, and an MCP client like an AI would use.
 // usage: node e2e/paper.e2e.mjs <serverDir> <java>   (run scripts/e2e.sh, which prepares everything)
 import { spawn } from 'node:child_process';
@@ -48,6 +49,16 @@ try {
   check('list_servers shows the server', text(await call('list_servers')).includes('paper'));
   check('server_status', /TPS .*\d/.test(text(await call('server_status'))));
   check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));
+  const perf = text(await call('performance'));
+  check('performance shows tick times and GC', /median .* ms/.test(perf) && perf.includes('Garbage collection'), perf.split('\n')[1]);
+  const worlds = text(await call('world_stats', { world: 'world' }));
+  check('world_stats counts what is loaded', /Loaded chunks: \d+/.test(worlds) && worlds.includes('randomTickSpeed'));
+  check('list_plugins lists CraftMCP', text(await call('list_plugins')).includes('CraftMCP'));
+  check('list_plugins shows a plugin\'s commands', text(await call('list_plugins', { name: 'craftmcp' })).includes('/craftmcp'));
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  fs.writeFileSync(path.join(dir, `logs/${yesterday}-1.log.gz`), zlib.gzipSync('[12:00:00 ERROR]: archived boom\n'));
+  const found = text(await call('search_logs', { text: 'archived boom' }));
+  check('search_logs finds lines in archived logs', found.includes(`${yesterday}-1.log.gz`) && found.includes('archived boom'));
   check('list_files shows plugin folders', text(await call('list_files', { path: 'plugins' })).includes('plugins/Demo/'));
 
   const demo = text(await call('read_file', { path: 'plugins/Demo/config.yml' }));
