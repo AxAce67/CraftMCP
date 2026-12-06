@@ -55,7 +55,8 @@ The file, log and backup tools are the same, plus:
 
 - **Levels**: read, modify, command, dangerous. Only read and modify are allowed by default.
 - **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, ...) wait until someone with
-  `craftmcp.approve` clicks [Approve] in game or answers in the console. No answer means no.
+  `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
+  no. You can be told about waiting approvals on Discord or by email.
 - **Scope**: only config files in `plugins/`, `config/`, `server.properties` and similar. Never outside the
   server folder, never through links, never jars or worlds, never CraftMCP's own settings.
 - **Secrets**: passwords, tokens, keys and webhooks are shown as `<hidden:N>` and kept when the file is written.

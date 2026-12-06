@@ -26,11 +26,23 @@ function useCurrentSection(ids: string[]): string {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top < 140) found = id;
       }
+      // At the end of the page the last sections cannot reach the top; the last one shown wins.
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atEnd) {
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top < window.innerHeight) found = id;
+        }
+      }
       setCurrent(found);
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
   return current;
 }

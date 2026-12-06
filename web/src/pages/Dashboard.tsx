@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Bell, Check, ChevronRight, Download, FolderClosed, Mail, Monitor, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
 import { api, ApiError, type Activity, type App, type Approval, type Notifications, type Project, type Server } from '../api';
@@ -478,7 +478,7 @@ export function ApprovalsPage() {
             <span className="mx-auto flex size-11 items-center justify-center rounded-lg border border-line bg-subtle text-muted"><ShieldAlert className="size-5" /></span>
             <p className="mt-4 text-[15px] font-semibold">{t('approvals.none')}</p>
             <p className="mx-auto mt-1 max-w-md text-[13px] text-muted">{t('approvals.noneBody')}</p>
-            <Link to="/dashboard/settings#notify" className={cx(buttonClass('secondary', 'sm'), 'mt-5')}><Bell className="size-3.5" />{t('approvals.notifySettings')}</Link>
+            <Link to="/dashboard/settings/notifications" className={cx(buttonClass('secondary', 'sm'), 'mt-5')}><Bell className="size-3.5" />{t('approvals.notifySettings')}</Link>
           </div>
         </Card>
       ) : (
@@ -802,57 +802,50 @@ function ItemRow({ icon, title, detail, children }: { icon: ReactNode; title: Re
 
 const WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 py-1 text-[13px]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-3.5 accent-fg" />
-      {label}
-    </label>
+    <button
+      type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-35',
+        checked ? 'bg-fg' : 'bg-black/25')}
+    >
+      <span className={cx('size-4 rounded-full bg-white shadow-sm transition-transform', checked ? 'translate-x-[18px]' : 'translate-x-0.5')} />
+    </button>
   );
 }
 
-/** Discord webhook and email, for waiting approvals and offline servers. */
-function NotifyCard() {
+type NotifyPatch = Parameters<typeof api.saveNotifications>[0];
+
+/** Where notifications go, and which ones go where. Every change is saved right away. */
+function NotificationSettings() {
   const { t, lang } = useI18n();
   const { me } = useMe();
-  const [saved, setSaved] = useState<Notifications>();
   const [n, setN] = useState<Notifications>();
-  const [webhook, setWebhook] = useState('');
   const [editing, setEditing] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const [webhook, setWebhook] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   useEffect(() => {
-    api.notifications().then((x) => {
-      setSaved(x);
-      setN(x);
-      setEditing(!x.discordWebhook);
-    }, () => {});
+    api.notifications().then(setN, () => setNote({ text: t('common.error'), bad: true }));
   }, []);
-  if (!n || !saved) return <SettingCard id="notify" title={t('notify.title')} description={t('notify.lead')}><Spinner /></SettingCard>;
+  if (!n) return <Spinner />;
 
-  const newHook = editing && webhook.trim() !== '' ? webhook.trim() : undefined;
-  const badHook = newHook !== undefined && !WEBHOOK.test(newHook);
-  const dirty = JSON.stringify([n.discord, n.email]) !== JSON.stringify([saved.discord, saved.email]) || newHook !== undefined || removing;
-  const save = () => {
-    setBusy('save');
+  const save = (patch: NotifyPatch, key: string, after?: () => void) => {
+    setBusy(key);
     setNote(null);
-    api.saveNotifications({ lang, discord: n.discord, email: n.email, ...(removing ? { discordWebhook: null } : newHook ? { discordWebhook: newHook } : {}) })
-      .then((x) => {
-        setBusy(null);
-        setSaved(x);
-        setN(x);
-        setWebhook('');
-        setRemoving(false);
-        setEditing(!x.discordWebhook);
-        setNote({ text: t('settings.saved') });
-      }, (e) => {
-        setBusy(null);
-        setNote({ text: e instanceof ApiError && e.status === 400 ? t('notify.webhookInvalid') : t('common.error'), bad: true });
-      });
+    api.saveNotifications({ lang, ...patch }).then((x) => {
+      setBusy(null);
+      setN(x);
+      after?.();
+      setNote({ text: t('settings.saved') });
+    }, (e) => {
+      setBusy(null);
+      setNote({ text: e instanceof ApiError && e.status === 400 ? t('notify.webhookInvalid') : t('common.error'), bad: true });
+    });
   };
   const test = (channel: 'discord' | 'email') => {
-    setBusy(channel);
+    setBusy(`test-${channel}`);
     setNote(null);
     api.testNotification(channel).then(() => {
       setBusy(null);
@@ -862,66 +855,94 @@ function NotifyCard() {
       setNote({ text: t('notify.testFailed', { error: e instanceof Error ? e.message : '' }), bad: true });
     });
   };
-  const set = (channel: 'discord' | 'email', key: 'approvals' | 'offline', v: boolean) =>
-    setN({ ...n, [channel]: { ...n[channel], [key]: v } });
+  const badHook = webhook.trim() !== '' && !WEBHOOK.test(webhook.trim());
+  const status = note ? <span className={note.bad ? 'text-danger' : 'text-ok'}>{note.text}</span> : null;
+  const events: { key: 'approvals' | 'offline'; title: string; detail: string }[] = [
+    { key: 'approvals', title: t('notify.approvals'), detail: t('notify.approvalsLead') },
+    { key: 'offline', title: t('notify.offline'), detail: t('notify.offlineLead') },
+  ];
 
   return (
-    <SettingCard
-      id="notify" title={t('notify.title')} description={t('notify.lead')}
-      hint={note ? <span className={note.bad ? 'text-danger' : 'text-ok'}>{note.text}</span> : t('notify.hint')}
-      action={<Button variant="primary" size="sm" onClick={save} busy={busy === 'save'} disabled={!dirty || badHook}>{t('settings.save')}</Button>}
-    >
-      <div className="divide-y divide-line rounded-md border border-line">
-        <div className="flex flex-wrap gap-x-6 gap-y-3 px-4 py-4">
-          <div className="flex min-w-[220px] flex-1 gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted"><DiscordMark /></span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium">{t('notify.discord')}</p>
-              <p className="mt-0.5 text-xs text-muted">{t('notify.discordLead')}</p>
-              <div className="mt-3">
-                {!editing && saved.discordWebhook && !removing ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="min-w-0 truncate rounded border border-line bg-subtle px-2 py-1 font-mono text-xs">{t('notify.webhookSet', { hint: saved.discordWebhookHint ?? '' })}</code>
-                    <Button size="sm" onClick={() => setEditing(true)}>{t('notify.webhookChange')}</Button>
-                    <Button size="sm" variant="danger-outline" onClick={() => setRemoving(true)}>{t('notify.webhookRemove')}</Button>
-                  </div>
-                ) : removing ? (
-                  <p className="text-xs text-muted line-through">{saved.discordWebhookHint}</p>
-                ) : (
-                  <>
-                    <Input value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" aria-label={t('notify.webhook')} className="font-mono text-xs" />
-                    {badHook && <p className="mt-1.5 text-xs text-danger">{t('notify.webhookInvalid')}</p>}
-                  </>
-                )}
+    <div className="space-y-6">
+      <SettingCard title={t('notify.where')} description={t('notify.lead')} hint={status ?? t('notify.hint')}>
+        <ul className="divide-y divide-line rounded-md border border-line">
+          <li className="px-4 py-3.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted"><DiscordMark /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-medium">{t('notify.discord')}</p>
+                <p className="truncate text-xs text-muted">
+                  {editing ? t('notify.webhook') : n.discordWebhook ? <span className="font-mono">{n.discordWebhookHint}</span> : t('notify.discordNone')}
+                </p>
               </div>
+              {!editing && (
+                <div className="flex gap-2">
+                  {n.discordWebhook && <Button size="sm" onClick={() => test('discord')} busy={busy === 'test-discord'}>{t('notify.test')}</Button>}
+                  <Button size="sm" onClick={() => { setWebhook(''); setEditing(true); }}>{n.discordWebhook ? t('notify.webhookChange') : t('notify.webhookAdd')}</Button>
+                </div>
+              )}
             </div>
-          </div>
-          <div className="flex flex-col justify-between gap-2">
-            <div>
-              <Toggle checked={n.discord.approvals} onChange={(v) => set('discord', 'approvals', v)} label={t('notify.approvals')} />
-              <Toggle checked={n.discord.offline} onChange={(v) => set('discord', 'offline', v)} label={t('notify.offline')} />
-            </div>
-            <Button size="sm" onClick={() => test('discord')} busy={busy === 'discord'} disabled={!saved.discordWebhook || dirty}>{t('notify.test')}</Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-3 px-4 py-4">
-          <div className="flex min-w-[220px] flex-1 gap-3">
+            {editing && (
+              <form
+                className="mt-3 space-y-2 sm:pl-12"
+                onSubmit={(e) => { e.preventDefault(); if (webhook.trim() && !badHook) save({ discordWebhook: webhook.trim() }, 'hook', () => setEditing(false)); }}
+              >
+                <p className="text-xs text-muted">{t('notify.discordLead')}</p>
+                <Input autoFocus value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" aria-label={t('notify.webhook')} className="font-mono text-xs" />
+                {badHook && <p className="text-xs text-danger">{t('notify.webhookInvalid')}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" size="sm" variant="primary" busy={busy === 'hook'} disabled={!webhook.trim() || badHook}>{t('settings.save')}</Button>
+                  <Button size="sm" onClick={() => setEditing(false)}>{t('server.cancel')}</Button>
+                  {n.discordWebhook && (
+                    <Button size="sm" variant="danger-outline" className="ml-auto" busy={busy === 'unhook'}
+                      onClick={() => save({ discordWebhook: null }, 'unhook', () => setEditing(false))}>{t('notify.webhookRemove')}</Button>
+                  )}
+                </div>
+              </form>
+            )}
+          </li>
+          <li className="flex flex-wrap items-center gap-3 px-4 py-3.5">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-subtle text-muted"><Mail className="size-4" /></span>
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="text-[13px] font-medium">{t('notify.email')}</p>
-              <p className="mt-0.5 text-xs text-muted">{t('notify.emailLead', { email: me.email })}</p>
+              <p className="truncate text-xs text-muted">{me.email}</p>
             </div>
+            <Button size="sm" onClick={() => test('email')} busy={busy === 'test-email'}>{t('notify.test')}</Button>
+          </li>
+        </ul>
+      </SettingCard>
+
+      <SettingCard title={t('notify.what')} description={t('notify.whatLead')}>
+        <div className="overflow-hidden rounded-md border border-line">
+          <div className="grid grid-cols-[1fr_72px_72px] items-center border-b border-line bg-subtle px-4 py-2 text-xs text-muted">
+            <span />
+            <span className="text-center">Discord</span>
+            <span className="text-center">{t('notify.email')}</span>
           </div>
-          <div className="flex flex-col justify-between gap-2">
-            <div>
-              <Toggle checked={n.email.approvals} onChange={(v) => set('email', 'approvals', v)} label={t('notify.approvals')} />
-              <Toggle checked={n.email.offline} onChange={(v) => set('email', 'offline', v)} label={t('notify.offline')} />
+          {events.map((ev) => (
+            <div key={ev.key} className="grid grid-cols-[1fr_72px_72px] items-center gap-y-1 border-b border-line px-4 py-3.5 last:border-b-0">
+              <div className="min-w-0 pr-3">
+                <p className="text-[13px] font-medium">{ev.title}</p>
+                <p className="text-xs text-muted">{ev.detail}</p>
+              </div>
+              <span className="flex justify-center">
+                <Switch
+                  checked={n.discordWebhook && n.discord[ev.key]} disabled={!n.discordWebhook || !!busy}
+                  label={`Discord: ${ev.title}`} onChange={(v) => save({ discord: { ...n.discord, [ev.key]: v } }, `d-${ev.key}`)}
+                />
+              </span>
+              <span className="flex justify-center">
+                <Switch
+                  checked={n.email[ev.key]} disabled={!!busy}
+                  label={`${t('notify.email')}: ${ev.title}`} onChange={(v) => save({ email: { ...n.email, [ev.key]: v } }, `e-${ev.key}`)}
+                />
+              </span>
             </div>
-            <Button size="sm" onClick={() => test('email')} busy={busy === 'email'} disabled={dirty}>{t('notify.test')}</Button>
-          </div>
+          ))}
         </div>
-      </div>
-    </SettingCard>
+        {!n.discordWebhook && <p className="mt-2.5 text-xs text-muted">{t('notify.discordFirst')}</p>}
+      </SettingCard>
+    </div>
   );
 }
 
@@ -1003,14 +1024,19 @@ function EmailChangeDialog({ open, onClose, onDone }: { open: boolean; onClose: 
   );
 }
 
+const SETTINGS_TABS = ['general', 'notifications', 'security', 'account'] as const;
+type SettingsTab = typeof SETTINGS_TABS[number];
+
 export function SettingsPage() {
-  const [emailDialog, setEmailDialog] = useState(false);
-  const [emailChanged, setEmailChanged] = useState('');
   const { t, lang, setLang } = useI18n();
   const ago = useRelativeTime();
   const { me, reload } = useMe();
   const navigate = useNavigate();
+  const params = useParams();
+  const tab: SettingsTab = SETTINGS_TABS.includes(params.tab as SettingsTab) ? params.tab as SettingsTab : 'general';
   const [sessions, reloadSessions] = useLoad(api.sessions);
+  const [emailDialog, setEmailDialog] = useState(false);
+  const [emailChanged, setEmailChanged] = useState('');
   const [name, setName] = useState(me.name);
   const [saved, setSaved] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -1018,6 +1044,14 @@ export function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const hasDiscord = me.providers.includes('discord');
+
+  // Old links to sections of the single page (such as #notify) open the matching tab.
+  useEffect(() => {
+    const old: Record<string, SettingsTab> = { notify: 'notifications', signin: 'security', sessions: 'security', data: 'account', delete: 'account' };
+    const to = old[window.location.hash.slice(1)];
+    if (to) navigate(`/dashboard/settings/${to}`, { replace: true });
+  }, []);
+  useEffect(() => setError(''), [tab]);
 
   const failed = () => {
     setBusy(null);
@@ -1034,7 +1068,7 @@ export function SettingsPage() {
   };
   const connectDiscord = () => {
     setBusy('discord');
-    api.auth.linkDiscord('/dashboard/settings').then((r) => window.location.assign(r.url), failed);
+    api.auth.linkDiscord('/dashboard/settings/security').then((r) => window.location.assign(r.url), failed);
   };
   const disconnectDiscord = () => {
     setBusy('discord');
@@ -1068,64 +1102,24 @@ export function SettingsPage() {
   const confirmed = typed.trim().toLowerCase() === me.email.toLowerCase();
   const nameChanged = name.trim() !== me.name && name.trim().length > 0;
 
-  // A link to a section (such as #notify from the approvals page) opens there.
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView(), 300);
-  }, []);
-
-  // Which section is on screen, for the list on the left.
-  const [visible, setVisible] = useState('general');
-  const jumped = useRef(0);
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      // Right after a click on the list the page may not scroll that far; keep the clicked one.
-      if (Date.now() - jumped.current < 1000) return;
-      const shown = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (shown) setVisible(shown.target.id);
-    }, { rootMargin: '0px 0px -60% 0px' });
-    for (const id of ['general', 'notify', 'signin', 'sessions', 'data', 'delete']) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
-  }, []);
-
-  const nav: [string, string][] = [
-    ['general', t('settings.nav.general')],
-    ['notify', t('settings.nav.notify')],
-    ['signin', t('settings.nav.signin')],
-    ['sessions', t('settings.nav.sessions')],
-    ['data', t('settings.nav.data')],
-    ['delete', t('settings.nav.delete')],
-  ];
-
   return (
     <>
       <PageTitle title={t('settings.title')} description={t('settings.lead')} />
+      <nav className="-mt-2 mb-8 flex max-w-3xl gap-1 overflow-x-auto border-b border-line text-[13px]" aria-label={t('settings.title')}>
+        {SETTINGS_TABS.map((id) => (
+          <Link
+            key={id} to={id === 'general' ? '/dashboard/settings' : `/dashboard/settings/${id}`}
+            aria-current={tab === id ? 'page' : undefined}
+            className={cx('relative shrink-0 px-3 pt-1 pb-2.5 whitespace-nowrap',
+              tab === id ? 'font-medium text-fg after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-fg' : 'text-muted hover:text-fg')}
+          >{t(`settings.tab.${id}`)}</Link>
+        ))}
+      </nav>
       {error && <div className="mb-6"><ErrorText>{error}</ErrorText></div>}
-      <div className="grid gap-8 lg:grid-cols-[168px_1fr]">
-        <nav className="hidden lg:block">
-          <ul className="sticky top-10 space-y-0.5 text-[13px]">
-            {nav.map(([id, label]) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    jumped.current = Date.now();
-                    setVisible(id);
-                    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className={cx('block rounded-md px-2 py-1.5 hover:text-fg', visible === id ? 'bg-black/[0.055] font-medium text-fg' : id === 'delete' ? 'text-danger/80' : 'text-muted')}
-                >{label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
 
-        <div className="min-w-0 space-y-6">
-          <div id="general" className="scroll-mt-8 space-y-6">
+      <div className="max-w-3xl space-y-6">
+        {tab === 'general' && (
+          <>
             <SettingCard
               title={t('settings.name')} description={t('settings.nameLead')}
               hint={saved && !nameChanged ? <span className="text-ok">{t('settings.saved')}</span> : t('settings.nameHint')}
@@ -1159,70 +1153,77 @@ export function SettingsPage() {
                 </Select>
               )}
             />
-          </div>
+          </>
+        )}
 
-          <NotifyCard />
+        {tab === 'notifications' && <NotificationSettings />}
 
-          <SettingCard id="signin" title={t('settings.methods')} description={t('settings.methodsLead')} hint={t('settings.methodsHint')}>
-            <ul className="divide-y divide-line rounded-md border border-line">
-              <ItemRow icon={<Mail className="size-4" />} title={t('settings.emailCode')} detail={me.email}>
-                <Badge>{t('settings.enabled')}</Badge>
-              </ItemRow>
-              {me.discordAvailable && (
-                <ItemRow icon={<DiscordMark />} title="Discord" detail={t('settings.discordLead')}>
-                  {hasDiscord ? (
-                    <>
-                      <Badge>{t('settings.connected')}</Badge>
-                      <Button size="sm" onClick={disconnectDiscord} busy={busy === 'discord'}>{t('settings.disconnect')}</Button>
-                    </>
-                  ) : <Button size="sm" onClick={connectDiscord} busy={busy === 'discord'}>{t('settings.connect')}</Button>}
-                </ItemRow>
-              )}
-            </ul>
-          </SettingCard>
-
-          <SettingCard
-            id="sessions" title={t('settings.sessions')} description={t('settings.sessionsLead')} hint={t('settings.sessionsHint')}
-            action={(
-              <Button size="sm" onClick={signOutOthers} busy={busy === 'others'} disabled={!sessions || sessions.length < 2}>
-                {t('settings.signOutOthers')}
-              </Button>
-            )}
-          >
-            {!sessions ? <Spinner /> : (
+        {tab === 'security' && (
+          <>
+            <SettingCard title={t('settings.methods')} description={t('settings.methodsLead')} hint={t('settings.methodsHint')}>
               <ul className="divide-y divide-line rounded-md border border-line">
-                {sessions.map((x) => {
-                  const device = browserOf(x.userAgent, t('settings.unknownDevice'));
-                  return (
-                    <ItemRow
-                      key={x.id}
-                      icon={device.mobile ? <Smartphone className="size-4" /> : <Monitor className="size-4" />}
-                      title={<>{device.label}{x.current && <Badge>{t('settings.thisDevice')}</Badge>}</>}
-                      detail={[x.ip, t('settings.lastActive', { when: ago(x.lastActive) })].filter(Boolean).join(' · ')}
-                    >
-                      {!x.current && <Button size="sm" onClick={() => signOutSession(x.id)} busy={busy === x.id}>{t('settings.signOut')}</Button>}
-                    </ItemRow>
-                  );
-                })}
+                <ItemRow icon={<Mail className="size-4" />} title={t('settings.emailCode')} detail={me.email}>
+                  <Badge>{t('settings.enabled')}</Badge>
+                </ItemRow>
+                {me.discordAvailable && (
+                  <ItemRow icon={<DiscordMark />} title="Discord" detail={t('settings.discordLead')}>
+                    {hasDiscord ? (
+                      <>
+                        <Badge>{t('settings.connected')}</Badge>
+                        <Button size="sm" onClick={disconnectDiscord} busy={busy === 'discord'}>{t('settings.disconnect')}</Button>
+                      </>
+                    ) : <Button size="sm" onClick={connectDiscord} busy={busy === 'discord'}>{t('settings.connect')}</Button>}
+                  </ItemRow>
+                )}
               </ul>
-            )}
-          </SettingCard>
+            </SettingCard>
 
-          <SettingCard
-            id="data" title={t('settings.export')} description={t('settings.exportLead')} hint={t('settings.exportHint')}
-            action={<a href="/api/v1/export" download className={buttonClass('secondary', 'sm')}><Download className="size-3.5" />{t('settings.download')}</a>}
-          />
+            <SettingCard
+              title={t('settings.sessions')} description={t('settings.sessionsLead')} hint={t('settings.sessionsHint')}
+              action={(
+                <Button size="sm" onClick={signOutOthers} busy={busy === 'others'} disabled={!sessions || sessions.length < 2}>
+                  {t('settings.signOutOthers')}
+                </Button>
+              )}
+            >
+              {!sessions ? <Spinner /> : (
+                <ul className="divide-y divide-line rounded-md border border-line">
+                  {sessions.map((x) => {
+                    const device = browserOf(x.userAgent, t('settings.unknownDevice'));
+                    return (
+                      <ItemRow
+                        key={x.id}
+                        icon={device.mobile ? <Smartphone className="size-4" /> : <Monitor className="size-4" />}
+                        title={<>{device.label}{x.current && <Badge>{t('settings.thisDevice')}</Badge>}</>}
+                        detail={[x.ip, t('settings.lastActive', { when: ago(x.lastActive) })].filter(Boolean).join(' · ')}
+                      >
+                        {!x.current && <Button size="sm" onClick={() => signOutSession(x.id)} busy={busy === x.id}>{t('settings.signOut')}</Button>}
+                      </ItemRow>
+                    );
+                  })}
+                </ul>
+              )}
+            </SettingCard>
+          </>
+        )}
 
-          <SettingCard
-            id="delete" danger title={t('settings.delete')} description={t('settings.deleteBody')} hint={t('settings.deleteHint')}
-            action={<Button size="sm" variant="danger" onClick={() => { setTyped(''); setDeleting(true); }}>{t('settings.delete')}</Button>}
-          />
-        </div>
+        {tab === 'account' && (
+          <>
+            <SettingCard
+              title={t('settings.export')} description={t('settings.exportLead')} hint={t('settings.exportHint')}
+              action={<a href="/api/v1/export" download className={buttonClass('secondary', 'sm')}><Download className="size-3.5" />{t('settings.download')}</a>}
+            />
+            <SettingCard
+              danger title={t('settings.delete')} description={t('settings.deleteBody')} hint={t('settings.deleteHint')}
+              action={<Button size="sm" variant="danger" onClick={() => { setTyped(''); setDeleting(true); }}>{t('settings.delete')}</Button>}
+            />
+          </>
+        )}
       </div>
 
       <Dialog
         open={deleting} onClose={() => setDeleting(false)} busy={busy === 'delete'}
-        onConfirm={() => { if (confirmed) deleteAccount(); }}
+        onConfirm={() => { if (confirmed) deleteAccount(); }} confirmDisabled={!confirmed}
         title={t('settings.delete')} confirmLabel={t('settings.deleteConfirm')}
       >
         <p>{t('settings.deleteBody')}</p>

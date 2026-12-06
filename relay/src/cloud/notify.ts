@@ -132,11 +132,11 @@ export class Notifier {
     try {
       if (channel === 'discord') {
         if (!s.discordWebhook) return 'no webhook';
-        await this.discord(s.discordWebhook, m.title, m.body, COLORS.test, '/dashboard/settings', s.lang);
+        await this.discord(s.discordWebhook, m.title, m.body, COLORS.test, '/dashboard/settings/notifications', s.lang);
       } else {
         const to = await this.email(owner);
         if (!to) return 'no email';
-        await this.mail(to, m.title, this.mailText(m.body, '/dashboard/settings', s.lang));
+        await this.mail(to, m.title, this.mailText(m.body, '/dashboard/settings/notifications', s.lang));
       }
       return null;
     } catch (e) {

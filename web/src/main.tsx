@@ -46,6 +46,7 @@ const router = createBrowserRouter([{ element: <Root />, children: [
       { path: 'apps', element: <Apps /> },
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'settings', element: <SettingsPage /> },
+      { path: 'settings/:tab', element: <SettingsPage /> },
     ],
   },
 ] }]);
