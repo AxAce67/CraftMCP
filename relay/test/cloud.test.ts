@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { startCloud, type CloudRelay } from '../src/cloud/index.js';
 import { ProjectStore } from '../src/cloud/projects.js';
+import { mailLanguage } from '../src/cloud/identity.js';
 
 // Needs PostgreSQL: scripts/cloud-test.sh starts one in Docker and sets this.
 const DATABASE_URL = process.env.CRAFTMCP_TEST_DATABASE_URL;
@@ -316,3 +317,13 @@ async function until(check: () => boolean, ms = 5000) {
     await new Promise((r) => setTimeout(r, 50));
   }
 }
+
+describe('sign-in email language', () => {
+  it('follows the website, then the browser', () => {
+    expect(mailLanguage(new Headers({ 'x-craftmcp-lang': 'ja', 'accept-language': 'en-US' }))).toBe('ja');
+    expect(mailLanguage(new Headers({ 'x-craftmcp-lang': 'en', 'accept-language': 'ja' }))).toBe('en');
+    expect(mailLanguage(new Headers({ 'accept-language': 'ja-JP,ja;q=0.9' }))).toBe('ja');
+    expect(mailLanguage(new Headers({ 'x-craftmcp-lang': 'fr' }))).toBe('en');
+    expect(mailLanguage(undefined)).toBe('en');
+  });
+});

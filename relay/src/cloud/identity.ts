@@ -50,18 +50,19 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
       emailOTP({
         otpLength: 6,
         expiresIn: 600,
-        async sendVerificationOTP({ email, otp }) {
+        async sendVerificationOTP({ email, otp }, ctx) {
+          const ja = mailLanguage(ctx?.headers ?? ctx?.request?.headers) === 'ja';
           if (!mailer) {
-            log(`sign-in code for ${email}: ${otp} (no SMTP_URL set, development only)`);
+            log(`sign-in code for ${email}: ${otp} (${ja ? 'ja' : 'en'}; no SMTP_URL set, development only)`);
             return;
           }
           await mailer.sendMail({
             from: settings.mailFrom,
             to: email,
-            subject: `CraftMCP sign-in code: ${otp}`,
-            text: `Your CraftMCP sign-in code is ${otp}. It expires in 10 minutes.\n\n`
-              + `CraftMCP のサインインコードは ${otp} です。10 分で使えなくなります。\n\n`
-              + 'If you did not ask for this, ignore this email. / 心当たりがなければ、このメールは無視してください。',
+            subject: ja ? `CraftMCP のサインインコード: ${otp}` : `CraftMCP sign-in code: ${otp}`,
+            text: ja
+              ? `CraftMCP のサインインコードは ${otp} です。10 分で使えなくなります。\n\n心当たりがなければ、このメールは無視してください。\n`
+              : `Your CraftMCP sign-in code is ${otp}. It expires in 10 minutes.\n\nIf you did not ask for this, ignore this email.\n`,
           });
         },
       }),
@@ -80,6 +81,13 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
   });
   const resourceMetadata = `${settings.publicUrl}/.well-known/oauth-protected-resource/mcp`;
   return { auth, resource, resourceMetadata };
+}
+
+/** The language the website is shown in (sent with the request), else the browser's first choice. */
+export function mailLanguage(headers: Headers | undefined): 'ja' | 'en' {
+  const chosen = headers?.get('x-craftmcp-lang')?.toLowerCase();
+  if (chosen === 'ja' || chosen === 'en') return chosen;
+  return headers?.get('accept-language')?.trim().toLowerCase().startsWith('ja') ? 'ja' : 'en';
 }
 
 export type Identity = ReturnType<typeof createIdentity>;

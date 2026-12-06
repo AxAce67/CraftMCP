@@ -109,7 +109,10 @@ export const api = {
     request<{ clientId: string; name: string; uri: string | null; icon: string | null }>(`/api/v1/oauth-client?client_id=${encodeURIComponent(clientId)}`),
 
   auth: {
-    sendCode: (email: string) => request('/api/auth/email-otp/send-verification-otp', json('POST', { email, type: 'sign-in' })),
+    // The email is written in the language the site is shown in.
+    sendCode: (email: string) => request('/api/auth/email-otp/send-verification-otp', {
+      ...json('POST', { email, type: 'sign-in' }), headers: { 'x-craftmcp-lang': document.documentElement.lang || 'en' },
+    }),
     signInWithCode: (email: string, otp: string) => request('/api/auth/sign-in/email-otp', json('POST', { email, otp })),
     discord: (callbackURL: string) => request<{ url: string }>('/api/auth/sign-in/social', json('POST', { provider: 'discord', callbackURL })),
     linkDiscord: (callbackURL: string) => request<{ url: string }>('/api/auth/link-social', json('POST', { provider: 'discord', callbackURL })),

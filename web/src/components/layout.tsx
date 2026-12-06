@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Check, ChevronDown, ChevronsUpDown, Plus, Settings2 } from 'lucide-react';
+import { Activity, BookOpen, Bot, Check, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
 import { api, ApiError, type Me, type Project } from '../api';
 import { useI18n } from '../i18n';
 import { Avatar, buttonClass, cx, LevelBadge, lift, Logo, Mark, Spinner, Wordmark } from './ui';
@@ -232,12 +232,19 @@ function ProjectSwitcher() {
   };
   return (
     <div ref={ref} className="relative min-w-0">
-      <button onClick={() => setOpen(!open)} className="flex max-w-[240px] items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-subtle">
-        <span className="truncate text-[13px] font-medium">{chosen?.name ?? t('project.all')}</span>
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 rounded-md border border-line bg-card px-2 py-1.5 text-left hover:border-line-strong"
+      >
+        <span className="flex size-6 shrink-0 items-center justify-center rounded border border-line bg-subtle text-muted"><FolderClosed className="size-3.5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] leading-tight text-muted">{t('project.field')}</span>
+          <span className="block truncate text-[13px] leading-tight font-medium">{chosen?.name ?? t('project.all')}</span>
+        </span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted" />
       </button>
       {open && (
-        <div className={cx(menu, 'left-0 w-64')}>
+        <div className={cx(menu, 'left-0 w-full min-w-56')}>
           <button onClick={() => pick('')} className={item}>
             <span className="flex-1 truncate">{t('project.all')}</span>
             {current === '' && <Check className="size-3.5 text-fg" />}
@@ -274,13 +281,13 @@ function AccountMenu({ me }: { me: Me }) {
   const item = 'block w-full px-3 py-1.5 text-left text-[13px] hover:bg-subtle';
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-md py-1 pr-1.5 pl-1 hover:bg-subtle">
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-md p-1.5 text-left hover:bg-subtle">
         <Avatar name={me.name || me.email} image={me.image} size={26} />
-        <span className="hidden max-w-[180px] truncate text-[13px] sm:block">{me.email}</span>
-        <ChevronDown className="size-3.5 text-muted" />
+        <span className="min-w-0 flex-1 truncate text-[13px]">{me.email}</span>
+        <ChevronsUpDown className="size-3.5 shrink-0 text-muted" />
       </button>
       {open && (
-        <div className={cx(menu, 'right-0 w-60')}>
+        <div className={cx(menu, 'bottom-full left-0 mb-1 w-full min-w-56')}>
           <div className="border-b border-line px-3 pt-1.5 pb-2">
             <p className="truncate text-[13px] font-medium">{me.name || me.email.split('@')[0]}</p>
             <p className="truncate text-xs text-muted">{me.email}</p>
@@ -299,13 +306,14 @@ function AccountMenu({ me }: { me: Me }) {
   );
 }
 
-/** The console: a top bar, tabs under it, and the page. */
+/** The console: a sidebar with the project and the sections, and the page. On small screens the sidebar is a drawer. */
 export function DashboardLayout() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [me, setMe] = useState<Me | null>(null);
   const projects = useProjectState();
+  const [drawer, setDrawer] = useState(false);
 
   const load = () => api.me().then(setMe, (e) => {
     if (e instanceof ApiError && e.status === 401) {
@@ -315,54 +323,61 @@ export function DashboardLayout() {
   useEffect(() => {
     load();
   }, []);
+  useEffect(() => setDrawer(false), [location.pathname]);
 
   if (!me) return <div className="mx-auto max-w-[1120px] px-8"><Spinner /></div>;
 
-  const tabs = [
-    { to: '/dashboard', label: t('dash.servers'), active: location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/servers') },
-    { to: '/dashboard/activity', label: t('dash.activity') },
-    { to: '/dashboard/apps', label: t('dash.apps') },
-    { to: '/dashboard/projects', label: t('dash.projects') },
-    { to: '/dashboard/settings', label: t('dash.settings') },
+  const sections = [
+    { to: '/dashboard', label: t('dash.servers'), icon: Server, active: location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/servers') },
+    { to: '/dashboard/activity', label: t('dash.activity'), icon: Activity },
+    { to: '/dashboard/apps', label: t('dash.apps'), icon: Bot },
+    { to: '/dashboard/projects', label: t('dash.projects'), icon: FolderClosed },
   ];
+  const item = (on: boolean) => cx('flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors',
+    on ? 'bg-card font-medium text-fg shadow-[0_0_0_1px_var(--color-line)]' : 'text-muted hover:bg-black/[0.035] hover:text-fg');
+
+  const sidebar = (
+    <div className="flex h-full flex-col gap-4 px-3 py-4">
+      <div className="flex items-center justify-between px-1.5">
+        <Link to="/dashboard" className="flex items-center gap-2 text-fg"><Logo size={22} /><span className="text-[14px] font-semibold tracking-[-0.01em]">CraftMCP</span></Link>
+        <button onClick={() => setDrawer(false)} className="rounded p-1 text-muted hover:bg-subtle lg:hidden" aria-label="close"><X className="size-4" /></button>
+      </div>
+      <ProjectSwitcher />
+      <nav className="flex flex-col gap-0.5">
+        {sections.map((s) => (
+          <NavLink key={s.to} to={s.to} end className={({ isActive }) => item(s.active ?? isActive)}>
+            <s.icon className="size-4 shrink-0" strokeWidth={1.75} />{s.label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="mt-auto flex flex-col gap-0.5">
+        <Link to="/docs" className={item(false)}><BookOpen className="size-4" strokeWidth={1.75} />{t('nav.docs')}</Link>
+        <NavLink to="/dashboard/settings" className={({ isActive }) => item(isActive)}><Settings className="size-4" strokeWidth={1.75} />{t('dash.settings')}</NavLink>
+        <div className="mt-2 border-t border-line pt-2"><AccountMenu me={me} /></div>
+      </div>
+    </div>
+  );
 
   return (
     <MeContext.Provider value={{ me, reload: load }}>
       <ProjectContext.Provider value={projects}>
-      <div className="min-h-dvh">
-        <header className="border-b border-line bg-bg">
-          <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-3 px-5 sm:px-8">
-            <Link to="/dashboard" className="flex items-center text-fg"><Logo size={22} /></Link>
-            <span className="text-line-strong">/</span>
-            <span className="hidden truncate text-[13px] text-muted sm:block">{me.name || me.email.split('@')[0]}</span>
-            <span className="hidden text-line-strong sm:block">/</span>
-            <ProjectSwitcher />
-            <div className="ml-auto flex items-center gap-4">
-              <Link to="/docs" className="hidden text-[13px] text-muted hover:text-fg sm:block">{t('nav.docs')}</Link>
-              <AccountMenu me={me} />
+        <div className="min-h-dvh lg:pl-[248px]">
+          <aside className="fixed inset-y-0 left-0 hidden w-[248px] border-r border-line bg-subtle lg:block">{sidebar}</aside>
+          {drawer && (
+            <div className="fixed inset-0 z-40 lg:hidden">
+              <div className="absolute inset-0 bg-black/30" onClick={() => setDrawer(false)} />
+              <aside className="absolute inset-y-0 left-0 w-[272px] max-w-[85vw] border-r border-line bg-subtle">{sidebar}</aside>
             </div>
-          </div>
-          <nav className="mx-auto flex max-w-[1120px] gap-1 overflow-x-auto px-3 sm:px-6">
-            {tabs.map((tab) => (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                end
-                className={({ isActive }) => {
-                  const on = tab.active ?? isActive;
-                  return cx('relative px-2 pt-1 pb-2.5 text-[13px] whitespace-nowrap',
-                    on ? 'font-medium text-fg after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:bg-fg' : 'text-muted hover:text-fg');
-                }}
-              >
-                {tab.label}
-              </NavLink>
-            ))}
-          </nav>
-        </header>
-        <main className="mx-auto max-w-[1120px] px-5 py-8 sm:px-8">
-          <Outlet />
-        </main>
-      </div>
+          )}
+          <header className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-bg/95 px-4 backdrop-blur lg:hidden">
+            <button onClick={() => setDrawer(true)} className="-ml-1 rounded p-1.5 text-fg hover:bg-subtle" aria-label="menu"><Menu className="size-4" /></button>
+            <Link to="/dashboard" className="text-fg"><Logo size={20} /></Link>
+            <span className="truncate text-[13px] font-medium">{projects.projects?.find((p) => p.id === projects.current)?.name ?? t('project.all')}</span>
+          </header>
+          <main className="mx-auto max-w-[1080px] px-5 py-8 sm:px-8 lg:py-10">
+            <Outlet />
+          </main>
+        </div>
       </ProjectContext.Provider>
     </MeContext.Provider>
   );
