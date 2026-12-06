@@ -59,16 +59,19 @@ export interface McpOptions {
 
 /**
  * An MCP server for one account. The relay builds one per request (or per stdio connection); it only ever sees
- * the servers of {@code owner}.
+ * the servers of {@code owner}, and of those only the ones in {@code scope} when it is given (the app was limited to
+ * some projects). The scope maps each server's name to its project, which list_servers shows.
  */
-export function createMcpServer(registry: AgentRegistry, owner: string, options: McpOptions, clientId = ''): Server {
+export function createMcpServer(registry: AgentRegistry, owner: string, options: McpOptions, clientId = '',
+                                scope?: Record<string, string>): Server {
+  const visible = () => registry.list(owner).filter((a) => !scope || Object.hasOwn(scope, a.info.name));
   const server = new Server(
     { name: 'craftmcp', version: VERSION },
     { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS },
   );
 
   server.setRequestHandler('tools/list', async () => {
-    const agents = registry.list(owner);
+    const agents = visible();
     const several = agents.length > 1;
     return {
       tools: [
@@ -91,11 +94,14 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
   server.setRequestHandler('tools/call', async (request) => {
     const { name } = request.params;
     const args = { ...((request.params.arguments ?? {}) as Record<string, unknown>) };
-    const agents = registry.list(owner);
+    const agents = visible();
     if (name === 'list_servers') {
       const text = agents.length === 0
-        ? 'No Minecraft server is connected. Install the CraftMCP plugin on the server and run /craftmcp pair there (or set relay.token for a relay you run yourself).'
-        : agents.map((a) => `${a.info.name}: ${a.info.platform}, ${a.info.version} (CraftMCP ${a.info.plugin}, ${a.tools.length} tools)`).join('\n');
+        ? (scope && registry.list(owner).length > 0
+          ? 'No server of the projects this app may use is connected. The account owner can change which projects it may use on the CraftMCP dashboard.'
+          : 'No Minecraft server is connected. Install the CraftMCP plugin on the server and run /craftmcp pair there (or set relay.token for a relay you run yourself).')
+        : agents.map((a) => `${a.info.name}: ${a.info.platform}, ${a.info.version} (CraftMCP ${a.info.plugin}, ${a.tools.length} tools)`
+          + (scope ? `, project ${scope[a.info.name]}` : '')).join('\n');
       return { content: [{ type: 'text' as const, text }] };
     }
     let agent: Agent | undefined;
@@ -105,7 +111,7 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
     } else {
       const target = typeof args.server === 'string' ? args.server : undefined;
       delete args.server;
-      agent = target ? registry.get(owner, target) : undefined;
+      agent = target ? agents.find((a) => a.info.name === target) : undefined;
       if (!agent) {
         return error(target ? `No connected server is called ${target}.` : 'Say which server to use with the server argument.');
       }

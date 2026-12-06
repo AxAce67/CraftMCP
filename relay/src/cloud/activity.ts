@@ -46,13 +46,17 @@ export class ActivityLog {
   }
 
   /** Newest first. `before` is the id of the last entry of the previous page. */
-  async list(ownerId: string, options: { server?: string; limit?: number; before?: string } = {}): Promise<ActivityEntry[]> {
+  async list(ownerId: string, options: { server?: string; servers?: string[]; limit?: number; before?: string } = {}): Promise<ActivityEntry[]> {
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
     const params: unknown[] = [ownerId];
     let where = 'a.owner_id = $1';
     if (options.server) {
       params.push(options.server);
       where += ` and a.server = $${params.length}`;
+    }
+    if (options.servers) {
+      params.push(options.servers);
+      where += ` and a.server = any($${params.length})`;
     }
     if (options.before && /^\d+$/.test(options.before)) {
       params.push(options.before);

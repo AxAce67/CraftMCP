@@ -33,6 +33,7 @@ export interface Me {
 
 export interface Server {
   id: string;
+  projectId: string;
   name: string;
   platform: string;
   version: string;
@@ -67,6 +68,15 @@ export interface App {
   icon: string | null;
   createdAt: string;
   lastUsed: string | null;
+  /** null: every project. */
+  projects: string[] | null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  createdAt: string;
+  servers: number;
 }
 
 export const api = {
@@ -74,10 +84,12 @@ export const api = {
   servers: () => request<Server[]>('/api/v1/servers'),
   server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),
   renameServer: (id: string, name: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { name })),
+  moveServer: (id: string, projectId: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { projectId })),
   removeServer: (id: string) => request<void>(`/api/v1/servers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  activity: (q: { server?: string; before?: string; limit?: number } = {}) => {
+  activity: (q: { server?: string; project?: string; before?: string; limit?: number } = {}) => {
     const p = new URLSearchParams();
     if (q.server) p.set('server', q.server);
+    if (q.project) p.set('project', q.project);
     if (q.before) p.set('before', q.before);
     if (q.limit) p.set('limit', String(q.limit));
     return request<Activity[]>(`/api/v1/activity?${p}`);
@@ -85,7 +97,14 @@ export const api = {
   apps: () => request<App[]>('/api/v1/apps'),
   revokeApp: (id: string) => request<void>(`/api/v1/apps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   pairInfo: (code: string) => request<{ code: string; name: string; platform: string; version: string }>(`/api/v1/pair/${encodeURIComponent(code)}`),
-  pair: (code: string) => request<{ id: string; name: string }>('/api/v1/pair', json('POST', { code })),
+  pair: (code: string, project: { projectId?: string; newProject?: string } = {}) =>
+    request<{ id: string; name: string; projectId: string }>('/api/v1/pair', json('POST', { code, ...project })),
+  projects: () => request<Project[]>('/api/v1/projects'),
+  createProject: (name: string) => request<Project>('/api/v1/projects', json('POST', { name })),
+  renameProject: (id: string, name: string) => request<Project>(`/api/v1/projects/${encodeURIComponent(id)}`, json('PATCH', { name })),
+  removeProject: (id: string) => request<void>(`/api/v1/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setAccess: (clientId: string, projects: string[] | null) =>
+    request<{ projects: string[] | null }>(`/api/v1/access/${encodeURIComponent(clientId)}`, json('PUT', { projects })),
   oauthClient: (clientId: string) =>
     request<{ clientId: string; name: string; uri: string | null; icon: string | null }>(`/api/v1/oauth-client?client_id=${encodeURIComponent(clientId)}`),
 

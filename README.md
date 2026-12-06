@@ -80,6 +80,8 @@ answer approvals (the console always can).
 
 The [dashboard](https://craftmcp.aki.sh/dashboard) shows your servers and their tools, what the AI did
 and which AI apps are connected. You can rename or remove a server and disconnect an app there.
+Servers can be grouped into projects such as production and testing, and each AI app can be limited to
+some projects (chosen when you allow it, or later on the dashboard).
 
 ### With a relay you run yourself
 

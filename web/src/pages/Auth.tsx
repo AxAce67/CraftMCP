@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeftRight, Check, CheckCircle2, Server as ServerIcon } from 'lucide-react';
-import { api, ApiError, safeNext } from '../api';
+import { api, ApiError, safeNext, type Project } from '../api';
 import { useI18n } from '../i18n';
-import { AuthShell } from '../components/layout';
-import { AppIcon, Button, buttonClass, cx, ErrorText, Input, lift, Logo, Spinner } from '../components/ui';
+import { AuthShell, lastProject, rememberProject } from '../components/layout';
+import { ProjectPicker } from '../components/ProjectPicker';
+import { AppIcon, Button, buttonClass, cx, ErrorText, Input, lift, Logo, Select, Spinner } from '../components/ui';
+
+const NEW = '__new';
 
 function DiscordIcon() {
   return (
@@ -130,6 +133,19 @@ export function Pair() {
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [projects, setProjects] = useState<Project[]>();
+  const [choice, setChoice] = useState('');
+  const [newName, setNewName] = useState('');
+
+  useEffect(() => {
+    if (!info) return;
+    api.projects().then((list) => {
+      setProjects(list);
+      const last = lastProject();
+      setChoice(list.some((p) => p.id === last) ? last : list[0]?.id ?? NEW);
+      setNewName(list.length === 0 ? t('project.default') : '');
+    }, () => setProjects([]));
+  }, [!!info]);
 
   useEffect(() => {
     if (!code) {
@@ -149,9 +165,13 @@ export function Pair() {
   const connect = () => {
     setBusy(true);
     setError('');
-    api.pair(code).then((r) => setDone(r.name), (e) => {
+    api.pair(code, choice === NEW ? { newProject: newName.trim() } : { projectId: choice }).then((r) => {
+      rememberProject(r.projectId);
+      setDone(r.name);
+    }, (e) => {
       setBusy(false);
-      setError(e instanceof ApiError && e.status === 404 ? t('pair.unknown') : t('common.error'));
+      setError(e instanceof ApiError && e.status === 404 ? t('pair.unknown')
+        : e instanceof ApiError && e.status === 409 ? t('project.nameTaken') : t('common.error'));
     });
   };
 
@@ -193,9 +213,29 @@ export function Pair() {
                   </div>
                 </div>
                 <p className="mt-4 text-xs text-muted">{t('pair.code')}: <span className="font-mono text-fg">{code}</span></p>
+                {projects && (
+                  <div className="mt-5 space-y-2">
+                    <label className="block text-[13px] font-medium">
+                      {t('pair.project')}
+                      <Select value={choice} onChange={(e) => setChoice(e.target.value)} className="mt-1.5 h-9 w-full text-sm">
+                        {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        <option value={NEW}>{t('pair.newProject')}</option>
+                      </Select>
+                    </label>
+                    {choice === NEW && (
+                      <Input
+                        value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={40}
+                        placeholder={t('pair.newProjectName')} aria-label={t('pair.newProjectName')}
+                      />
+                    )}
+                  </div>
+                )}
                 <div className="mt-5 space-y-3">
                   <ErrorText>{error}</ErrorText>
-                  <Button variant="primary" size="lg" className="w-full" onClick={connect} busy={busy}>{t('pair.connect')}</Button>
+                  <Button
+                    variant="primary" size="lg" className="w-full" onClick={connect} busy={busy}
+                    disabled={!projects || (choice === NEW && !newName.trim())}
+                  >{t('pair.connect')}</Button>
                 </div>
               </>
             )}
@@ -213,15 +253,20 @@ export function Consent() {
   const [client, setClient] = useState<{ name: string; uri: string | null; icon: string | null } | null>(null);
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const [error, setError] = useState('');
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [access, setAccess] = useState<string[] | null>(null);
 
   useEffect(() => {
     api.oauthClient(clientId).then(setClient, () => setClient({ name: clientId, uri: null, icon: null }));
+    api.projects().then(setProjects, () => setProjects([]));
   }, [clientId]);
 
   const answer = (accept: boolean) => {
     setBusy(accept ? 'allow' : 'deny');
     setError('');
-    api.auth.consent(accept, location.search.slice(1)).then((r) => {
+    // Which projects it may use is saved first, so the app never sees more than was chosen.
+    const scoped = accept && projects.length > 0 ? api.setAccess(clientId, access) : Promise.resolve();
+    scoped.then(() => api.auth.consent(accept, location.search.slice(1))).then((r) => {
       const to = r.url ?? r.redirect_uri ?? r.redirectURI;
       if (!to) throw new Error('no redirect');
       window.location.assign(to);
@@ -256,12 +301,18 @@ export function Consent() {
             <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-ok" />{t('consent.can.2')}</li>
           </ul>
         </div>
+        {projects.length > 1 && (
+          <div className="mt-5">
+            <p className="mb-2 text-[13px] font-medium">{t('access.title')}</p>
+            <ProjectPicker projects={projects} value={access} onChange={setAccess} />
+          </div>
+        )}
         <p className="mt-4 text-xs text-muted">{t('consent.revoke')}</p>
         <div className="mt-6 space-y-3">
           <ErrorText>{error}</ErrorText>
           <div className="grid grid-cols-2 gap-3">
             <Button size="lg" onClick={() => answer(false)} busy={busy === 'deny'} disabled={!!busy}>{t('consent.deny')}</Button>
-            <Button variant="primary" size="lg" onClick={() => answer(true)} busy={busy === 'allow'} disabled={!!busy}>{t('consent.allow')}</Button>
+            <Button variant="primary" size="lg" onClick={() => answer(true)} busy={busy === 'allow'} disabled={!!busy || access?.length === 0}>{t('consent.allow')}</Button>
           </div>
         </div>
       </div>

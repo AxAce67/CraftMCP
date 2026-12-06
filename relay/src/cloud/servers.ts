@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 export interface PairedServer {
   id: string;
   ownerId: string;
+  projectId: string;
   name: string;
   platform: string;
   version: string;
@@ -33,15 +34,15 @@ export class ServerStore {
   }
 
   /** Registers a server for an account and returns its token. The name is made unique within the account. */
-  async create(ownerId: string, wanted: string, platform: string, version: string): Promise<{ server: PairedServer; token: string }> {
+  async create(ownerId: string, projectId: string, wanted: string, platform: string, version: string): Promise<{ server: PairedServer; token: string }> {
     const token = `cmcp_${randomBytes(32).toString('base64url')}`;
     const taken = new Set((await this.list(ownerId)).map((s) => s.name));
     let name = wanted;
     for (let i = 2; taken.has(name); i++) name = `${wanted.slice(0, 28)}-${i}`;
     const id = randomUUID();
     await this.db.query(
-      `insert into craftmcp_server (id, owner_id, name, token_hash, platform, version) values ($1, $2, $3, $4, $5, $6)`,
-      [id, ownerId, name, hash(token), platform, version],
+      `insert into craftmcp_server (id, owner_id, project_id, name, token_hash, platform, version) values ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, ownerId, projectId, name, hash(token), platform, version],
     );
     return { server: (await this.get(ownerId, id))!, token };
   }
@@ -72,6 +73,15 @@ export class ServerStore {
     }
   }
 
+  /** Moves a server to another project of the same account. */
+  async move(ownerId: string, id: string, projectId: string): Promise<PairedServer | null> {
+    const r = await this.db.query(
+      `update craftmcp_server set project_id = p.id from craftmcp_project p
+        where craftmcp_server.owner_id = $1 and craftmcp_server.id = $2 and p.owner_id = $1 and p.id = $3 returning craftmcp_server.*`,
+      [ownerId, id, projectId]);
+    return r.rows[0] ? row(r.rows[0]) : null;
+  }
+
   async remove(ownerId: string, id: string): Promise<PairedServer | null> {
     const r = await this.db.query(`delete from craftmcp_server where owner_id = $1 and id = $2 returning *`, [ownerId, id]);
     return r.rows[0] ? row(r.rows[0]) : null;
@@ -82,6 +92,7 @@ function row(r: Record<string, unknown>): PairedServer {
   return {
     id: String(r.id),
     ownerId: String(r.owner_id),
+    projectId: String(r.project_id ?? ''),
     name: String(r.name),
     platform: String(r.platform),
     version: String(r.version),

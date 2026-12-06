@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { startCloud, type CloudRelay } from '../src/cloud/index.js';
+import { ProjectStore } from '../src/cloud/projects.js';
 
 // Needs PostgreSQL: scripts/cloud-test.sh starts one in Docker and sets this.
 const DATABASE_URL = process.env.CRAFTMCP_TEST_DATABASE_URL;
@@ -52,7 +53,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
   }
 
   /** Pairs a fake server plugin and returns its token. */
-  async function pair(cookie: string, name: string): Promise<string> {
+  async function pair(cookie: string, name: string, extra: Record<string, string> = {}): Promise<string> {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}/pair`);
     sockets.push(ws);
     const messages: Record<string, string>[] = [];
@@ -64,7 +65,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     const info = await (await fetch(`${BASE}/api/v1/pair/${code}`, { headers: { cookie } })).json();
     expect(info.name).toBe(name);
     const done = await fetch(`${BASE}/api/v1/pair`, {
-      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ code }),
+      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ code, ...extra }),
     });
     expect(done.status).toBe(200);
     await until(() => messages.some((m) => m.type === 'paired'));
@@ -89,7 +90,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
   }
 
   /** The OAuth flow an MCP client goes through: register, authorize, consent, exchange the code. */
-  async function oauthToken(cookie: string): Promise<string> {
+  async function oauthToken(cookie: string, projects?: string[]): Promise<string> {
     const redirect = 'http://127.0.0.1:9/callback';
     const reg = await fetch(`${BASE}/api/auth/oauth2/register`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -98,6 +99,13 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     });
     expect(reg.status).toBeLessThan(300);
     const clientId = (await reg.json()).client_id as string;
+    if (projects) {
+      // what the consent page does before allowing
+      const set = await fetch(`${BASE}/api/v1/access/${clientId}`, {
+        method: 'PUT', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ projects }),
+      });
+      expect(set.status).toBe(200);
+    }
     const verifier = randomBytes(32).toString('base64url');
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const query = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: redirect,
@@ -224,6 +232,63 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect((await rename('new-name')).status).toBe(200);
     await closed;
     expect((await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: erin } })).json())[0].name).toBe('new-name');
+  });
+
+  it('groups servers into projects and limits apps to some of them', async () => {
+    const grace = await signIn('grace@example.com');
+    const send = (method: string, url: string, body?: unknown) => fetch(`${BASE}/api/v1${url}`, {
+      method, headers: { cookie: grace, origin: BASE, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const get = async (url: string) => (await fetch(`${BASE}/api/v1${url}`, { headers: { cookie: grace } })).json();
+    expect(await get('/projects')).toEqual([]);
+
+    // the first server goes to a default project
+    await connectAgent(await pair(grace, 'lobby'));
+    const [fallback] = await get('/projects');
+    expect(fallback).toMatchObject({ name: 'Main', servers: 1 });
+
+    expect((await send('POST', '/projects', { name: '  ' })).status).toBe(400);
+    const created = await send('POST', '/projects', { name: 'テスト環境' });
+    expect(created.status).toBe(201);
+    const test = await created.json();
+    expect((await send('POST', '/projects', { name: 'テスト環境' })).status).toBe(409);
+    await connectAgent(await pair(grace, 'staging', { projectId: test.id }));
+    const servers = await get('/servers');
+    expect(servers.map((s: { name: string; projectId: string }) => [s.name, s.projectId]))
+      .toEqual([['lobby', fallback.id], ['staging', test.id]]);
+
+    // an app limited to the test project sees only its server
+    const limited = await mcp(await oauthToken(grace, [test.id]));
+    const list = async () => ((await limited.callTool({ name: 'list_servers', arguments: {} })).content as { text: string }[])[0].text;
+    expect(await list()).toMatch(/^staging: .*project テスト環境$/);
+    expect((await limited.callTool({ name: 'read_file', arguments: {} })).isError).toBeFalsy();
+    const [app] = (await get('/apps')).filter((a: { projects: unknown }) => a.projects);
+    expect(app.projects).toEqual([test.id]);
+
+    // moving lobby into the project shows it at once; another account's project cannot be used
+    expect((await send('PATCH', `/servers/${servers[0].id}`, { projectId: 'nope' })).status).toBe(400);
+    expect((await send('PATCH', `/servers/${servers[0].id}`, { projectId: test.id })).status).toBe(200);
+    expect((await list()).split('\n').map((l) => l.split(':')[0])).toEqual(['lobby', 'staging']);
+    const lobbyCall = await limited.callTool({ name: 'read_file', arguments: { server: 'lobby' } });
+    expect(lobbyCall.isError).toBeFalsy();
+    expect((await get(`/activity?project=${test.id}`)).length).toBe(2);
+    expect(await get(`/activity?project=${fallback.id}`)).toEqual([]);
+
+    // only empty projects can be deleted; an app limited to nothing is refused
+    expect((await send('DELETE', `/projects/${test.id}`)).status).toBe(409);
+    expect((await send('DELETE', `/projects/${fallback.id}`)).status).toBe(204);
+    expect((await send('PUT', `/access/${app.clientId}`, { projects: [] })).status).toBe(400);
+    expect((await send('PUT', `/access/${app.clientId}`, { projects: null })).status).toBe(200);
+    expect((await get('/apps')).find((a: { clientId: string }) => a.clientId === app.clientId).projects).toBeNull();
+    await limited.close();
+  });
+
+  it('puts servers paired before projects into a default project', async () => {
+    const owner = (await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie: await signIn('henry@example.com') } })).json()).id;
+    await cloud.db.query(`insert into craftmcp_server (id, owner_id, name, token_hash) values ('legacy', $1, 'old', 'h-legacy')`, [owner]);
+    await new ProjectStore(cloud.db).migrate();
+    const r = await cloud.db.query(`select p.name from craftmcp_server s join craftmcp_project p on p.id = s.project_id where s.id = 'legacy'`);
+    expect(r.rows).toEqual([{ name: 'Main' }]);
   });
 
   it('needs a session for the API and serves the website', async () => {

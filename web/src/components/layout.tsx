@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { ChevronDown } from 'lucide-react';
-import { api, ApiError, type Me } from '../api';
+import { Check, ChevronDown, ChevronsUpDown, Plus, Settings2 } from 'lucide-react';
+import { api, ApiError, type Me, type Project } from '../api';
 import { useI18n } from '../i18n';
 import { Avatar, buttonClass, cx, LevelBadge, lift, Logo, Mark, Spinner, Wordmark } from './ui';
 import type { BrandName } from './brands';
@@ -152,19 +152,121 @@ export function useMe() {
   return c;
 }
 
+interface Projects {
+  projects: Project[] | undefined;
+  /** The project the dashboard shows; '' for all of them. */
+  current: string;
+  setCurrent: (id: string) => void;
+  reload: () => void;
+}
+
+const ProjectContext = createContext<Projects | null>(null);
+const CURRENT = 'craftmcp.project';
+
+export function useProjects() {
+  const c = useContext(ProjectContext);
+  if (!c) throw new Error('useProjects outside the dashboard');
+  return c;
+}
+
+/** The last project chosen on the dashboard, for the pairing page to suggest. */
+export function lastProject(): string {
+  try {
+    return localStorage.getItem(CURRENT) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function rememberProject(id: string) {
+  try {
+    localStorage.setItem(CURRENT, id);
+  } catch {
+    // private mode: remembered for this visit only
+  }
+}
+
+function useProjectState(): Projects {
+  const [projects, setProjects] = useState<Project[]>();
+  const [current, setCurrentState] = useState(lastProject);
+  const setCurrent = (id: string) => {
+    setCurrentState(id);
+    rememberProject(id);
+  };
+  const reload = () => {
+    api.projects().then(setProjects, () => setProjects([]));
+  };
+  useEffect(reload, []);
+  // A project deleted elsewhere falls back to all of them.
+  const valid = !projects || current === '' || projects.some((p) => p.id === current) ? current : '';
+  return { projects, current: valid, setCurrent, reload };
+}
+
+function useClickOutside(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) close();
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+  return ref;
+}
+
+const menu = 'absolute z-30 mt-1 rounded-md border border-line bg-card py-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)]';
+
+function ProjectSwitcher() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { projects, current, setCurrent } = useProjects();
+  const [open, setOpen] = useState(false);
+  const ref = useClickOutside(open, () => setOpen(false));
+  const chosen = projects?.find((p) => p.id === current);
+  const item = 'flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] hover:bg-subtle';
+  const pick = (id: string) => {
+    setCurrent(id);
+    setOpen(false);
+    navigate('/dashboard');
+  };
+  return (
+    <div ref={ref} className="relative min-w-0">
+      <button onClick={() => setOpen(!open)} className="flex max-w-[240px] items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-subtle">
+        <span className="truncate text-[13px] font-medium">{chosen?.name ?? t('project.all')}</span>
+        <ChevronsUpDown className="size-3.5 shrink-0 text-muted" />
+      </button>
+      {open && (
+        <div className={cx(menu, 'left-0 w-64')}>
+          <button onClick={() => pick('')} className={item}>
+            <span className="flex-1 truncate">{t('project.all')}</span>
+            {current === '' && <Check className="size-3.5 text-fg" />}
+          </button>
+          <div className="my-1 border-t border-line" />
+          <div className="max-h-72 overflow-y-auto">
+            {projects?.map((p) => (
+              <button key={p.id} onClick={() => pick(p.id)} className={item}>
+                <span className="flex-1 truncate">{p.name}</span>
+                <span className="text-xs text-muted tabular-nums">{p.servers}</span>
+                <Check className={cx('size-3.5', p.id === current ? 'text-fg' : 'invisible')} />
+              </button>
+            ))}
+          </div>
+          <div className="mt-1 border-t border-line pt-1">
+            <Link to="/dashboard/projects?new=1" onClick={() => setOpen(false)} className={cx(item, 'text-muted hover:text-fg')}><Plus className="size-3.5" />{t('project.new')}</Link>
+            <Link to="/dashboard/projects" onClick={() => setOpen(false)} className={cx(item, 'text-muted hover:text-fg')}><Settings2 className="size-3.5" />{t('project.manage')}</Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AccountMenu({ me }: { me: Me }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
+  const ref = useClickOutside(open, () => setOpen(false));
   const signOut = async () => {
     await api.auth.signOut().catch(() => {});
     navigate('/');
@@ -178,7 +280,7 @@ function AccountMenu({ me }: { me: Me }) {
         <ChevronDown className="size-3.5 text-muted" />
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-60 rounded-md border border-line bg-card py-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)]">
+        <div className={cx(menu, 'right-0 w-60')}>
           <div className="border-b border-line px-3 pt-1.5 pb-2">
             <p className="truncate text-[13px] font-medium">{me.name || me.email.split('@')[0]}</p>
             <p className="truncate text-xs text-muted">{me.email}</p>
@@ -203,6 +305,7 @@ export function DashboardLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [me, setMe] = useState<Me | null>(null);
+  const projects = useProjectState();
 
   const load = () => api.me().then(setMe, (e) => {
     if (e instanceof ApiError && e.status === 401) {
@@ -219,17 +322,21 @@ export function DashboardLayout() {
     { to: '/dashboard', label: t('dash.servers'), active: location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/servers') },
     { to: '/dashboard/activity', label: t('dash.activity') },
     { to: '/dashboard/apps', label: t('dash.apps') },
+    { to: '/dashboard/projects', label: t('dash.projects') },
     { to: '/dashboard/settings', label: t('dash.settings') },
   ];
 
   return (
     <MeContext.Provider value={{ me, reload: load }}>
+      <ProjectContext.Provider value={projects}>
       <div className="min-h-dvh">
         <header className="border-b border-line bg-bg">
           <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-3 px-5 sm:px-8">
             <Link to="/dashboard" className="flex items-center text-fg"><Logo size={22} /></Link>
             <span className="text-line-strong">/</span>
-            <span className="truncate text-[13px] font-medium">{me.name || me.email.split('@')[0]}</span>
+            <span className="hidden truncate text-[13px] text-muted sm:block">{me.name || me.email.split('@')[0]}</span>
+            <span className="hidden text-line-strong sm:block">/</span>
+            <ProjectSwitcher />
             <div className="ml-auto flex items-center gap-4">
               <Link to="/docs" className="hidden text-[13px] text-muted hover:text-fg sm:block">{t('nav.docs')}</Link>
               <AccountMenu me={me} />
@@ -256,6 +363,7 @@ export function DashboardLayout() {
           <Outlet />
         </main>
       </div>
+      </ProjectContext.Provider>
     </MeContext.Provider>
   );
 }

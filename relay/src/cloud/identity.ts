@@ -6,6 +6,7 @@ import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import nodemailer from 'nodemailer';
 import type { Pool } from 'pg';
 import { bearer, type Authenticator } from '../auth.js';
+import type { ProjectStore } from './projects.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -84,7 +85,7 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
 export type Identity = ReturnType<typeof createIdentity>;
 
 /** MCP clients sign in with OAuth; server plugins use the token they got when paired. */
-export function cloudAuthenticator(identity: Identity, servers: ServerStore, db: Pool): Authenticator {
+export function cloudAuthenticator(identity: Identity, servers: ServerStore, projects: ProjectStore, db: Pool): Authenticator {
   return {
     mcp: (serve) =>
       requireMcpAuth(identity.auth, async (request, claims) => {
@@ -99,7 +100,9 @@ export function cloudAuthenticator(identity: Identity, servers: ServerStore, db:
               'www-authenticate': `Bearer error="invalid_token", resource_metadata="${identity.resourceMetadata}"` },
           });
         }
-        return serve(request, { owner, clientId, token: bearer(request.headers.get('authorization')) ?? '' });
+        // Which servers this app may use (by project), looked up on every request so changes apply at once.
+        const scope = await projects.visible(owner, clientId);
+        return serve(request, { owner, clientId, token: bearer(request.headers.get('authorization')) ?? '', scope });
       }, { resource: identity.resource }),
     async agent(req) {
       const token = bearer(req.headers.authorization);

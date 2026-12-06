@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ChevronRight, Search, Server as ServerIcon } from 'lucide-react';
-import { api, ApiError, type Activity, type App, type Server } from '../api';
+import { ChevronRight, FolderClosed, Search, Server as ServerIcon } from 'lucide-react';
+import { api, ApiError, type Activity, type App, type Project, type Server } from '../api';
 import { useI18n, useRelativeTime } from '../i18n';
-import { PageTitle, useMe } from '../components/layout';
+import { PageTitle, useMe, useProjects } from '../components/layout';
+import { ProjectPicker } from '../components/ProjectPicker';
 import {
   AppIcon, Badge, Button, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, Spinner, Status, table,
 } from '../components/ui';
@@ -95,23 +96,35 @@ export function Overview() {
   const ago = useRelativeTime();
   const navigate = useNavigate();
   const { me } = useMe();
+  const { projects, current, setCurrent } = useProjects();
   const [servers] = useLoad(api.servers);
   const [apps] = useLoad(api.apps);
-  const [recent] = useLoad(() => api.activity({ limit: 200 }));
+  const [recent] = useLoad(() => api.activity({ limit: 200, project: current || undefined }), [current]);
   const [query, setQuery] = useState('');
+  const project = projects?.find((p) => p.id === current);
+  const inProject = servers?.filter((s) => !current || s.projectId === current);
   const dayAgo = Date.now() - 86_400_000;
   const stats: [string, number | undefined][] = [
-    [t('dash.stat.servers'), servers?.length],
-    [t('dash.stat.online'), servers?.filter((s) => s.online).length],
+    [t('dash.stat.servers'), inProject?.length],
+    [t('dash.stat.online'), inProject?.filter((s) => s.online).length],
     [t('dash.stat.calls'), recent?.filter((a) => new Date(a.at).getTime() > dayAgo).length],
-    [t('dash.stat.apps'), apps?.length],
+    [t('dash.stat.apps'), apps?.filter((a) => !current || !a.projects || a.projects.includes(current)).length],
   ];
   const marks: BrandName[] = ['claude', 'openai', 'gemini', 'cursor', 'vscode', 'copilot'];
-  const shown = servers?.filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = inProject?.filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()));
+  // With every project shown and more than one in use, the table is split by project.
+  const groups: [Project | null, Server[]][] = !shown ? []
+    : !current && projects && new Set(shown.map((s) => s.projectId)).size > 1
+      ? projects.map((p): [Project | null, Server[]] => [p, shown.filter((s) => s.projectId === p.id)]).filter(([, list]) => list.length > 0)
+      : [[null, shown]];
 
   return (
     <>
-      <PageTitle title={t('dash.servers')} description={t('dash.serversLead')} action={<AddServer />} />
+      <PageTitle
+        title={project ? <span className="flex items-center gap-2.5"><FolderClosed className="size-5 text-muted" />{project.name}</span> : t('dash.servers')}
+        description={project ? t('dash.serversLeadProject') : t('dash.serversLead')}
+        action={<AddServer />}
+      />
 
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
         {stats.map(([label, value]) => (
@@ -134,7 +147,7 @@ export function Overview() {
         </div>
       </div>
 
-      {servers && servers.length > 0 && (
+      {inProject && inProject.length > 0 && (
         <div className="relative mb-3 max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('dash.search')} className="h-8 pl-8 text-[13px]" />
@@ -142,7 +155,13 @@ export function Overview() {
       )}
 
       <Card>
-        {!shown ? <div className="px-5"><Spinner /></div> : servers!.length === 0 ? (
+        {!shown ? <div className="px-5"><Spinner /></div> : servers!.length > 0 && inProject!.length === 0 ? (
+          <Empty>
+            <span className="mx-auto mb-3 flex size-10 items-center justify-center rounded-lg border border-line bg-subtle"><FolderClosed className="size-4" /></span>
+            {t('project.empty')}
+            <span className="mt-1 block"><Rich text={t('dash.noServers.body')} /></span>
+          </Empty>
+        ) : servers!.length === 0 ? (
           <div className="px-5 py-12">
             <div className="text-center">
               <span className="mx-auto flex size-11 items-center justify-center rounded-lg border border-line bg-subtle text-muted"><ServerIcon className="size-5" /></span>
@@ -172,7 +191,17 @@ export function Overview() {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((s: Server) => (
+                {groups.map(([group, list]) => [
+                  group && (
+                    <tr key={group.id}>
+                      <td colSpan={6} className="border-b border-line bg-subtle px-5 py-1.5">
+                        <button onClick={() => setCurrent(group.id)} className="flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg">
+                          <FolderClosed className="size-3.5" />{group.name}<span className="font-normal">· {t('project.count', { n: list.length })}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ),
+                  ...list.map((s: Server) => (
                   <tr key={s.id} onClick={() => navigate(`/dashboard/servers/${s.id}`)} className={cx(table.row, 'cursor-pointer hover:bg-subtle')}>
                     <td className={table.td}>
                       <span className="flex items-center gap-3">
@@ -191,7 +220,8 @@ export function Overview() {
                     <td className={cx(table.td, 'hidden whitespace-nowrap text-muted md:table-cell')}>{s.online ? '—' : ago(s.lastSeen)}</td>
                     <td className={cx(table.td, 'w-8 text-muted')}><ChevronRight className="size-4" /></td>
                   </tr>
-                ))}
+                  )),
+                ])}
               </tbody>
             </table>
           </div>
@@ -221,6 +251,7 @@ export function ServerPage() {
   const ago = useRelativeTime();
   const navigate = useNavigate();
   const { id = '' } = useParams();
+  const { projects, reload: reloadProjects } = useProjects();
   const [server, reload, loadError] = useLoad(() => api.server(id), [id]);
   const [activity] = useLoad(() => (server ? api.activity({ server: server.name, limit: 10 }) : Promise.resolve([])), [server?.name]);
   const [renaming, setRenaming] = useState(false);
@@ -246,15 +277,30 @@ export function ServerPage() {
   };
   const remove = () => {
     setBusy(true);
-    api.removeServer(server.id).then(() => navigate('/dashboard'), () => setBusy(false));
+    api.removeServer(server.id).then(() => {
+      reloadProjects();
+      navigate('/dashboard');
+    }, () => setBusy(false));
+  };
+  const move = (projectId: string) => {
+    setError('');
+    api.moveServer(server.id, projectId).then(() => {
+      reload();
+      reloadProjects();
+    }, () => setError(t('common.error')));
   };
 
   const facts: [string, ReactNode][] = [
-    [t('server.status'), <Status online={server.online} label={server.online ? t('server.online') : t('server.offline')} />],
+    [t('server.status'), <span className="flex items-center gap-2"><Status online={server.online} label={server.online ? t('server.online') : t('server.offline')} />
+      {!server.online && server.lastSeen && <span className="text-muted">· {ago(server.lastSeen)}</span>}</span>],
+    [t('project.field'), (
+      <Select value={server.projectId} onChange={(e) => move(e.target.value)} className="-my-1 h-7 max-w-full" aria-label={t('project.field')}>
+        {projects?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </Select>
+    )],
     [t('server.version'), server.version || '—'],
     [t('server.plugin'), server.plugin ? `CraftMCP ${server.plugin}` : '—'],
     [t('server.paired'), new Date(server.createdAt).toLocaleDateString(lang)],
-    [t('server.lastSeen'), server.online ? '—' : ago(server.lastSeen)],
     [t('server.id'), <code className="font-mono text-xs">{server.id}</code>],
   ];
 
@@ -363,6 +409,8 @@ export function ActivityPage() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const server = params.get('server') ?? '';
+  const { current } = useProjects();
+  const project = current || undefined;
   const [servers] = useLoad(api.servers);
   const [rows, setRows] = useState<Activity[] | null>(null);
   const [more, setMore] = useState(false);
@@ -371,16 +419,16 @@ export function ActivityPage() {
 
   useEffect(() => {
     setRows(null);
-    api.activity({ server: server || undefined, limit: PAGE }).then((r) => {
+    api.activity({ server: server || undefined, project, limit: PAGE }).then((r) => {
       setRows(r);
       setMore(r.length === PAGE);
     }, () => setRows([]));
-  }, [server]);
+  }, [server, current]);
 
   const loadMore = () => {
     if (!rows?.length) return;
     setBusy(true);
-    api.activity({ server: server || undefined, limit: PAGE, before: rows[rows.length - 1].id }).then((r) => {
+    api.activity({ server: server || undefined, project, limit: PAGE, before: rows[rows.length - 1].id }).then((r) => {
       setRows([...rows, ...r]);
       setMore(r.length === PAGE);
       setBusy(false);
@@ -395,7 +443,7 @@ export function ActivityPage() {
         action={
           <Select value={server} onChange={(e) => setParams(e.target.value ? { server: e.target.value } : {})}>
             <option value="">{t('activity.allServers')}</option>
-            {servers?.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+            {servers?.filter((s) => !current || s.projectId === current).map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
           </Select>
         }
       />
@@ -415,6 +463,19 @@ export function Apps() {
   const [apps, reload] = useLoad(api.apps);
   const [revoking, setRevoking] = useState<App | null>(null);
   const [busy, setBusy] = useState(false);
+  const { projects } = useProjects();
+  const [editing, setEditing] = useState<App | null>(null);
+  const [access, setAccess] = useState<string[] | null>(null);
+  const names = (ids: string[]) => ids.map((id) => projects?.find((p) => p.id === id)?.name).filter(Boolean).join(', ');
+  const saveAccess = () => {
+    if (!editing || (access && access.length === 0)) return;
+    setBusy(true);
+    api.setAccess(editing.clientId, access).then(() => {
+      setBusy(false);
+      setEditing(null);
+      reload();
+    }, () => setBusy(false));
+  };
 
   const revoke = () => {
     if (!revoking) return;
@@ -438,7 +499,8 @@ export function Apps() {
                 <thead>
                   <tr>
                     <th className={table.th}>{t('apps.app')}</th>
-                    <th className={table.th}>{t('apps.connected')}</th>
+                    <th className={table.th}>{t('access.title')}</th>
+                    <th className={cx(table.th, 'hidden md:table-cell')}>{t('apps.connected')}</th>
                     <th className={table.th}>{t('apps.lastUsed')}</th>
                     <th className={table.th} />
                   </tr>
@@ -452,7 +514,13 @@ export function Apps() {
                           <span className="font-medium">{a.name}</span>
                         </span>
                       </td>
-                      <td className={cx(table.td, 'whitespace-nowrap text-muted')}>{new Date(a.createdAt).toLocaleDateString(lang)}</td>
+                      <td className={table.td}>
+                        <span className="flex items-center gap-2">
+                          <span className={cx('max-w-[220px] truncate', !a.projects && 'text-muted')}>{a.projects ? names(a.projects) || '—' : t('access.all')}</span>
+                          <button onClick={() => { setAccess(a.projects); setEditing(a); }} className="text-xs text-accent hover:underline">{t('access.edit')}</button>
+                        </span>
+                      </td>
+                      <td className={cx(table.td, 'hidden whitespace-nowrap text-muted md:table-cell')}>{new Date(a.createdAt).toLocaleDateString(lang)}</td>
                       <td className={cx(table.td, 'whitespace-nowrap text-muted')}>{a.lastUsed ? ago(a.lastUsed) : t('apps.never')}</td>
                       <td className={cx(table.td, 'text-right')}><Button size="sm" variant="danger-outline" onClick={() => setRevoking(a)}>{t('apps.revoke')}</Button></td>
                     </tr>
@@ -467,6 +535,131 @@ export function Apps() {
         title={`${t('apps.revokeConfirm')}: ${revoking?.name ?? ''}`} confirmLabel={t('apps.revoke')}
       >
         {t('apps.lead')}
+      </Dialog>
+      <Dialog
+        open={!!editing} onClose={() => setEditing(null)} onConfirm={saveAccess} busy={busy} confirmVariant="primary"
+        title={t('access.dialog', { name: editing?.name ?? '' })} confirmLabel={t('server.save')}
+      >
+        {projects && <div className="mt-3"><ProjectPicker projects={projects} value={access} onChange={setAccess} /></div>}
+      </Dialog>
+    </>
+  );
+}
+
+export function ProjectsPage() {
+  const { t, lang } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const { projects, reload, current, setCurrent } = useProjects();
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [renaming, setRenaming] = useState<Project | null>(null);
+  const [deleting, setDeleting] = useState<Project | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const creating = params.get('new') === '1';
+
+  const fail = (e: unknown) => {
+    setBusy(false);
+    setError(e instanceof ApiError && e.status === 409 ? t('project.nameTaken') : t('common.error'));
+  };
+  const close = () => {
+    setParams({});
+    setRenaming(null);
+    setError('');
+  };
+  const save = () => {
+    if (!name.trim()) return;
+    setBusy(true);
+    setError('');
+    (renaming ? api.renameProject(renaming.id, name.trim()) : api.createProject(name.trim())).then((p) => {
+      setBusy(false);
+      close();
+      reload();
+      if (!renaming) {
+        setCurrent(p.id);
+        navigate('/dashboard');
+      }
+    }, fail);
+  };
+  const remove = () => {
+    if (!deleting) return;
+    setBusy(true);
+    api.removeProject(deleting.id).then(() => {
+      setBusy(false);
+      if (current === deleting.id) setCurrent('');
+      setDeleting(null);
+      reload();
+    }, (e) => {
+      setBusy(false);
+      setDeleting(null);
+      setError(e instanceof ApiError && e.status === 409 ? t('project.notEmpty') : t('common.error'));
+    });
+  };
+
+  return (
+    <>
+      <PageTitle
+        title={t('dash.projects')} description={t('project.lead')}
+        action={<Button variant="primary" onClick={() => { setName(''); setError(''); setParams({ new: '1' }); }}>{t('project.new')}</Button>}
+      />
+      {error && !creating && !renaming && <div className="mb-4"><ErrorText>{error}</ErrorText></div>}
+      <Card>
+        {!projects ? <div className="px-5"><Spinner /></div>
+          : projects.length === 0 ? <Empty>{t('project.empty')}</Empty>
+          : (
+            <div className={table.wrap}>
+              <table className={table.table}>
+                <thead>
+                  <tr>
+                    <th className={table.th}>{t('project.name')}</th>
+                    <th className={table.th}>{t('project.servers')}</th>
+                    <th className={cx(table.th, 'hidden md:table-cell')}>{t('project.created')}</th>
+                    <th className={table.th} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {projects.map((p) => (
+                    <tr key={p.id} className={table.row}>
+                      <td className={table.td}>
+                        <button onClick={() => { setCurrent(p.id); navigate('/dashboard'); }} className="flex items-center gap-2.5 font-medium hover:underline">
+                          <span className="flex size-7 items-center justify-center rounded-md border border-line bg-subtle text-muted"><FolderClosed className="size-3.5" /></span>
+                          {p.name}
+                        </button>
+                      </td>
+                      <td className={cx(table.td, 'text-muted tabular-nums')}>{p.servers}</td>
+                      <td className={cx(table.td, 'hidden whitespace-nowrap text-muted md:table-cell')}>{new Date(p.createdAt).toLocaleDateString(lang)}</td>
+                      <td className={cx(table.td, 'text-right whitespace-nowrap')}>
+                        <span className="inline-flex gap-2">
+                          <Button size="sm" onClick={() => { setName(p.name); setError(''); setRenaming(p); }}>{t('project.rename')}</Button>
+                          <Button size="sm" variant="danger-outline" disabled={p.servers > 0} title={p.servers > 0 ? t('project.notEmpty') : undefined} onClick={() => setDeleting(p)}>{t('project.delete')}</Button>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </Card>
+
+      <Dialog
+        open={creating || !!renaming} onClose={close} onConfirm={save} busy={busy} confirmVariant="primary"
+        title={renaming ? t('project.rename') : t('project.new')} confirmLabel={renaming ? t('server.save') : t('project.create')}
+      >
+        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="mt-3">
+          <label className="block text-[13px] font-medium text-fg">
+            {t('project.name')}
+            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="mt-1.5" />
+          </label>
+          <p className="mt-1.5 text-xs">{t('project.nameHint')}</p>
+          {error && <div className="mt-2"><ErrorText>{error}</ErrorText></div>}
+        </form>
+      </Dialog>
+      <Dialog
+        open={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove} busy={busy}
+        title={t('project.deleteConfirm', { name: deleting?.name ?? '' })} confirmLabel={t('project.delete')}
+      >
+        {t('project.deleteBody')}
       </Dialog>
     </>
   );

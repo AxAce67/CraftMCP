@@ -5,6 +5,7 @@ import { ActivityLog } from './activity.js';
 import { cloudAuthenticator, createIdentity, type IdentityHooks } from './identity.js';
 import { Pairings } from './pairing.js';
 import { cloudRoutes } from './routes.js';
+import { ProjectStore } from './projects.js';
 import { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -24,15 +25,17 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
   await runMigrations();
   const servers = new ServerStore(db);
   await servers.migrate();
+  const projects = new ProjectStore(db);
+  await projects.migrate();
   const activity = new ActivityLog(db, log);
   await activity.migrate();
   const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
   const relay = createRelay({
     ...options,
-    auth: cloudAuthenticator(identity, servers, db),
+    auth: cloudAuthenticator(identity, servers, projects, db),
     log,
     record: (call) => activity.record(call),
-    routes: cloudRoutes({ settings, identity, servers, activity, pairings, db, log }),
+    routes: cloudRoutes({ settings, identity, servers, projects, activity, pairings, db, log }),
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
   hooks.userDeleted = (userId) => {

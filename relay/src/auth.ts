@@ -6,6 +6,8 @@ export interface Caller {
   owner: string;
   clientId: string;
   token: string;
+  /** The servers this caller may use, by name, with the project each is in. Absent: all of the owner's servers. */
+  scope?: Record<string, string>;
 }
 
 /** A server plugin connecting: whose it is, and the name the relay already knows for it (paired servers). */

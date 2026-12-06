@@ -8,6 +8,7 @@ import type { AgentRegistry } from '../agents.js';
 import type { ActivityLog } from './activity.js';
 import type { Identity } from './identity.js';
 import { normaliseCode, type Pairings } from './pairing.js';
+import { projectName, type ProjectStore } from './projects.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -15,6 +16,7 @@ interface Deps {
   settings: CloudSettings;
   identity: Identity;
   servers: ServerStore;
+  projects: ProjectStore;
   activity: ActivityLog;
   pairings: Pairings;
   db: Pool;
@@ -43,7 +45,7 @@ function fromFetch(handler: (request: Request) => Promise<Response>, origin: str
 
 /** The website, its JSON API (/api/v1) and Better Auth (/api/auth). */
 export function cloudRoutes(deps: Deps) {
-  const { settings, identity, servers, activity, pairings, db, log } = deps;
+  const { settings, identity, servers, projects, activity, pairings, db, log } = deps;
   const { auth } = identity;
 
   const requireSession = async (req: ExRequest, res: ExResponse, next: NextFunction) => {
@@ -108,7 +110,7 @@ export function cloudRoutes(deps: Deps) {
     const serverJson = (s: Awaited<ReturnType<ServerStore['list']>>[number], ownerId: string) => {
       const agent = registry.get(ownerId, s.name);
       return {
-        id: s.id, name: s.name, platform: s.platform, version: agent?.info.version ?? s.version,
+        id: s.id, projectId: s.projectId, name: s.name, platform: s.platform, version: agent?.info.version ?? s.version,
         plugin: agent?.info.plugin ?? null, online: !!agent, allowed: agent?.info.allowed ?? [],
         tools: agent?.tools.length ?? null, createdAt: s.createdAt, lastSeen: agent ? new Date() : s.lastSeen,
       };
@@ -132,15 +134,28 @@ export function cloudRoutes(deps: Deps) {
     }));
 
     api.patch('/servers/:id', wrap(async (req, res) => {
-      const name = String(req.body?.name ?? '').trim();
-      if (!NAME.test(name)) {
-        res.status(400).json({ error: 'invalid name' });
-        return;
-      }
       const ownerId = user(req).id;
       const before = await servers.get(ownerId, String(req.params.id));
       if (!before) {
         res.status(404).json({ error: 'not found' });
+        return;
+      }
+      if (req.body?.projectId !== undefined) {
+        const moved = await servers.move(ownerId, before.id, String(req.body.projectId));
+        if (!moved) {
+          res.status(400).json({ error: 'unknown project' });
+          return;
+        }
+        // Apps limited to some projects may gain or lose this server.
+        registry.emit('change');
+        if (req.body?.name === undefined) {
+          res.json(serverJson(moved, ownerId));
+          return;
+        }
+      }
+      const name = String(req.body?.name ?? '').trim();
+      if (!NAME.test(name)) {
+        res.status(400).json({ error: 'invalid name' });
         return;
       }
       const after = await servers.rename(ownerId, before.id, name);
@@ -168,6 +183,9 @@ export function cloudRoutes(deps: Deps) {
     api.get('/activity', wrap(async (req, res) => {
       res.json(await activity.list(user(req).id, {
         server: req.query.server ? String(req.query.server) : undefined,
+        servers: req.query.project
+          ? (await servers.list(user(req).id)).filter((s) => s.projectId === String(req.query.project)).map((s) => s.name)
+          : undefined,
         limit: req.query.limit ? Number(req.query.limit) : undefined,
         before: req.query.before ? String(req.query.before) : undefined,
       }));
@@ -180,9 +198,10 @@ export function cloudRoutes(deps: Deps) {
            from "oauthConsent" c left join "oauthClient" o on o."clientId" = c."clientId"
           where c."userId" = $1 order by c."createdAt" desc`, [ownerId]);
       const used = await activity.lastUsed(ownerId);
+      const access = await projects.accessAll(ownerId);
       res.json(r.rows.map((x) => ({
         id: x.id, clientId: x.clientId, name: x.name || x.clientId, uri: x.uri ?? null, icon: x.icon ?? null,
-        createdAt: x.createdAt, lastUsed: used.get(x.clientId) ?? null,
+        createdAt: x.createdAt, lastUsed: used.get(x.clientId) ?? null, projects: access.get(x.clientId) ?? null,
       })));
     }));
 
@@ -196,6 +215,7 @@ export function cloudRoutes(deps: Deps) {
       }
       await db.query(`delete from "oauthRefreshToken" where "userId" = $1 and "clientId" = $2`, [ownerId, clientId]);
       await db.query(`delete from "oauthAccessToken" where "userId" = $1 and "clientId" = $2`, [ownerId, clientId]);
+      await projects.setAccess(ownerId, clientId, null);
       log(`access of ${clientId} revoked by ${ownerId}`);
       res.status(204).end();
     }));
@@ -218,10 +238,101 @@ export function cloudRoutes(deps: Deps) {
         return;
       }
       const u = user(req);
-      const { server, token } = await servers.create(u.id, pending.info.name, pending.info.platform, pending.info.version);
+      let project = null;
+      if (req.body?.newProject !== undefined) {
+        const name = projectName(req.body.newProject);
+        project = name ? await projects.create(u.id, name) : null;
+        if (!project) {
+          res.status(name ? 409 : 400).json({ error: name ? 'name taken' : 'invalid project name' });
+          return;
+        }
+      } else if (req.body?.projectId) {
+        project = await projects.get(u.id, String(req.body.projectId));
+        if (!project) {
+          res.status(400).json({ error: 'unknown project' });
+          return;
+        }
+      }
+      project ??= await projects.fallback(u.id);
+      const { server, token } = await servers.create(u.id, project.id, pending.info.name, pending.info.platform, pending.info.version);
       pairings.complete(code, token, server.name, u.email);
       log(`server ${server.name} paired to ${u.id}`);
-      res.json({ id: server.id, name: server.name });
+      res.json({ id: server.id, name: server.name, projectId: project.id });
+    }));
+
+    const projectJson = (p: { id: string; name: string; createdAt: Date; servers?: number }) =>
+      ({ id: p.id, name: p.name, createdAt: p.createdAt, servers: p.servers ?? 0 });
+
+    api.get('/projects', wrap(async (req, res) => {
+      res.json((await projects.list(user(req).id)).map(projectJson));
+    }));
+
+    api.post('/projects', wrap(async (req, res) => {
+      const name = projectName(req.body?.name);
+      if (!name) {
+        res.status(400).json({ error: 'invalid name' });
+        return;
+      }
+      if ((await projects.list(user(req).id)).length >= 50) {
+        res.status(400).json({ error: 'too many projects' });
+        return;
+      }
+      const p = await projects.create(user(req).id, name);
+      if (!p) {
+        res.status(409).json({ error: 'name taken' });
+        return;
+      }
+      res.status(201).json(projectJson(p));
+    }));
+
+    api.patch('/projects/:id', wrap(async (req, res) => {
+      const name = projectName(req.body?.name);
+      if (!name) {
+        res.status(400).json({ error: 'invalid name' });
+        return;
+      }
+      const p = await projects.rename(user(req).id, String(req.params.id), name);
+      if (p === 'taken') {
+        res.status(409).json({ error: 'name taken' });
+        return;
+      }
+      if (!p) {
+        res.status(404).json({ error: 'not found' });
+        return;
+      }
+      res.json(projectJson(p));
+    }));
+
+    api.delete('/projects/:id', wrap(async (req, res) => {
+      const p = await projects.remove(user(req).id, String(req.params.id));
+      if (p === 'not-empty') {
+        res.status(409).json({ error: 'the project still has servers' });
+        return;
+      }
+      if (!p) {
+        res.status(404).json({ error: 'not found' });
+        return;
+      }
+      registry.emit('change');
+      res.status(204).end();
+    }));
+
+    // Which projects an AI app may use: set on the consent page before allowing, and on the dashboard.
+    api.put('/access/:clientId', wrap(async (req, res) => {
+      const clientId = String(req.params.clientId);
+      const known = await db.query(`select 1 from "oauthClient" where "clientId" = $1`, [clientId]);
+      if (!known.rowCount) {
+        res.status(404).json({ error: 'unknown app' });
+        return;
+      }
+      const list = req.body?.projects;
+      const ids = list === null ? null : Array.isArray(list) ? list.map(String).slice(0, 50) : undefined;
+      if (ids === undefined || !(await projects.setAccess(user(req).id, clientId, ids))) {
+        res.status(400).json({ error: 'choose at least one project' });
+        return;
+      }
+      registry.emit('change');
+      res.json({ projects: await projects.access(user(req).id, clientId) });
     }));
 
     api.use((_req, res) => {
