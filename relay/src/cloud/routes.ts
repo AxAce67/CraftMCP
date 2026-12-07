@@ -6,6 +6,8 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import type { Pool } from 'pg';
 import type { AgentRegistry } from '../agents.js';
 import type { ActivityLog } from './activity.js';
+import type { LiveFeed } from './live.js';
+import { randomUUID } from 'node:crypto';
 import type { Identity } from './identity.js';
 import { isLang } from './lang.js';
 import { normaliseCode, type Pairings } from './pairing.js';
@@ -24,6 +26,7 @@ interface Deps {
   notifier: Notifier;
   profiles: ProfileStore;
   activity: ActivityLog;
+  live: LiveFeed;
   pairings: Pairings;
   releases: Releases;
   db: Pool;
@@ -52,7 +55,7 @@ function fromFetch(handler: (request: Request) => Promise<Response>, origin: str
 
 /** The website, its JSON API (/api/v1) and Better Auth (/api/auth). */
 export function cloudRoutes(deps: Deps) {
-  const { settings, identity, servers, projects, activity, pairings, releases, notifier, profiles, db, log } = deps;
+  const { settings, identity, servers, projects, activity, live, pairings, releases, notifier, profiles, db, log } = deps;
   const { auth } = identity;
 
   const requireSession = async (req: ExRequest, res: ExResponse, next: NextFunction) => {
@@ -277,6 +280,71 @@ export function cloudRoutes(deps: Deps) {
         tools: agent?.tools.length ?? null, createdAt: s.createdAt, lastSeen: agent ? new Date() : s.lastSeen,
       };
     };
+
+    // The AI's tool calls as they happen (server-sent events): the running ones first, then each start and end.
+    api.get('/live', (req, res) => {
+      const owner = user(req).id;
+      const send = (e: unknown) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache, no-transform',
+        'x-accel-buffering': 'no',
+      });
+      const off = live.subscribe(owner, send);
+      if (!off) {
+        res.end('event: busy\ndata: {}\n\n');
+        return;
+      }
+      res.write('retry: 5000\n\n');
+      for (const e of live.runningOf(owner)) send(e);
+      const ping = setInterval(() => res.write(': ping\n\n'), 25_000);
+      req.on('close', () => {
+        off();
+        clearInterval(ping);
+      });
+    });
+
+    // World backups from the dashboard: the same tools the AI uses, so the plugin's levels and approvals apply.
+    api.post('/servers/:id/worlds', wrap(async (req, res) => {
+      const u = user(req);
+      const s = await servers.get(u.id, String(req.params.id));
+      const agent = s && registry.get(u.id, s.name);
+      if (!s || !agent) {
+        res.status(404).json({ error: 'the server is not connected' });
+        return;
+      }
+      const tool = String(req.body?.tool ?? '');
+      const allowed: Record<string, string[]> = {
+        list_world_backups: [],
+        backup_world: ['world'],
+        restore_world: ['backup', 'world', 'x1', 'z1', 'x2', 'z2'],
+        cancel_world_restore: ['world'],
+      };
+      if (!Object.hasOwn(allowed, tool) || !agent.tools.some((t) => t.name === tool)) {
+        res.status(400).json({ error: 'this server does not offer that' });
+        return;
+      }
+      const args: Record<string, unknown> = {};
+      const given = (req.body?.args ?? {}) as Record<string, unknown>;
+      for (const key of allowed[tool]) {
+        const v = given[key];
+        if (typeof v === 'string' && v.length <= 200 && v !== '') args[key] = v;
+        else if (typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= 30_000_000) args[key] = v;
+      }
+      const client = 'Dashboard';
+      // Opening the page lists the backups; only what changes something is shown as activity.
+      const quiet = tool === 'list_world_backups';
+      const id = randomUUID();
+      const started = Date.now();
+      if (!quiet) live.start({ id, owner: u.id, server: s.name, tool, client, at: started });
+      const result = await agent.call(tool, args, client, 180_000);
+      const record = { id, owner: u.id, server: s.name, tool, client, clientId: '', ok: !result.isError, ms: Date.now() - started };
+      if (!quiet) {
+        activity.record(record);
+        live.end(record);
+      }
+      res.json({ ok: !result.isError, text: result.text });
+    }));
 
     api.get('/servers', wrap(async (req, res) => {
       res.json((await servers.list(user(req).id)).map((s) => serverJson(s, user(req).id)));

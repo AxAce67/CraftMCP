@@ -358,6 +358,51 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect(await (await fetch(`${BASE}/api/v1/approvals`, { headers: { cookie: judy } })).json()).toEqual([]);
   });
 
+  it('runs world backup tools from the dashboard and streams calls live', async () => {
+    const kim = await signIn('kim@example.com');
+    const ws = await connectAgent(await pair(kim, 'kim-srv'), 'backup_world');
+    const calls: Record<string, unknown>[] = [];
+    ws.on('message', (d) => {
+      const m = JSON.parse(d.toString());
+      if (m.type === 'call') calls.push(m);
+    });
+    const id = (await (await fetch(`${BASE}/api/v1/servers`, { headers: { cookie: kim } })).json())[0].id as string;
+
+    const ctrl = new AbortController();
+    const stream = await fetch(`${BASE}/api/v1/live`, { headers: { cookie: kim }, signal: ctrl.signal });
+    expect(stream.headers.get('content-type')).toContain('text/event-stream');
+    const reader = stream.body!.getReader();
+    let seen = '';
+    const pump = (async () => {
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          seen += new TextDecoder().decode(value);
+        }
+      } catch { /* aborted */ }
+    })();
+
+    const run = (cookie: string, body: unknown) => fetch(`${BASE}/api/v1/servers/${id}/worlds`, {
+      method: 'POST', headers: { cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const ok = await run(kim, { tool: 'backup_world', args: { world: 'world', extra: 'dropped', x1: 'not a number' } });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ ok: true, text: 'ran backup_world' });
+    expect(calls.at(-1)).toMatchObject({ tool: 'backup_world', arguments: { world: 'world' } });
+    expect(Object.keys(calls.at(-1)!.arguments as object)).toEqual(['world']);
+    expect((await run(kim, { tool: 'restore_world', args: { backup: 'x.zip' } })).status).toBe(400);
+    expect((await run(kim, { tool: 'run_command', args: { command: 'stop' } })).status).toBe(400);
+    expect((await run(await signIn('lee@example.com'), { tool: 'backup_world' })).status).toBe(404);
+
+    await until(() => /"kind":"end"[^\n]*"tool":"backup_world"/.test(seen));
+    expect(seen).toMatch(/"kind":"start"[^\n]*"server":"kim-srv"[^\n]*"client":"Dashboard"/);
+    ctrl.abort();
+    await pump;
+    const activity = await (await fetch(`${BASE}/api/v1/activity`, { headers: { cookie: kim } })).json();
+    expect(activity[0]).toMatchObject({ server: 'kim-srv', tool: 'backup_world', client: 'Dashboard', ok: true });
+  });
+
   it('notifies by email about approvals and offline servers', async () => {
     const kate = await signIn('kate@example.com');
     const put = (body: unknown) => fetch(`${BASE}/api/v1/notifications`, {

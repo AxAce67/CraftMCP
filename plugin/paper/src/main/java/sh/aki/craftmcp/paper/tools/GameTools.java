@@ -194,7 +194,7 @@ public final class GameTools {
 
     private final class Moderate extends BaseTool {
         Moderate() {
-            super("moderate_player", Level.DANGEROUS, "Warns, kicks, bans (for a while or for good) or unbans a"
+            super("moderate_player", Level.COMMAND, "Warns, kicks, bans (for a while or for good) or unbans a"
                     + " player. A warning is a red message to them; the others need approval.", Schema.object()
                     .string("player", "The player's name.", true)
                     .string("action", "warn, kick, ban or unban.", true)
@@ -278,7 +278,7 @@ public final class GameTools {
 
     private final class WorldRule extends BaseTool {
         WorldRule() {
-            super("world_rule", Level.DANGEROUS, "Changes a world: the time and the weather (command level), or the"
+            super("world_rule", Level.COMMAND, "Changes a world: the time and the weather (command level), or the"
                     + " difficulty, a game rule or the world border (dangerous, needs approval). See world_settings for"
                     + " the current values.", Schema.object()
                     .string("setting", "time, weather, difficulty, gamerule or border.", true)

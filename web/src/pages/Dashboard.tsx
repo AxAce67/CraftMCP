@@ -6,6 +6,7 @@ import { api, ApiError, type Activity, type App, type Approval, type Notificatio
 import { LANGS, useI18n, useRelativeTime, type Lang } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
+import { LivePanel, WorldBackups } from '../components/Live';
 import {
   AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, SOCIAL_NAMES, SocialIcon, Spinner, Status, table,
 } from '../components/ui';
@@ -145,6 +146,8 @@ export function Overview() {
           </div>
         ))}
       </div>
+
+      <div className="mb-6"><LivePanel /></div>
 
       <div className="relative mb-8 overflow-hidden rounded-lg border border-line bg-subtle">
         <div aria-hidden className="bg-dots absolute inset-0 [mask-image:linear-gradient(90deg,transparent_40%,#000)]" />
@@ -350,6 +353,16 @@ export function ServerPage() {
           ))}
         </dl>
       </Card>
+
+      <Section title={t('live.title')} description={t('live.lead')}>
+        <LivePanel server={server.name} />
+      </Section>
+
+      {server.online && server.toolList.some((tool) => tool.name === 'list_world_backups') && (
+        <Section title={t('worlds.title')} description={t('worlds.lead')}>
+          <WorldBackups serverId={server.id} serverName={server.name} />
+        </Section>
+      )}
 
       <Section
         title={t('server.tools')}

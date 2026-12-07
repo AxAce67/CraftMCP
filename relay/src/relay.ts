@@ -20,6 +20,7 @@ export interface RelayOptions {
   routes?: (app: Express, registry: AgentRegistry) => void;
   /** Called after every tool call (activity log). */
   record?: McpOptions['record'];
+  started?: McpOptions['started'];
   /** Public address of the website (hosted relay). */
   publicUrl?: string;
   /** WebSocket paths that need no token, e.g. /pair, with their handlers. */
@@ -40,7 +41,7 @@ export function createRelay(options: RelayOptions): Relay {
   const { auth, log } = options;
   const registry = new AgentRegistry();
   const local = ['127.0.0.1', 'localhost', '::1'].includes(options.host);
-  const mcpOptions: McpOptions = { timeoutMs: options.timeoutMs, log, record: options.record, publicUrl: options.publicUrl };
+  const mcpOptions: McpOptions = { timeoutMs: options.timeoutMs, log, record: options.record, started: options.started, publicUrl: options.publicUrl };
 
   const handler = createMcpHandler((ctx) =>
     createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions, ctx.authInfo?.clientId ?? '',

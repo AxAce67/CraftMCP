@@ -88,7 +88,7 @@ public final class GameTools {
 
     private final class Send extends SimpleTool {
         Send() {
-            super("send_players", Level.DANGEROUS, "Moves a player, or every player of one server, to another backend"
+            super("send_players", Level.COMMAND, "Moves a player, or every player of one server, to another backend"
                     + " server (e.g. before restarting a server). One player is the command level; a whole server"
                     + " needs approval.", Schema.object()
                     .string("to", "The server to send them to.", true)

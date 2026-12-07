@@ -160,6 +160,9 @@ export const api = {
   onboarding: (body: { acceptTerms: true; project?: string }) => request<{ ok: true; project: Project | null }>('/api/v1/onboarding', json('POST', body)),
   approvals: () => request<Approval[]>('/api/v1/approvals'),
   answerApproval: (server: string, id: string, approve: boolean) => request('/api/v1/approvals/answer', json('POST', { server, id, approve })),
+  /** World backup tools of one server, run the same way the AI runs them (levels and approvals apply). */
+  worlds: (serverId: string, tool: 'list_world_backups' | 'backup_world' | 'restore_world' | 'cancel_world_restore', args: Record<string, string | number> = {}) =>
+    request<{ ok: boolean; text: string }>(`/api/v1/servers/${encodeURIComponent(serverId)}/worlds`, json('POST', { tool, args })),
   notifications: () => request<Notifications>('/api/v1/notifications'),
   saveNotifications: (n: Partial<Omit<Notifications, 'discordWebhook' | 'discordWebhookHint'>> & { discordWebhook?: string | null }) =>
     request<Notifications>('/api/v1/notifications', json('PUT', n)),
@@ -218,3 +221,8 @@ export const api = {
 export function safeNext(next: string | null, fallback = '/dashboard'): string {
   return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback;
 }
+
+/** A tool call as it starts or ends, from /api/v1/live. */
+export type LiveEvent =
+  | { kind: 'start'; id: string; server: string; tool: string; client: string; at: number }
+  | { kind: 'end'; id: string; server: string; tool: string; client: string; ok: boolean; ms: number; at: number };

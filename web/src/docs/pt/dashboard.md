@@ -6,6 +6,14 @@ O [painel]({{origin}}/dashboard) mostra seus servidores, o que a IA fez e quais 
 
 Cada servidor conectado, se está online, sua versão e as ferramentas que oferece. Abra um servidor para renomeá-lo ou removê-lo. Remover desconecta o servidor; para conectá-lo de novo, execute `/craftmcp pair`.
 
+## Ao vivo {#live}
+
+A visão geral e a página de cada servidor mostram o que a IA está fazendo agora: cada chamada de ferramenta enquanto roda, com o tempo decorrido, e as últimas que terminaram. Só aparecem o nome da ferramenta, o servidor e o app.
+
+## Backups dos mundos {#worlds}
+
+Na página de um servidor você pode fazer backup dos mundos agora e voltar um mundo para um backup. Voltar precisa de aprovação (você pode responder ali mesmo ou no jogo) e acontece na próxima vez que o servidor iniciar; até lá nada muda. Veja [Ferramentas](/docs/tools#worlds).
+
 ## Projetos {#projects}
 
 Projetos agrupam servidores, por exemplo produção e testes. Cada app de IA pode ser limitado a alguns projetos, assim um assistente de testes não consegue mexer na produção.

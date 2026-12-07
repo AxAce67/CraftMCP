@@ -6,6 +6,14 @@ The [dashboard]({{origin}}/dashboard) shows your servers, what the AI did and wh
 
 Each paired server, whether it is online, its version and the tools it offers. Open a server to rename it or remove it. Removing a server disconnects it; pair it again with `/craftmcp pair`.
 
+## Live {#live}
+
+The overview and each server page show what the AI is doing right now: each tool call while it runs, with how long it has taken, and the last few that finished. Nothing but the tool's name, the server and the app is shown.
+
+## World backups {#worlds}
+
+On a server's page you can back up its worlds now and put a world back from a backup. Putting a world back needs approval (you can answer right there, or in game) and happens the next time the server starts; until then nothing changes. See [Tools](/docs/tools#worlds).
+
 ## Projects {#projects}
 
 Projects group servers, for example production and testing. Each AI app can be limited to some projects, so a test assistant cannot touch production.

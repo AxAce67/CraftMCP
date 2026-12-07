@@ -6,6 +6,14 @@ El [panel]({{origin}}/dashboard) muestra tus servidores, lo que hizo la IA y qu�
 
 Cada servidor conectado, si está en línea, su versión y las herramientas que ofrece. Abre un servidor para cambiarle el nombre o quitarlo. Al quitarlo se desconecta; para volver a conectarlo, ejecuta `/craftmcp pair`.
 
+## En directo {#live}
+
+La vista general y la página de cada servidor muestran lo que la IA está haciendo ahora: cada llamada a una herramienta mientras se ejecuta, con el tiempo que lleva, y las últimas que terminaron. Solo se muestran el nombre de la herramienta, el servidor y la app.
+
+## Copias de los mundos {#worlds}
+
+En la página de un servidor puedes hacer ahora una copia de sus mundos y devolver un mundo a una copia. Devolverlo necesita aprobación (puedes responder ahí mismo o en el juego) y se hace la próxima vez que arranque el servidor; hasta entonces no cambia nada. Consulta [Herramientas](/docs/tools#worlds).
+
 ## Proyectos {#projects}
 
 Los proyectos agrupan servidores, por ejemplo producción y pruebas. Cada app de IA puede limitarse a algunos proyectos, así un asistente de pruebas no puede tocar producción.

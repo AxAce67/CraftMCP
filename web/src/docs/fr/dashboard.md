@@ -6,6 +6,14 @@ Le [tableau de bord]({{origin}}/dashboard) montre vos serveurs, ce que l’IA a 
 
 Chaque serveur connecté, s’il est en ligne, sa version et les outils qu’il propose. Ouvrez un serveur pour le renommer ou le retirer. Le retirer le déconnecte ; pour le reconnecter, exécutez `/craftmcp pair`.
 
+## En direct {#live}
+
+La vue d’ensemble et la page de chaque serveur montrent ce que l’IA fait en ce moment : chaque appel d’outil pendant qu’il s’exécute, avec sa durée, et les derniers terminés. Seuls le nom de l’outil, le serveur et l’application sont affichés.
+
+## Sauvegardes des mondes {#worlds}
+
+Sur la page d’un serveur, vous pouvez sauvegarder ses mondes maintenant et remettre un monde dans l’état d’une sauvegarde. La restauration demande une approbation (vous pouvez répondre sur place ou en jeu) et a lieu au prochain démarrage du serveur ; rien ne change d’ici là. Voir [Outils](/docs/tools#worlds).
+
 ## Projets {#projects}
 
 Les projets regroupent des serveurs, par exemple production et test. Chaque application IA peut être limitée à certains projets : un assistant de test ne peut alors pas toucher à la production.

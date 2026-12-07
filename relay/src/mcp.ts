@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Server, CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server';
 import type { Agent, AgentRegistry, ToolSpec } from './agents.js';
 
@@ -42,6 +43,8 @@ export function toolSchema(o: Offered, several: boolean): Record<string, unknown
 
 /** One finished tool call, for the activity log. Never contains arguments or results. */
 export interface CallRecord {
+  /** Pairs the record with its start. */
+  id: string;
   owner: string;
   server: string;
   tool: string;
@@ -51,10 +54,21 @@ export interface CallRecord {
   ms: number;
 }
 
+/** A tool call that has just started, for the live view. */
+export interface CallStart {
+  id: string;
+  owner: string;
+  server: string;
+  tool: string;
+  client: string;
+  at: number;
+}
+
 export interface McpOptions {
   timeoutMs: number;
   log: (msg: string) => void;
   record?: (call: CallRecord) => void;
+  started?: (call: CallStart) => void;
   /** Public address of the website, for the icon and link AI apps may show (hosted relay only). */
   publicUrl?: string;
 }
@@ -133,8 +147,10 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
     const client = clientName ?? meta?.[CLIENT_INFO_META_KEY]?.name ?? server.getClientVersion()?.name ?? 'unknown client';
     options.log(`${client} -> ${agent.info.name}: ${name}`);
     const started = Date.now();
+    const id = randomUUID();
+    options.started?.({ id, owner, server: agent.info.name, tool: name, client, at: started });
     const result = await agent.call(name, args, client, options.timeoutMs);
-    options.record?.({ owner, server: agent.info.name, tool: name, client, clientId, ok: !result.isError, ms: Date.now() - started });
+    options.record?.({ id, owner, server: agent.info.name, tool: name, client, clientId, ok: !result.isError, ms: Date.now() - started });
     return { content: [{ type: 'text' as const, text: result.text }], isError: result.isError };
   });
 
