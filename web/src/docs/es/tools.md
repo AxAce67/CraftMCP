@@ -1,0 +1,83 @@
+# Herramientas
+
+Las herramientas que puede usar la IA y el nivel que necesita cada una. La IA las elige sola; nunca tienes que nombrarlas. Consulta [Niveles y aprobaciones](/docs/levels).
+
+## Estado y lag {#status}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `server_status` | Versión, TPS y tiempo por tick, memoria, mundos, plugins | read |
+| `performance` | Tiempos de los últimos 100 ticks, recolección de basura, CPU, hilos | read |
+| `profile_server` | Muestrea el hilo del servidor un rato y enseña a dónde va el tiempo: por plugin, por tipo de trabajo y los métodos más costosos | read |
+| `world_stats` | Entidades y entidades de bloque por tipo en cada mundo, los chunks más cargados, ajustes relacionados con el lag | read |
+| `world_settings` | Reglas de juego, dificultad, hora, clima, spawn y borde de cada mundo | read |
+
+## Registros {#logs}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `read_logs` | Líneas recientes del registro; errores y avisos con su traza; búsqueda de texto | read |
+| `search_logs` | Busca en los registros de los últimos días, incluidos los archivados `.log.gz` | read |
+
+## Archivos y copias {#files}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `list_files`, `read_file` | Archivos de configuración de las carpetas permitidas; los secretos se ocultan | read |
+| `write_file` | Escribe un archivo de configuración. Antes guarda una copia del anterior; rechaza YAML o JSON no válidos | modify |
+| `list_backups`, `restore_backup` | Las copias hechas antes de cada cambio, y deshacer un cambio | read / modify |
+| `backup_world`, `list_world_backups` | Comprime un mundo en zip con el servidor en marcha (se guardan las 5 más recientes de cada mundo) | modify / read |
+
+Qué archivos se permiten se define en [Configuración](/docs/config#files).
+
+## Jugadores {#players}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `list_players` | Jugadores en línea | read |
+| `player_info` | Un jugador, en línea o no: última conexión, tiempo de juego, operador, lista blanca, baneo, posición, vida | read |
+| `access_lists` | La lista blanca, los operadores y los baneos | read |
+| `player_inventory` | Lo que lleva un jugador en línea y su cofre de ender | read |
+
+## Plugins {#plugins}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `list_plugins` | Plugins instalados; de uno, sus detalles, comandos y permisos | read |
+| `plugin_updates` | Versiones nuevas de los plugins instalados en Modrinth. Solo se envían los hashes de los jars | read |
+| `install_plugin` | Instala o actualiza un plugin desde Modrinth. La descarga se comprueba con su hash, el jar antiguo se mueve a `plugins/CraftMCP/old-jars` y el cambio se aplica en el siguiente reinicio | dangerous |
+
+## Comandos {#commands}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `run_command` | Un comando de consola, con su salida | command / dangerous |
+| `schedule_command` | Ejecuta un comando más tarde o cada pocos minutos, avisando antes a los jugadores (por ejemplo, un reinicio en 10 minutos) | command / dangerous |
+| `list_scheduled`, `cancel_scheduled` | Los comandos programados, y cancelar uno | read / command |
+
+Un comando es peligroso cuando está en la [lista de peligrosos](/docs/config#commands). Los comandos programados se guardan en memoria: un reinicio los borra. Se pueden programar 20 como máximo, y las repeticiones van separadas al menos 5 minutos.
+
+## Con otros plugins {#integrations}
+
+Solo aparecen cuando el plugin está instalado.
+
+| Herramienta | Necesita | Qué hace | Nivel |
+|---|---|---|---|
+| `block_history` | CoreProtect | Quién rompió, colocó o usó qué bloques, dónde y cuándo | read |
+| `permissions` | LuckPerms | Grupos y tracks, los permisos y miembros de un grupo, los grupos de un jugador y si un jugador tiene un permiso | read |
+
+La IA también puede usar cualquier plugin a través de sus comandos (`run_command`) y sus archivos de configuración (`read_file`, `write_file`).
+
+## En Velocity {#velocity}
+
+El proxy tiene las mismas herramientas de registros, archivos y copias, y además:
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `proxy_status` | Versión, memoria y jugadores del proxy; para cada servidor de detrás si responde, su versión, jugadores y latencia | read |
+| `list_players` | Jugadores del proxy con su servidor, ping y versión | read |
+| `player_info` | Un jugador: servidor, conexión y si tiene un permiso | read |
+| `list_plugins` | Los plugins del proxy y sus dependencias | read |
+| `plugin_updates`, `install_plugin` | Actualizaciones de los plugins del proxy en Modrinth, e instalarlas | read / dangerous |
+| `permissions` | Con LuckPerms en el proxy | read |
+| `run_command`, `schedule_command` | Comandos del proxy como `glist` y `send` | command / dangerous |

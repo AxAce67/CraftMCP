@@ -1,0 +1,90 @@
+# Configuration
+
+Tous les paramètres se trouvent dans `plugins/CraftMCP/config.yml` (sur Velocity, `plugins/craftmcp/config.yml`). Après une modification, exécutez `/craftmcp reload`.
+
+## Connexion {#connection}
+
+```yaml
+relay:
+  url: "wss://craftmcp.aki.sh/agent"
+  token: ""
+server-name: ""
+```
+
+| Paramètre | |
+|---|---|
+| `relay.url` | Où le serveur se connecte. À changer uniquement pour un [relais que vous hébergez](/docs/self-hosting) |
+| `relay.token` | Rempli par `/craftmcp pair`. Gardez-le secret : il permet de connecter un serveur en votre nom |
+| `server-name` | Le nom que voit l’IA. Vide : le nom du dossier du serveur |
+
+## Niveaux {#levels}
+
+```yaml
+allowed-levels: [read, modify]
+calls-per-minute: 60
+```
+
+| Paramètre | |
+|---|---|
+| `allowed-levels` | Parmi `read`, `modify`, `command`, `dangerous`. Voir [Niveaux et approbations](/docs/levels) |
+| `calls-per-minute` | Au plus ce nombre d’actions de l’IA par minute |
+
+## Fichiers {#files}
+
+```yaml
+files:
+  allowed:
+    - plugins/
+    - config/
+    - server.properties
+    - bukkit.yml
+    - spigot.yml
+    - commands.yml
+    - permissions.yml
+    - help.yml
+  denied:
+    - plugins/CraftMCP/
+    - plugins/.paper-remapped/
+  max-size-kb: 512
+```
+
+| Paramètre | |
+|---|---|
+| `files.allowed` | Chemins que l’IA peut lire et écrire. Les dossiers se terminent par `/`. Uniquement des fichiers de configuration (`.yml`, `.properties`, `.json`, `.toml`, ...) |
+| `files.denied` | Jamais, même dans un dossier autorisé |
+| `files.max-size-kb` | Les fichiers plus gros ne sont pas ouverts |
+
+> Quoi que vous indiquiez ici, l’IA ne peut jamais sortir du dossier du serveur, suivre des liens, ni ouvrir des jars ou des mondes.
+
+## Commandes {#commands}
+
+```yaml
+commands:
+  dangerous: [op, deop, stop, restart, reload, ...]
+  output-ticks: 10
+```
+
+| Paramètre | |
+|---|---|
+| `commands.dangerous` | Commandes qui nécessitent une approbation. Les espaces de noms (`minecraft:op`) sont couverts aussi. `"co rollback"` désigne la commande `co` avec `rollback` comme premier argument |
+| `commands.output-ticks` | Durée de collecte de la sortie d’une commande, en ticks (1 tick = 50 ms) |
+
+La liste par défaut sur Paper : `op`, `deop`, `stop`, `restart`, `reload`, `rl`, `ban`, `ban-ip`, `pardon`, `pardon-ip`, `kick`, `whitelist`, `save-off`, `kill`, `clear`, `fill`, `clone`, `setblock`, `execute`, `lp`, `luckperms`, `pex`, `permissions`, `plugman`, `worldedit`, `we`, `mv`, `multiverse-core`, `difficulty`, `gamerule`, `transfer`, ainsi que les commandes de retour en arrière, de restauration, de purge et d’annulation de CoreProtect (`co`, `core`, `coreprotect`).
+
+Sur Velocity : `shutdown`, `end`, `stop`, `velocity`, `send`, `kick`, `ban`, `tempban`, `ipban`, `unban`, `lpv`, `luckpermsvelocity`, `lp`, `luckperms`, `plugman`, `alert`, `server`.
+
+## Approbations et sauvegardes {#approval}
+
+```yaml
+approval:
+  timeout-seconds: 90
+backups:
+  keep: 100
+language: auto
+```
+
+| Paramètre | |
+|---|---|
+| `approval.timeout-seconds` | Durée d’attente d’une réponse. Sans réponse, rien n’est exécuté |
+| `backups.keep` | Nombre de sauvegardes de fichiers conservées dans `plugins/CraftMCP/backups` |
+| `language` | Langue des messages : `auto` (la langue du jeu de chaque joueur), `en` ou `ja` |

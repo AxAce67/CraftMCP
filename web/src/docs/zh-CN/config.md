@@ -1,0 +1,90 @@
+# 配置
+
+所有设置都在 `plugins/CraftMCP/config.yml` 中（Velocity 为 `plugins/craftmcp/config.yml`）。修改后运行 `/craftmcp reload`。
+
+## 连接 {#connection}
+
+```yaml
+relay:
+  url: "wss://craftmcp.aki.sh/agent"
+  token: ""
+server-name: ""
+```
+
+| 设置 | |
+|---|---|
+| `relay.url` | 服务器连接的地址。只有在[自己运行中继](/docs/self-hosting)时才需要修改 |
+| `relay.token` | 由 `/craftmcp pair` 写入。有了它就能以你的服务器身份连接，请勿泄露 |
+| `server-name` | AI 看到的名称。留空则使用服务器文件夹名 |
+
+## 权限 {#levels}
+
+```yaml
+allowed-levels: [read, modify]
+calls-per-minute: 60
+```
+
+| 设置 | |
+|---|---|
+| `allowed-levels` | 从 `read`、`modify`、`command`、`dangerous` 中选择。参见[权限与批准](/docs/levels) |
+| `calls-per-minute` | 每分钟最多允许的 AI 操作次数 |
+
+## 文件 {#files}
+
+```yaml
+files:
+  allowed:
+    - plugins/
+    - config/
+    - server.properties
+    - bukkit.yml
+    - spigot.yml
+    - commands.yml
+    - permissions.yml
+    - help.yml
+  denied:
+    - plugins/CraftMCP/
+    - plugins/.paper-remapped/
+  max-size-kb: 512
+```
+
+| 设置 | |
+|---|---|
+| `files.allowed` | AI 可以读写的路径。文件夹以 `/` 结尾。仅限配置类文件（`.yml`、`.properties`、`.json`、`.toml` 等） |
+| `files.denied` | 即使在允许的文件夹中也绝不打开 |
+| `files.max-size-kb` | 不打开超过此大小的文件 |
+
+> 无论这里写了什么，AI 都无法离开服务器文件夹、跟随链接，或打开 jar 和世界。
+
+## 命令 {#commands}
+
+```yaml
+commands:
+  dangerous: [op, deop, stop, restart, reload, ...]
+  output-ticks: 10
+```
+
+| 设置 | |
+|---|---|
+| `commands.dangerous` | 需要批准的命令。带命名空间的形式（`minecraft:op`）也包括在内。`"co rollback"` 表示第一个参数为 `rollback` 的 `co` 命令 |
+| `commands.output-ticks` | 收集命令输出的时间（tick，1 tick = 50 毫秒） |
+
+Paper 上的默认列表：`op`、`deop`、`stop`、`restart`、`reload`、`rl`、`ban`、`ban-ip`、`pardon`、`pardon-ip`、`kick`、`whitelist`、`save-off`、`kill`、`clear`、`fill`、`clone`、`setblock`、`execute`、`lp`、`luckperms`、`pex`、`permissions`、`plugman`、`worldedit`、`we`、`mv`、`multiverse-core`、`difficulty`、`gamerule`、`transfer`，以及 CoreProtect（`co`、`core`、`coreprotect`）的回滚、恢复、清除和撤销命令。
+
+Velocity 上：`shutdown`、`end`、`stop`、`velocity`、`send`、`kick`、`ban`、`tempban`、`ipban`、`unban`、`lpv`、`luckpermsvelocity`、`lp`、`luckperms`、`plugman`、`alert`、`server`。
+
+## 批准与备份 {#approval}
+
+```yaml
+approval:
+  timeout-seconds: 90
+backups:
+  keep: 100
+language: auto
+```
+
+| 设置 | |
+|---|---|
+| `approval.timeout-seconds` | 等待回答的时间。没有回答就不执行 |
+| `backups.keep` | 在 `plugins/CraftMCP/backups` 中保留的文件备份数量 |
+| `language` | 消息语言：`auto`（每个玩家的游戏语言）、`en` 或 `ja` |

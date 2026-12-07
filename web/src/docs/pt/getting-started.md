@@ -1,0 +1,48 @@
+# Primeiros passos
+
+O CraftMCP conecta seu servidor Paper, Purpur ou Velocity a assistentes de IA como Claude e ChatGPT. A configuração leva uns cinco minutos.
+
+> Você precisa de Paper ou Purpur 1.20.6 – 26.x, ou Velocity 3.4 ou posterior, e Java 21 ou posterior (o Velocity 4.x precisa do Java 25).
+
+## 1. Instale o plugin {#install}
+
+Baixe o jar na [página de downloads](/download), coloque-o na pasta `plugins/` do servidor e reinicie o servidor.
+
+- Paper e Purpur: `CraftMCP-Paper-<versão>.jar`
+- Velocity: `CraftMCP-Velocity-<versão>.jar` (veja [Redes com Velocity](/docs/velocity))
+
+Na primeira inicialização, o CraftMCP cria `plugins/CraftMCP/config.yml`. Por enquanto não é preciso mudar nada.
+
+## 2. Conecte o servidor {#pair}
+
+Execute isto no console, ou no jogo como operador:
+
+```
+/craftmcp pair
+```
+
+Aparecem um código e um link. Abra o link, entre (com um código por e-mail, uma passkey, Discord, GitHub ou Google) e confirme. O servidor fica conectado à sua conta. O código vale por 10 minutos.
+
+Confira a conexão com `/craftmcp status`.
+
+> O servidor se conecta para fora com o CraftMCP, então você não precisa abrir nenhuma porta.
+
+## 3. Adicione o CraftMCP à sua IA {#connect}
+
+Adicione esta URL ao seu cliente de IA como servidor MCP remoto. Na primeira vez, o cliente abre o navegador para você entrar e escolher quais servidores ele pode usar.
+
+:::clients
+
+Outros clientes: adicione a URL acima como servidor MCP remoto (HTTP).
+
+## 4. Peça algo {#ask}
+
+Fale com a IA do seu jeito. Ela escolhe as ferramentas de que precisa.
+
+- "O servidor está lento desde hoje de manhã. Descubra por quê."
+- "Quais plugins têm atualizações? Atualize e reinicie hoje às 4 da manhã."
+- "Quem quebrou os blocos perto do spawn ontem?" (com CoreProtect)
+- "Coloque a distância de renderização em 8 e me mostre a mudança."
+- "Faça backup do mundo e me diga o tamanho."
+
+Por padrão, a IA só pode observar e editar arquivos de configuração, com um backup feito antes. Para deixá-la executar comandos, veja [Níveis e aprovações](/docs/levels).

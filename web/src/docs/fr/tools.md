@@ -1,0 +1,83 @@
+# Outils
+
+Les outils que l’IA peut utiliser, et le niveau requis pour chacun. L’IA les choisit elle-même ; vous n’avez jamais à les nommer. Voir [Niveaux et approbations](/docs/levels).
+
+## État et lag {#status}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `server_status` | Version, TPS et durée des ticks, mémoire, mondes, plugins | read |
+| `performance` | Durée des 100 derniers ticks, ramasse-miettes, CPU, threads | read |
+| `profile_server` | Échantillonne le thread du serveur un moment et montre où part le temps : par plugin, par type de travail, et les méthodes les plus coûteuses | read |
+| `world_stats` | Entités et entités de bloc par type dans chaque monde, les chunks les plus chargés, les réglages liés au lag | read |
+| `world_settings` | Règles du jeu, difficulté, heure, météo, point d’apparition et bordure de chaque monde | read |
+
+## Journaux {#logs}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `read_logs` | Lignes récentes du journal ; erreurs et avertissements avec leur trace ; recherche de texte | read |
+| `search_logs` | Recherche dans les journaux des derniers jours, y compris les archives `.log.gz` | read |
+
+## Fichiers et sauvegardes {#files}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `list_files`, `read_file` | Fichiers de configuration des dossiers autorisés ; les secrets sont masqués | read |
+| `write_file` | Écrit un fichier de configuration. L’ancien est sauvegardé d’abord ; un YAML ou JSON invalide est refusé | modify |
+| `list_backups`, `restore_backup` | Les sauvegardes faites avant chaque modification, et l’annulation d’une modification | read / modify |
+| `backup_world`, `list_world_backups` | Compresse un monde en zip pendant que le serveur tourne (les 5 plus récentes par monde sont conservées) | modify / read |
+
+Les fichiers autorisés se règlent dans [Configuration](/docs/config#files).
+
+## Joueurs {#players}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `list_players` | Joueurs en ligne | read |
+| `player_info` | Un joueur, en ligne ou non : dernière connexion, temps de jeu, opérateur, liste blanche, bannissement, position, santé | read |
+| `access_lists` | La liste blanche, les opérateurs et les bannissements | read |
+| `player_inventory` | Ce que porte un joueur en ligne et le contenu de son coffre de l’Ender | read |
+
+## Plugins {#plugins}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `list_plugins` | Plugins installés ; pour l’un d’eux, ses détails, commandes et permissions | read |
+| `plugin_updates` | Versions plus récentes des plugins installés sur Modrinth. Seules les empreintes des jars sont envoyées | read |
+| `install_plugin` | Installe ou met à jour un plugin depuis Modrinth. Le téléchargement est vérifié par son empreinte, l’ancien jar est déplacé dans `plugins/CraftMCP/old-jars`, et le changement prend effet au prochain redémarrage | dangerous |
+
+## Commandes {#commands}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `run_command` | Une commande console, avec sa sortie | command / dangerous |
+| `schedule_command` | Exécute une commande plus tard ou toutes les quelques minutes, en prévenant les joueurs (par exemple un redémarrage dans 10 minutes) | command / dangerous |
+| `list_scheduled`, `cancel_scheduled` | Les commandes planifiées, et l’annulation de l’une d’elles | read / command |
+
+Une commande est dangereuse lorsqu’elle figure dans la [liste des commandes dangereuses](/docs/config#commands). Les commandes planifiées sont gardées en mémoire : un redémarrage les efface. On peut en planifier 20 au plus, et les répétitions sont espacées d’au moins 5 minutes.
+
+## Avec d’autres plugins {#integrations}
+
+Ces outils n’apparaissent que si le plugin est installé.
+
+| Outil | Nécessite | Ce qu’il fait | Niveau |
+|---|---|---|---|
+| `block_history` | CoreProtect | Qui a cassé, posé ou utilisé quels blocs, où et quand | read |
+| `permissions` | LuckPerms | Groupes et parcours, permissions et membres d’un groupe, groupes d’un joueur, et si un joueur a une permission | read |
+
+L’IA peut aussi utiliser n’importe quel plugin via ses commandes (`run_command`) et ses fichiers de configuration (`read_file`, `write_file`).
+
+## Sur Velocity {#velocity}
+
+Le proxy dispose des mêmes outils de journaux, de fichiers et de sauvegardes, plus :
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `proxy_status` | Version, mémoire et joueurs du proxy ; pour chaque serveur derrière lui s’il répond, sa version, ses joueurs et sa latence | read |
+| `list_players` | Les joueurs du proxy avec leur serveur, leur ping et leur version | read |
+| `player_info` | Un joueur : serveur, connexion, et s’il a une permission | read |
+| `list_plugins` | Les plugins du proxy et leurs dépendances | read |
+| `plugin_updates`, `install_plugin` | Mises à jour des plugins du proxy sur Modrinth, et leur installation | read / dangerous |
+| `permissions` | Avec LuckPerms sur le proxy | read |
+| `run_command`, `schedule_command` | Commandes du proxy comme `glist` et `send` | command / dangerous |

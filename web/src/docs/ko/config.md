@@ -1,0 +1,90 @@
+# 설정
+
+모든 설정은 `plugins/CraftMCP/config.yml`에 있습니다(Velocity는 `plugins/craftmcp/config.yml`). 바꾼 뒤에는 `/craftmcp reload`를 실행합니다.
+
+## 연결 {#connection}
+
+```yaml
+relay:
+  url: "wss://craftmcp.aki.sh/agent"
+  token: ""
+server-name: ""
+```
+
+| 항목 | |
+|---|---|
+| `relay.url` | 서버가 연결하는 곳. [릴레이를 직접 운영](/docs/self-hosting)할 때만 바꿉니다 |
+| `relay.token` | `/craftmcp pair`가 채웁니다. 이것이 있으면 여러분의 서버로 연결할 수 있으니 비밀로 하세요 |
+| `server-name` | AI에게 보이는 이름. 비워 두면 서버 폴더 이름입니다 |
+
+## 권한 {#levels}
+
+```yaml
+allowed-levels: [read, modify]
+calls-per-minute: 60
+```
+
+| 항목 | |
+|---|---|
+| `allowed-levels` | `read`, `modify`, `command`, `dangerous` 중에서 고릅니다. [권한과 승인](/docs/levels)을 보세요 |
+| `calls-per-minute` | AI 작업은 분당 이 횟수까지 |
+
+## 파일 {#files}
+
+```yaml
+files:
+  allowed:
+    - plugins/
+    - config/
+    - server.properties
+    - bukkit.yml
+    - spigot.yml
+    - commands.yml
+    - permissions.yml
+    - help.yml
+  denied:
+    - plugins/CraftMCP/
+    - plugins/.paper-remapped/
+  max-size-kb: 512
+```
+
+| 항목 | |
+|---|---|
+| `files.allowed` | AI가 읽고 쓸 수 있는 경로. 폴더는 `/`로 끝납니다. 설정 파일 형식(`.yml`, `.properties`, `.json`, `.toml` 등)만 |
+| `files.denied` | 허용한 폴더 안이라도 절대 열지 않는 곳 |
+| `files.max-size-kb` | 이보다 큰 파일은 열지 않습니다 |
+
+> 여기에 무엇을 적든 AI는 서버 폴더 밖으로 나가거나, 링크를 따라가거나, jar와 월드를 열 수 없습니다.
+
+## 명령어 {#commands}
+
+```yaml
+commands:
+  dangerous: [op, deop, stop, restart, reload, ...]
+  output-ticks: 10
+```
+
+| 항목 | |
+|---|---|
+| `commands.dangerous` | 승인이 필요한 명령어. 네임스페이스 형태(`minecraft:op`)도 포함됩니다. `"co rollback"`은 첫 번째 인수가 `rollback`인 `co` 명령어를 뜻합니다 |
+| `commands.output-ticks` | 명령어 출력을 모으는 시간(틱, 1틱 = 50밀리초) |
+
+Paper의 기본 목록: `op`, `deop`, `stop`, `restart`, `reload`, `rl`, `ban`, `ban-ip`, `pardon`, `pardon-ip`, `kick`, `whitelist`, `save-off`, `kill`, `clear`, `fill`, `clone`, `setblock`, `execute`, `lp`, `luckperms`, `pex`, `permissions`, `plugman`, `worldedit`, `we`, `mv`, `multiverse-core`, `difficulty`, `gamerule`, `transfer`, 그리고 CoreProtect(`co`, `core`, `coreprotect`)의 롤백, 복원, 삭제, 되돌리기 명령어.
+
+Velocity: `shutdown`, `end`, `stop`, `velocity`, `send`, `kick`, `ban`, `tempban`, `ipban`, `unban`, `lpv`, `luckpermsvelocity`, `lp`, `luckperms`, `plugman`, `alert`, `server`.
+
+## 승인과 백업 {#approval}
+
+```yaml
+approval:
+  timeout-seconds: 90
+backups:
+  keep: 100
+language: auto
+```
+
+| 항목 | |
+|---|---|
+| `approval.timeout-seconds` | 답을 기다리는 시간. 답이 없으면 실행하지 않습니다 |
+| `backups.keep` | `plugins/CraftMCP/backups`에 남길 파일 백업 수 |
+| `language` | 메시지 언어: `auto`(플레이어별 게임 언어), `en`, `ja` |

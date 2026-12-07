@@ -1,0 +1,83 @@
+# 工具
+
+AI 可以使用的工具，以及每个工具需要的级别。工具由 AI 自己选择，你不需要指定名称。参见[权限与批准](/docs/levels)。
+
+## 状态与卡顿 {#status}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `server_status` | 版本、TPS 和 tick 时间、内存、世界、插件 | read |
+| `performance` | 最近 100 个 tick 的时间、垃圾回收、CPU、线程 | read |
+| `profile_server` | 对服务器线程采样一段时间，按插件、工作类型和最耗时的方法显示时间花在哪里 | read |
+| `world_stats` | 每个世界按类型统计的实体和方块实体、最繁忙的区块、与卡顿相关的设置 | read |
+| `world_settings` | 每个世界的游戏规则、难度、时间、天气、出生点和世界边界 | read |
+
+## 日志 {#logs}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `read_logs` | 最近的日志行；带堆栈跟踪的错误和警告；文本搜索 | read |
+| `search_logs` | 搜索最近几天的日志，包括归档的 `.log.gz` 文件 | read |
+
+## 文件与备份 {#files}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `list_files`、`read_file` | 允许的文件夹中的配置文件；机密会被隐藏 | read |
+| `write_file` | 写入配置文件。先备份旧文件；无效的 YAML 或 JSON 会被拒绝 | modify |
+| `list_backups`、`restore_backup` | 每次修改前的备份，以及撤销修改 | read / modify |
+| `backup_world`、`list_world_backups` | 在服务器运行时将世界打包为 zip（每个世界保留最新的 5 个） | modify / read |
+
+允许哪些文件在[配置](/docs/config#files)中设置。
+
+## 玩家 {#players}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `list_players` | 在线玩家 | read |
+| `player_info` | 单个玩家（在线或离线）：最后在线、游戏时长、OP、白名单、封禁、位置、生命值 | read |
+| `access_lists` | 白名单、OP 和封禁列表 | read |
+| `player_inventory` | 在线玩家的背包和末影箱 | read |
+
+## 插件 {#plugins}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `list_plugins` | 已安装的插件；单个插件的详情、命令和权限 | read |
+| `plugin_updates` | 已安装插件在 Modrinth 上的新版本。只发送 jar 的哈希值 | read |
+| `install_plugin` | 从 Modrinth 安装或更新插件。下载会用哈希校验，旧 jar 移到 `plugins/CraftMCP/old-jars`，下次重启后生效 | dangerous |
+
+## 命令 {#commands}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `run_command` | 控制台命令及其输出 | command / dangerous |
+| `schedule_command` | 稍后或每隔几分钟运行命令，并提前提醒玩家（例如 10 分钟后重启） | command / dangerous |
+| `list_scheduled`、`cancel_scheduled` | 已预约的命令及取消 | read / command |
+
+在[危险命令列表](/docs/config#commands)中的命令属于 dangerous。预约只保存在内存中，重启后会清空。最多可预约 20 个，重复间隔至少 5 分钟。
+
+## 与其他插件配合 {#integrations}
+
+只有安装了相应插件时才会出现。
+
+| 工具 | 需要 | 作用 | 级别 |
+|---|---|---|---|
+| `block_history` | CoreProtect | 谁在何时何地破坏、放置或使用了哪些方块 | read |
+| `permissions` | LuckPerms | 组和晋升路线、组的权限和成员、玩家所在的组、玩家是否拥有某权限 | read |
+
+AI 也可以通过命令（`run_command`）和配置文件（`read_file`、`write_file`）操作任何插件。
+
+## Velocity {#velocity}
+
+代理拥有相同的日志、文件和备份工具，另外还有：
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `proxy_status` | 代理的版本、内存、玩家；每台后端服务器是否响应、版本、玩家和延迟 | read |
+| `list_players` | 代理上的玩家及其所在服务器、Ping 和版本 | read |
+| `player_info` | 单个玩家：所在服务器、连接情况、是否拥有某权限 | read |
+| `list_plugins` | 代理的插件及其依赖 | read |
+| `plugin_updates`、`install_plugin` | 代理插件在 Modrinth 上的更新及安装 | read / dangerous |
+| `permissions` | 代理上有 LuckPerms 时 | read |
+| `run_command`、`schedule_command` | `glist`、`send` 等代理命令 | command / dangerous |
