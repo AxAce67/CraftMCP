@@ -109,22 +109,22 @@ export function SiteFooter() {
       { label: t('footer.privacy'), to: '/privacy' },
     ] },
   ];
-  const link = 'text-[13.5px] text-muted transition-colors hover:text-fg';
+  const link = 'text-[13.5px] leading-6 text-muted transition-colors hover:text-fg';
   return (
     <footer className="relative overflow-hidden border-t border-line bg-subtle">
       <div className="mx-auto grid max-w-[1120px] gap-10 px-5 pt-16 sm:px-8 md:grid-cols-[1fr_auto]">
         <div>
-          <Wordmark />
-          <p className="mt-4 max-w-xs text-[14px] text-muted">{t('footer.tagline')}</p>
-          <a href={GITHUB} aria-label="GitHub" className="mt-6 inline-flex size-9 items-center justify-center rounded-md border border-line bg-card text-muted transition-colors hover:border-line-strong hover:text-fg">
+          <div className="flex h-6 items-center"><Wordmark /></div>
+          <p className="mt-4 max-w-xs text-[13.5px] leading-6 text-muted">{t('footer.tagline')}</p>
+          <a href={GITHUB} aria-label="GitHub" className="mt-5 inline-flex size-9 items-center justify-center rounded-md border border-line bg-card text-muted transition-colors hover:border-line-strong hover:text-fg">
             <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden><path d={GITHUB_PATH} /></svg>
           </a>
         </div>
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16">
           {columns.map((c) => (
             <div key={c.title}>
-              <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-fg/50 uppercase">{c.title}</p>
-              <ul className="mt-4 space-y-3">
+              <p className="flex h-6 items-center font-mono text-[11px] font-medium tracking-[0.08em] text-fg/50 uppercase">{c.title}</p>
+              <ul className="mt-4 space-y-2">
                 {c.links.map((l) => (
                   <li key={l.label}>
                     {l.external ? <a href={l.to} className={link}>{l.label}</a> : <Link to={l.to} className={link}>{l.label}</Link>}
