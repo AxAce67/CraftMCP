@@ -23,8 +23,9 @@ import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 /**
- * Runs a command later, once or again and again, and can warn players before it (for a restart). Jobs live in
- * memory: a restart forgets them. A dangerous command is approved when it is scheduled.
+ * Runs a command later, once or again and again, and can warn players before it (for a restart). Jobs are saved to a
+ * file and come back after a restart; a one-time job whose time passed while the server was off is dropped, and a
+ * repeating one moves on to its next time. A dangerous command is approved when it is scheduled.
  */
 public final class ScheduleTools {
 
@@ -47,21 +48,83 @@ public final class ScheduleTools {
     });
     private final Map<Integer, Job> jobs = new ConcurrentSkipListMap<>();
     private final AtomicInteger ids = new AtomicInteger();
+    private final java.nio.file.Path store;
+
+    /** What is saved of a job. */
+    private record Saved(int id, String command, String client, long runAt, int repeatMinutes, String announce) {
+    }
 
     /**
      * @param command   the run_command tool, used to run the jobs
      * @param broadcast sends a message to every player
      */
-    public ScheduleTools(Tool command, Consumer<String> broadcast, Logger log) {
-        this(command, broadcast, log, 60_000L);
+    public ScheduleTools(Tool command, Consumer<String> broadcast, Logger log, java.nio.file.Path store) {
+        this(command, broadcast, log, 60_000L, store);
     }
 
     /** For tests: how long a "minute" is. */
-    ScheduleTools(Tool command, Consumer<String> broadcast, Logger log, long minuteMillis) {
+    ScheduleTools(Tool command, Consumer<String> broadcast, Logger log, long minuteMillis, java.nio.file.Path store) {
         this.minute = minuteMillis;
         this.command = command;
         this.broadcast = broadcast;
         this.log = log;
+        this.store = store;
+        load();
+    }
+
+    private static final com.google.gson.Gson GSON = new com.google.gson.Gson();
+
+    private void load() {
+        if (store == null || !java.nio.file.Files.exists(store)) {
+            return;
+        }
+        Saved[] saved;
+        try {
+            saved = GSON.fromJson(java.nio.file.Files.readString(store), Saved[].class);
+        } catch (java.io.IOException | com.google.gson.JsonParseException e) {
+            log.warning("Could not read the scheduled commands from " + store + ": " + e.getMessage());
+            return;
+        }
+        long now = System.currentTimeMillis();
+        for (Saved j : saved == null ? new Saved[0] : saved) {
+            ids.accumulateAndGet(j.id(), Math::max);
+            long runAt = j.runAt();
+            if (runAt < now && j.repeatMinutes() <= 0) {
+                log.warning("Dropped scheduled AI command #" + j.id() + " (" + j.command() + "): its time "
+                        + time(runAt) + " UTC passed while the server was off");
+                continue;
+            }
+            while (runAt < now) {
+                runAt += j.repeatMinutes() * minute;
+            }
+            Job job = new Job(j.id(), j.command(), j.client(), runAt, j.repeatMinutes(), j.announce(), new ArrayList<>());
+            jobs.put(job.id(), job);
+            start(job);
+        }
+        if (!jobs.isEmpty()) {
+            log.info("Scheduled AI commands back after the restart: " + jobs.size());
+        }
+        save();
+    }
+
+    private synchronized void save() {
+        if (store == null) {
+            return;
+        }
+        try {
+            if (jobs.isEmpty()) {
+                java.nio.file.Files.deleteIfExists(store);
+                return;
+            }
+            java.nio.file.Files.createDirectories(store.getParent());
+            java.nio.file.Path part = store.resolveSibling(store.getFileName() + ".part");
+            java.nio.file.Files.writeString(part, GSON.toJson(jobs.values().stream().map(j -> new Saved(j.id(),
+                    j.command(), j.client(), j.runAt(), j.repeatMinutes(), j.announce())).toList()));
+            java.nio.file.Files.move(part, store, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (java.io.IOException e) {
+            log.warning("Could not save the scheduled commands: " + e.getMessage());
+        }
     }
 
     public List<Tool> tools() {
@@ -107,6 +170,16 @@ public final class ScheduleTools {
     }
 
     private void run(Job job) {
+        if (job.repeatMinutes() > 0 && jobs.containsKey(job.id())) {
+            Job next = new Job(job.id(), job.command(), job.client(),
+                    System.currentTimeMillis() + job.repeatMinutes() * minute, job.repeatMinutes(), job.announce(),
+                    new ArrayList<>());
+            jobs.put(job.id(), next);
+            start(next);
+        } else {
+            jobs.remove(job.id());
+        }
+        save();
         JsonObject args = new JsonObject();
         args.addProperty("command", job.command());
         log.info("Running scheduled AI command #" + job.id() + " (" + job.client() + "): " + job.command());
@@ -119,15 +192,6 @@ public final class ScheduleTools {
         } catch (RuntimeException e) {
             log.warning("Scheduled AI command #" + job.id() + " failed: " + e);
         }
-        if (job.repeatMinutes() > 0 && jobs.containsKey(job.id())) {
-            Job next = new Job(job.id(), job.command(), job.client(),
-                    System.currentTimeMillis() + job.repeatMinutes() * minute, job.repeatMinutes(), job.announce(),
-                    new ArrayList<>());
-            jobs.put(job.id(), next);
-            start(next);
-        } else {
-            jobs.remove(job.id());
-        }
     }
 
     private final class Schedule extends SimpleTool {
@@ -135,7 +199,8 @@ public final class ScheduleTools {
             super("schedule_command", Level.COMMAND, "Runs a console command later, once or every so many minutes,"
                     + " optionally warning the players before it (e.g. a restart: command \"stop\", minutes 10,"
                     + " announce \"The server restarts in {time}\"). Dangerous commands are approved now, when"
-                    + " scheduled. Jobs are forgotten when the server restarts.", Schema.object()
+                    + " scheduled. Jobs are kept across restarts; a one-time job whose time passed while the server was off is"
+                    + " dropped.", Schema.object()
                     .string("command", "The command, without the leading slash.", true)
                     .integer("minutes", "Minutes from now (1 to 1440).", true)
                     .integer("repeat_minutes", "Run again every this many minutes (default: once).", false)
@@ -171,6 +236,7 @@ public final class ScheduleTools {
                     new ArrayList<>());
             jobs.put(job.id(), job);
             start(job);
+            save();
             log.info("AI (" + job.client() + ") scheduled #" + job.id() + " in " + minutes + " min: " + c);
             return CompletableFuture.completedFuture(ToolResult.ok(String.format(Locale.ROOT,
                     "Scheduled #%d: \"%s\" at %s UTC (in %d minutes)%s%s.", job.id(), c, time(job.runAt()), minutes,
@@ -214,6 +280,7 @@ public final class ScheduleTools {
                 return CompletableFuture.completedFuture(ToolResult.error("There is no such job. See list_scheduled."));
             }
             j.futures().forEach(f -> f.cancel(false));
+            save();
             log.info("AI (" + (context == null ? "?" : context.client()) + ") cancelled scheduled #" + j.id());
             if (j.announce() != null) {
                 broadcast.accept("Cancelled.");

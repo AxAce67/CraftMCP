@@ -152,7 +152,8 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks());
         tools.add(command);
         schedule = new ScheduleTools(command, message -> Bukkit.getScheduler().runTask(this,
-                () -> Bukkit.broadcast(Component.text(message))), getLogger());
+                () -> Bukkit.broadcast(Component.text(message))), getLogger(),
+                getDataFolder().toPath().resolve("scheduled.json"));
         tools.addAll(schedule.tools());
         tools.addAll(worlds.tools());
         tools.addAll(new GameTools(this).tools());

@@ -144,6 +144,7 @@ try {
   check('restore_world plans a restore after approval', !planned.isError && text(planned).startsWith('Planned: world from'), text(planned));
   check('list_world_backups shows the planned restore', text(await call('list_world_backups')).includes('Waiting for the next start'));
   check('nothing changes before the restart', fs.existsSync(path.join(dir, 'world/craftmcp-e2e-marker.txt')));
+  check('schedule_command for the restart test', !(await call('schedule_command', { command: 'say kept', minutes: 600, repeat_minutes: 60 })).isError);
   const access = text(await call('access_lists'));
   check('access_lists shows the whitelist, operators and bans', access.startsWith('Whitelist: off') && access.includes('Operators (') && access.includes('IP bans: 0'), access.split('\n')[2]);
 
@@ -166,6 +167,7 @@ try {
   cmd('stop');
   await exited;
   serverLog = '';
+  relayLog = '';
   startServer();
   await wait(() => serverLog, /Done \(/);
   check('the restore happens at the next start', /Restored world from world-\d{8}-\d{6}\.zip/.test(plain(serverLog))
@@ -173,6 +175,14 @@ try {
   const kept = fs.readdirSync(path.join(dir, 'backups/worlds/replaced'));
   check('the world as it was is kept', kept.length === 1 && fs.existsSync(path.join(dir, 'backups/worlds/replaced', kept[0], 'craftmcp-e2e-marker.txt')), kept.join(','));
   check('the plan is gone after it ran', !fs.existsSync(path.join(dir, 'plugins/CraftMCP/world-restore.json')));
+  await wait(() => relayLog, /agent \S+ of \S+ connected/, 60000);
+  const client2 = new Client({ name: 'e2e', version: '1.0.0' });
+  await client2.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${PORT}/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${CLIENT}` } },
+  }));
+  const after = (await client2.callTool({ name: 'list_scheduled', arguments: {} })).content[0].text;
+  check('scheduled commands are kept across the restart', after.includes('say kept') && after.includes('every 60 min'), after);
+  await client2.close();
   const errors2 = (plain(serverLog).match(/Exception|SEVERE|\[ERROR\]/g) || []).length;
   check('no errors after the restore', errors2 === 0, `(${errors2})`);
 } catch (e) {

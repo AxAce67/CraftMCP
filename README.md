@@ -72,6 +72,7 @@ The file, log and backup tools are the same, plus:
 | `permissions` | With LuckPerms on the proxy | read |
 | `run_command` | Proxy console commands (`glist`, `send`, ...) with their output | command / dangerous |
 | `schedule_command`, `list_scheduled`, `cancel_scheduled` | Proxy commands later or repeatedly | command / dangerous |
+| `message_players`, `send_players`, `kick_player` | Messages, moving players between servers, kicks | command / dangerous |
 
 ## Safety
 

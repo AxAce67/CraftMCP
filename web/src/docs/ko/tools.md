@@ -69,7 +69,7 @@ AI가 사용할 수 있는 도구와 각각에 필요한 단계입니다. 도구
 | `schedule_command` | 명령어를 나중에, 또는 몇 분마다 실행하고 먼저 플레이어에게 예고(예: 10분 뒤 재시작) | command / dangerous |
 | `list_scheduled`, `cancel_scheduled` | 예약된 명령어 목록과 취소 | read / command |
 
-[위험한 명령어 목록](/docs/config#commands)에 있는 명령어는 dangerous입니다. 예약은 메모리에만 남으므로 재시작하면 사라집니다. 예약은 최대 20개이고 반복 간격은 5분 이상입니다.
+[위험한 명령어 목록](/docs/config#commands)에 있는 명령어는 dangerous입니다. 예약은 파일에 저장되어 재시작한 뒤에도 남습니다. 서버가 꺼져 있는 동안 시각이 지난 1회성 예약은 취소됩니다. 예약은 최대 20개이고 반복 간격은 5분 이상입니다.
 
 ## 다른 플러그인과 함께 {#integrations}
 
@@ -95,3 +95,6 @@ AI는 명령어(`run_command`)와 설정 파일(`read_file`, `write_file`)을 �
 | `plugin_updates`, `install_plugin` | 프록시 플러그인의 Modrinth 업데이트와 설치 | read / dangerous |
 | `permissions` | 프록시에 LuckPerms가 있을 때 | read |
 | `run_command`, `schedule_command` | `glist`, `send` 같은 프록시 명령어 | command / dangerous |
+| `message_players` | 모두, 한 백엔드 서버의 플레이어, 또는 한 플레이어에게 채팅 메시지를 보냄 | command |
+| `send_players` | 플레이어 한 명, 또는 한 백엔드 서버의 모두를 다른 서버로 옮김 | command / dangerous |
+| `kick_player` | 플레이어를 프록시에서 연결 해제 | dangerous |

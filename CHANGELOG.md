@@ -8,6 +8,9 @@ Worlds and the game.
 - Daily world backups: `world-backups.daily-at` in `config.yml` (for example `"04:00"`), with `world-backups.keep` and `world-backups.worlds`. `/craftmcp backup [world]` backs up now.
 - New tools for the game: `message_players`, `give_item`, `teleport_player`, `moderate_player` (warn, kick, ban for a while or for good, unban) and `world_rule` (time, weather, difficulty, game rules, world border). Kicks, bans, difficulty, game rules and the border need approval.
 - `/craftmcp status` shows a planned world restore.
+- Scheduled commands are saved and come back after a restart. A one-time command whose time passed while the server was off is dropped; a repeating one moves on to its next time.
+- Velocity: `message_players` (everyone, one backend server or one player), `send_players` (one player, or everyone on a server, needs approval) and `kick_player`.
+- Fix: on Velocity, `list_players` could not filter by server, because the relay uses the `server` argument to choose the Minecraft server. The filter is now called `backend`.
 
 ## 0.1.0
 

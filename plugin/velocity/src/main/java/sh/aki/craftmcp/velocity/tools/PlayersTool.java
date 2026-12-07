@@ -21,14 +21,14 @@ public final class PlayersTool extends SimpleTool {
     public PlayersTool(ProxyServer proxy) {
         super("list_players", Level.READ, "Players on the proxy: the server each is on, their ping, game version and"
                 + " client brand.", Schema.object()
-                .string("server", "Only players on this server.", false)
+                .string("backend", "Only players on this backend server.", false)
                 .build());
         this.proxy = proxy;
     }
 
     @Override
     public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
-        String only = Schema.string(args, "server", "").trim();
+        String only = Schema.string(args, "backend", "").trim();
         List<Player> players = proxy.getAllPlayers().stream()
                 .filter(p -> only.isEmpty() || p.getCurrentServer().map(c -> c.getServerInfo().getName().equalsIgnoreCase(only)).orElse(false))
                 .sorted(Comparator.comparing(Player::getUsername, String.CASE_INSENSITIVE_ORDER))

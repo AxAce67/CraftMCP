@@ -69,7 +69,7 @@ AI 可以使用的工具，以及每個工具需要的等級。工具由 AI 自�
 | `schedule_command` | 稍後或每隔幾分鐘執行指令，並事先提醒玩家（例如 10 分鐘後重新啟動） | command / dangerous |
 | `list_scheduled`、`cancel_scheduled` | 已排程的指令及取消 | read / command |
 
-在[危險指令清單](/docs/config#commands)中的指令屬於 dangerous。排程只保存在記憶體中，重新啟動後會清除。最多可排程 20 個，重複間隔至少 5 分鐘。
+在[危險指令清單](/docs/config#commands)中的指令屬於 dangerous。排程會存到檔案，重新啟動後仍然保留；伺服器關閉期間已過時間的一次性排程會被取消。最多可排程 20 個，重複間隔至少 5 分鐘。
 
 ## 搭配其他外掛 {#integrations}
 
@@ -95,3 +95,6 @@ AI 也可以透過指令（`run_command`）和設定檔（`read_file`、`write_f
 | `plugin_updates`、`install_plugin` | 代理外掛在 Modrinth 上的更新及安裝 | read / dangerous |
 | `permissions` | 代理上有 LuckPerms 時 | read |
 | `run_command`、`schedule_command` | `glist`、`send` 等代理指令 | command / dangerous |
+| `message_players` | 向所有人、某個後端伺服器上的玩家或某位玩家傳送聊天訊息 | command |
+| `send_players` | 將某位玩家或某個後端伺服器上的所有人移到另一台伺服器 | command / dangerous |
+| `kick_player` | 將玩家從代理中斷連線 | dangerous |

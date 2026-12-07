@@ -72,6 +72,7 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 | `permissions` | プロキシの LuckPerms | 閲覧 |
 | `run_command` | プロキシのコンソールコマンド（`glist`、`send` など）と、その結果 | コマンド / 危険 |
 | `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを後で・繰り返し実行 | コマンド / 危険 |
+| `message_players`、`send_players`、`kick_player` | メッセージ、サーバー間でプレイヤーを移す、キック | コマンド / 危険 |
 
 ## 安全のしくみ
 

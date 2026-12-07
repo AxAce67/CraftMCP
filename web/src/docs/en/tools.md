@@ -69,7 +69,7 @@ A world in use can't be swapped, so `restore_world` plans the restore and it hap
 | `schedule_command` | Run a command later or every few minutes, warning players first (for example a restart in 10 minutes) | command / dangerous |
 | `list_scheduled`, `cancel_scheduled` | The scheduled commands, and cancelling one | read / command |
 
-A command counts as dangerous when it is on the [dangerous list](/docs/config#commands). Scheduled commands are kept in memory: a restart clears them. At most 20 can be scheduled, and repeats are at least 5 minutes apart.
+A command counts as dangerous when it is on the [dangerous list](/docs/config#commands). Scheduled commands are saved and come back after a restart; a one-time command whose time passed while the server was off is dropped. At most 20 can be scheduled, and repeats are at least 5 minutes apart.
 
 ## With other plugins {#integrations}
 
@@ -95,3 +95,6 @@ The proxy has the same log, file and backup tools, plus:
 | `plugin_updates`, `install_plugin` | Updates for the proxy's plugins on Modrinth, and installing them | read / dangerous |
 | `permissions` | With LuckPerms on the proxy | read |
 | `run_command`, `schedule_command` | Proxy commands such as `glist` and `send` | command / dangerous |
+| `message_players` | Chat messages to everyone, to the players of one backend server, or to one player | command |
+| `send_players` | Move a player, or everyone on one backend server, to another server | command / dangerous |
+| `kick_player` | Disconnect a player from the proxy | dangerous |

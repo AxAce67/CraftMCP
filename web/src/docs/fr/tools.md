@@ -69,7 +69,7 @@ Un monde utilisé ne peut pas être remplacé : `restore_world` planifie donc la
 | `schedule_command` | Exécute une commande plus tard ou toutes les quelques minutes, en prévenant les joueurs (par exemple un redémarrage dans 10 minutes) | command / dangerous |
 | `list_scheduled`, `cancel_scheduled` | Les commandes planifiées, et l’annulation de l’une d’elles | read / command |
 
-Une commande est dangereuse lorsqu’elle figure dans la [liste des commandes dangereuses](/docs/config#commands). Les commandes planifiées sont gardées en mémoire : un redémarrage les efface. On peut en planifier 20 au plus, et les répétitions sont espacées d’au moins 5 minutes.
+Une commande est dangereuse lorsqu’elle figure dans la [liste des commandes dangereuses](/docs/config#commands). Les commandes planifiées sont enregistrées et reviennent après un redémarrage ; une commande unique dont l’heure est passée pendant que le serveur était arrêté est abandonnée. On peut en planifier 20 au plus, et les répétitions sont espacées d’au moins 5 minutes.
 
 ## Avec d’autres plugins {#integrations}
 
@@ -95,3 +95,6 @@ Le proxy dispose des mêmes outils de journaux, de fichiers et de sauvegardes, p
 | `plugin_updates`, `install_plugin` | Mises à jour des plugins du proxy sur Modrinth, et leur installation | read / dangerous |
 | `permissions` | Avec LuckPerms sur le proxy | read |
 | `run_command`, `schedule_command` | Commandes du proxy comme `glist` et `send` | command / dangerous |
+| `message_players` | Messages dans le chat à tous, aux joueurs d’un serveur, ou à un joueur | command |
+| `send_players` | Déplace un joueur, ou tous ceux d’un serveur, vers un autre serveur | command / dangerous |
+| `kick_player` | Déconnecte un joueur du proxy | dangerous |

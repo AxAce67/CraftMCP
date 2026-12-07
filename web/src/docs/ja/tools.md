@@ -69,7 +69,7 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `schedule_command` | コマンドをあとで、または数分おきに実行する。先にプレイヤーへ予告します（例: 10 分後に再起動） | command / dangerous |
 | `list_scheduled`、`cancel_scheduled` | 予約したコマンドの一覧と取り消し | read / command |
 
-[危険なコマンドの一覧](/docs/config#commands)にあるコマンドは dangerous になります。予約はメモリにだけ残るので、再起動すると消えます。予約は最大 20 件で、繰り返しの間隔は 5 分以上です。
+[危険なコマンドの一覧](/docs/config#commands)にあるコマンドは dangerous になります。予約はファイルに保存され、再起動したあとも残ります。サーバーが止まっている間に時刻が過ぎた 1 回きりの予約は取りやめます。予約は最大 20 件で、繰り返しの間隔は 5 分以上です。
 
 ## ほかのプラグインと組み合わせる {#integrations}
 
@@ -95,3 +95,6 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `plugin_updates`、`install_plugin` | プロキシのプラグインの Modrinth 上の更新と導入 | read / dangerous |
 | `permissions` | プロキシに LuckPerms があるとき | read |
 | `run_command`、`schedule_command` | `glist` や `send` などのプロキシのコマンド | command / dangerous |
+| `message_players` | 全員、1 つの裏のサーバーにいる人、または 1 人にチャットでメッセージを送る | command |
+| `send_players` | プレイヤー 1 人、または 1 つのサーバーにいる全員を、別のサーバーへ移す | command / dangerous |
+| `kick_player` | プレイヤーをプロキシから切断する | dangerous |

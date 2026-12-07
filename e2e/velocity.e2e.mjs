@@ -72,6 +72,7 @@ try {
   check('proxy_status pings the backend', /lobby: .*up, .*e2e backend/.test(status), status.split('\n').find((l) => l.includes('lobby')));
   check('proxy_status shows servers that do not answer', /factions: .*not answering/.test(status));
   check('list_players works with nobody online', text(await call('list_players')).includes('Nobody'));
+  check('list_players filters by backend', text(await call('list_players', { backend: 'lobby' })).includes('Nobody is on lobby'));
   check('list_plugins lists CraftMCP', text(await call('list_plugins')).includes('CraftMCP'));
   check('list_plugins shows one plugin', text(await call('list_plugins', { name: 'craftmcp' })).includes('plugins/craftmcp/'));
   check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));
@@ -101,6 +102,13 @@ try {
   await sleep(500);
   const glist = await call('run_command', { command: 'glist all' });
   check('run_command returns the output', !glist.isError && /lobby|players/i.test(text(glist)), text(glist).split('\n')[0]);
+  check('message_players sends to everyone', !(await call('message_players', { text: 'hello from the AI' })).isError);
+  const noServer = await call('message_players', { text: 'hi', backend: 'nowhere' });
+  check('message_players checks the server', noServer.isError && text(noServer).includes('no server'), text(noServer));
+  const sendOne = await call('send_players', { player: 'Nobody123', to: 'lobby' });
+  check('send_players needs the player online', sendOne.isError && text(sendOne).includes('not online'));
+  const sendTo = await call('send_players', { player: 'Nobody123', to: 'nowhere' });
+  check('send_players checks the target', sendTo.isError && text(sendTo).includes('no server'), text(sendTo));
 
   proxyLog = '';
   const pendingSend = call('run_command', { command: 'send all lobby' });

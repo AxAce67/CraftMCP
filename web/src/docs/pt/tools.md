@@ -69,7 +69,7 @@ Um mundo em uso não pode ser trocado, então `restore_world` agenda a restaura�
 | `schedule_command` | Executa um comando mais tarde ou a cada poucos minutos, avisando os jogadores antes (por exemplo, uma reinicialização em 10 minutos) | command / dangerous |
 | `list_scheduled`, `cancel_scheduled` | Os comandos agendados, e cancelar um deles | read / command |
 
-Um comando é perigoso quando está na [lista de perigosos](/docs/config#commands). Os comandos agendados ficam na memória: uma reinicialização os apaga. Dá para agendar no máximo 20, e as repetições têm pelo menos 5 minutos de intervalo.
+Um comando é perigoso quando está na [lista de perigosos](/docs/config#commands). Os comandos agendados são salvos e voltam depois de uma reinicialização; um comando único cujo horário passou com o servidor desligado é descartado. Dá para agendar no máximo 20, e as repetições têm pelo menos 5 minutos de intervalo.
 
 ## Com outros plugins {#integrations}
 
@@ -95,3 +95,6 @@ O proxy tem as mesmas ferramentas de logs, arquivos e backups, e mais:
 | `plugin_updates`, `install_plugin` | Atualizações dos plugins do proxy no Modrinth, e instalá-las | read / dangerous |
 | `permissions` | Com LuckPerms no proxy | read |
 | `run_command`, `schedule_command` | Comandos do proxy como `glist` e `send` | command / dangerous |
+| `message_players` | Mensagens no chat para todos, para os jogadores de um servidor, ou para um jogador | command |
+| `send_players` | Leva um jogador, ou todos de um servidor, para outro servidor | command / dangerous |
+| `kick_player` | Desconecta um jogador do proxy | dangerous |

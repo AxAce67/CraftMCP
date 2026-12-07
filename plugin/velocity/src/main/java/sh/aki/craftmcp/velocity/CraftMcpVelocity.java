@@ -194,8 +194,10 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.add(new SearchLogsTool(root));
         CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks() * 50L);
         tools.add(command);
-        schedule = new ScheduleTools(command, message -> proxy.sendMessage(Component.text(message)), log);
+        schedule = new ScheduleTools(command, message -> proxy.sendMessage(Component.text(message)), log,
+                dataDir.resolve("scheduled.json"));
         tools.addAll(schedule.tools());
+        tools.addAll(new sh.aki.craftmcp.velocity.tools.GameTools(proxy, log).tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), YamlSource::check));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals, new AuditLog(dataDir.resolve("audit.log"), log));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
