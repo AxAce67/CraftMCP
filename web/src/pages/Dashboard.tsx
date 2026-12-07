@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Bell, Check, ChevronRight, Download, FolderClosed, KeyRound, Mail, Monitor, Plus, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
 import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 import { api, ApiError, type Activity, type App, type Approval, type Notifications, type Passkey, type Project, type Server, type Social } from '../api';
-import { useI18n, useRelativeTime } from '../i18n';
+import { LANGS, useI18n, useRelativeTime, type Lang } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
 import {
@@ -1213,9 +1213,8 @@ export function SettingsPage() {
             <SettingCard
               title={t('settings.language')} description={t('settings.languageLead')} hint={t('settings.languageHint')}
               action={(
-                <Select value={lang} onChange={(e) => setLang(e.target.value as 'en' | 'ja')} aria-label={t('settings.language')}>
-                  <option value="ja">日本語</option>
-                  <option value="en">English</option>
+                <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t('settings.language')}>
+                  {LANGS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </Select>
               )}
             />

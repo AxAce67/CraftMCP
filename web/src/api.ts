@@ -1,4 +1,5 @@
 /** Calls to the relay: our JSON API (/api/v1) and Better Auth (/api/auth). Same origin, cookies included. */
+import type { Lang } from './i18n';
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
@@ -107,7 +108,7 @@ export interface Approval {
 }
 
 export interface Notifications {
-  lang: 'ja' | 'en';
+  lang: Lang;
   discord: { approvals: boolean; offline: boolean };
   email: { approvals: boolean; offline: boolean };
   discordWebhook: boolean;

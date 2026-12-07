@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import './styles.css';
-import { I18nProvider } from './i18n';
+import { I18nProvider, initialLang, loadLang } from './i18n';
 import { DashboardLayout, PublicLayout } from './components/layout';
 import Home from './pages/Home';
 import Docs from './pages/Docs';
@@ -52,10 +52,11 @@ const router = createBrowserRouter([{ element: <Root />, children: [
   },
 ] }]);
 
-createRoot(document.getElementById('root')!).render(
+// The text of the language shown first is loaded before anything is drawn (English if that fails).
+void loadLang(initialLang()).catch(() => undefined).then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
       <RouterProvider router={router} />
     </I18nProvider>
   </StrictMode>,
-);
+));

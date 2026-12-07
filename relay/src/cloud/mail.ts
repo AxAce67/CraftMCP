@@ -1,8 +1,9 @@
 /**
- * Every email CraftMCP sends: the words in both languages, and one plain HTML layout (with a text version) for all of
+ * Every email CraftMCP sends: the words in every language (mail-words.ts), and one plain HTML layout (with a text version) for all of
  * them. The HTML sticks to tables and inline styles, as email apps ignore most CSS.
  */
-export type Lang = 'ja' | 'en';
+import type { Lang } from './lang.js';
+import { WORDS } from './mail-words.js';
 
 export interface Mail {
   subject: string;
@@ -77,87 +78,55 @@ ${c.button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="
   return { subject: c.subject, text, html };
 }
 
-const EXPIRES = { ja: 'コードの有効期限は 10 分です。', en: 'The code expires in 10 minutes.' };
+/** The words of one kind of code email. */
+export interface CodeWords {
+  subject: (code: string) => string;
+  preview: string;
+  heading: string;
+  body: (email: string) => string;
+  /** Includes how long the code lasts. */
+  note: string;
+}
 
-/** The messages, each in both languages. */
+export interface Words {
+  signIn: CodeWords;
+  confirmChange: CodeWords;
+  confirmNewAddress: CodeWords;
+  emailChanged: {
+    subject: string;
+    preview: (after: string) => string;
+    heading: string;
+    body: string;
+    before: string;
+    after: string;
+    button: string;
+    note: string;
+  };
+  /** Under every notification email. */
+  notificationNote: string;
+}
+
+const code = (w: CodeWords, lang: Lang, url: string, email: string, c: string) =>
+  render({ subject: w.subject(c), preview: w.preview, heading: w.heading, paragraphs: [w.body(email)], code: c, note: w.note }, url, lang);
+
+/** The messages, in every language. */
 export const mails = {
-  signIn: (lang: Lang, url: string, email: string, code: string) => render(lang === 'ja' ? {
-    subject: `${code} は CraftMCP のサインインコードです`,
-    preview: 'サインイン画面にこのコードを入力してください。',
-    heading: 'サインインコード',
-    paragraphs: [`${email} で CraftMCP にサインインするためのコードです。サインイン画面に入力してください。はじめての場合は、このままアカウントが作られます。`],
-    code,
-    note: `${EXPIRES.ja}心当たりがなければ、このメールは無視してください。コードを入力しない限り、だれもサインインできません。`,
-  } : {
-    subject: `${code} is your CraftMCP sign-in code`,
-    preview: 'Enter this code on the sign-in page.',
-    heading: 'Your sign-in code',
-    paragraphs: [`Enter this code on the sign-in page to sign in to CraftMCP as ${email}. If you are new, your account is created when you do.`],
-    code,
-    note: `${EXPIRES.en} If you did not try to sign in, you can ignore this email. No one can sign in without the code.`,
-  }, url, lang),
+  signIn: (lang: Lang, url: string, email: string, c: string) => code(WORDS[lang].signIn, lang, url, email, c),
+  confirmChange: (lang: Lang, url: string, email: string, c: string) => code(WORDS[lang].confirmChange, lang, url, email, c),
+  confirmNewAddress: (lang: Lang, url: string, email: string, c: string) => code(WORDS[lang].confirmNewAddress, lang, url, email, c),
 
-  confirmChange: (lang: Lang, url: string, email: string, code: string) => render(lang === 'ja' ? {
-    subject: `${code} は CraftMCP のメールアドレス変更の確認コードです`,
-    preview: 'メールアドレスを変えるには、このコードを入力してください。',
-    heading: 'メールアドレスの変更',
-    paragraphs: [`CraftMCP アカウント（${email}）のメールアドレスを変えようとしています。続けるには、このコードを入力してください。`],
-    code,
-    note: `${EXPIRES.ja}心当たりがなければ、このメールは無視してください。コードを入力しない限り、メールアドレスは変わりません。`,
-  } : {
-    subject: `${code} is your code to change your CraftMCP email`,
-    preview: 'Enter this code to change your email address.',
-    heading: 'Change your email address',
-    paragraphs: [`Someone signed in to your CraftMCP account (${email}) is changing its email address. Enter this code to continue.`],
-    code,
-    note: `${EXPIRES.en} If this was not you, ignore this email. The address does not change without the code.`,
-  }, url, lang),
-
-  confirmNewAddress: (lang: Lang, url: string, email: string, code: string) => render(lang === 'ja' ? {
-    subject: `${code} は CraftMCP の新しいメールアドレスの確認コードです`,
-    preview: 'このアドレスを使うには、このコードを入力してください。',
-    heading: '新しいメールアドレスの確認',
-    paragraphs: [`このアドレス（${email}）を CraftMCP アカウントのメールアドレスにするためのコードです。設定の画面に入力してください。`],
-    code,
-    note: `${EXPIRES.ja}心当たりがなければ、このメールは無視してください。コードを入力しない限り、このアドレスは使われません。`,
-  } : {
-    subject: `${code} is your code to confirm your new CraftMCP email`,
-    preview: 'Enter this code to use this address.',
-    heading: 'Confirm your new email address',
-    paragraphs: [`Enter this code in the settings to make ${email} the email address of your CraftMCP account.`],
-    code,
-    note: `${EXPIRES.en} If this was not you, ignore this email. This address is not used without the code.`,
-  }, url, lang),
-
-  emailChanged: (lang: Lang, url: string, before: string, after: string) => render(lang === 'ja' ? {
-    subject: 'CraftMCP のメールアドレスが変わりました',
-    preview: `新しいアドレスは ${after} です。`,
-    heading: 'メールアドレスが変わりました',
-    paragraphs: ['CraftMCP アカウントのメールアドレスが変わりました。これからのサインインのコードと通知は、新しいアドレスに届きます。'],
-    details: [['前のアドレス', before], ['新しいアドレス', after]],
-    button: { label: '設定を開く', path: '/dashboard/settings' },
-    note: '心当たりがなければ、パスキーや Discord などほかの方法でサインインして、すぐに設定を確かめてください。このメールは前のアドレスに送っています。',
-  } : {
-    subject: 'Your CraftMCP email address was changed',
-    preview: `The new address is ${after}.`,
-    heading: 'Your email address was changed',
-    paragraphs: ['The email address of your CraftMCP account was changed. Sign-in codes and notifications now go to the new address.'],
-    details: [['Before', before], ['Now', after]],
-    button: { label: 'Open settings', path: '/dashboard/settings' },
-    note: 'If this was not you, sign in another way (a passkey, Discord, …) and check your settings right away. This email went to your old address.',
-  }, url, lang),
+  emailChanged: (lang: Lang, url: string, before: string, after: string) => {
+    const w = WORDS[lang].emailChanged;
+    return render({
+      subject: w.subject, preview: w.preview(after), heading: w.heading, paragraphs: [w.body],
+      details: [[w.before, before], [w.after, after]], button: { label: w.button, path: '/dashboard/settings' }, note: w.note,
+    }, url, lang);
+  },
 
   /** Approval and server notifications (the words come from notify.ts). */
   notification: (lang: Lang, url: string, n: { title: string; body: string; details?: [string, string][]; button: { label: string; path: string } }) =>
     render({
-      subject: `${n.title} | CraftMCP`,
-      preview: n.body,
-      heading: n.title,
-      paragraphs: [n.body],
-      details: n.details,
-      button: n.button,
-      note: lang === 'ja'
-        ? 'CraftMCP の通知の設定でオンにしているので、このメールが届きました。止めるには、ダッシュボードの「設定」→「通知」でオフにしてください。'
-        : 'You get this email because it is turned on in your CraftMCP notification settings. To stop it, turn it off in Settings → Notifications on the dashboard.',
+      subject: `${n.title} | CraftMCP`, preview: n.body, heading: n.title, paragraphs: [n.body],
+      details: n.details, button: n.button, note: WORDS[lang].notificationNote,
     }, url, lang),
 };

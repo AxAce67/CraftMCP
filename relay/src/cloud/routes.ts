@@ -7,6 +7,7 @@ import type { Pool } from 'pg';
 import type { AgentRegistry } from '../agents.js';
 import type { ActivityLog } from './activity.js';
 import type { Identity } from './identity.js';
+import { isLang } from './lang.js';
 import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
@@ -186,7 +187,7 @@ export function cloudRoutes(deps: Deps) {
       }
       const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
       const next = {
-        lang: b.lang === 'ja' ? 'ja' as const : b.lang === 'en' ? 'en' as const : current.lang,
+        lang: isLang(b.lang) ? b.lang : current.lang,
         discordWebhook: webhook,
         discord: { approvals: flag(b.discord?.approvals, current.discord.approvals), offline: flag(b.discord?.offline, current.discord.offline) },
         email: { approvals: flag(b.email?.approvals, current.email.approvals), offline: flag(b.email?.offline, current.email.offline) },

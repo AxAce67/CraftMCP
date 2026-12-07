@@ -1,20 +1,52 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Activity, BookOpen, Bot, Check, ShieldAlert, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
+import { Activity, BookOpen, Bot, Check, ChevronDown, Languages, ShieldAlert, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
 import { api, ApiError, type Approval, type Me, type Project } from '../api';
-import { useI18n } from '../i18n';
+import { LANGS, useI18n } from '../i18n';
 import { Avatar, buttonClass, cx, LevelBadge, lift, Logo, Mark, Spinner, Wordmark } from './ui';
 import type { BrandName } from './brands';
 
 export const GITHUB = 'https://github.com/AxAce67/CraftMCP';
 export const STATUS = 'https://status.aki.sh';
 
-function LanguageToggle({ className }: { className?: string }) {
+/** The language menu: the current language's code, and a list of all of them. */
+function LanguageMenu() {
   const { lang, setLang, t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  const current = LANGS.find((l) => l.id === lang)!;
   return (
-    <button onClick={() => setLang(lang === 'ja' ? 'en' : 'ja')} className={className ?? 'text-[13px] text-muted hover:text-fg'}>
-      {t('nav.language')}
-    </button>
+    <div ref={box} className="relative">
+      <button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t('nav.language')}
+        className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 font-mono text-[12px] tracking-[0.04em] text-muted hover:border-fg/30 hover:text-fg">
+        <Languages className="size-3.5" />{current.code}<ChevronDown className={cx('size-3.5 transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-50 mt-2 w-52 rounded-lg border border-line bg-bg p-1 shadow-[0_8px_30px_rgba(0,0,0,0.08)]">
+          {LANGS.map((l) => (
+            <button key={l.id} role="menuitemradio" aria-checked={l.id === lang} lang={l.id}
+              onClick={() => { setLang(l.id); setOpen(false); }}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[14px] text-fg hover:bg-subtle">
+              <span>{l.name}</span>
+              <span className="font-mono text-[11px] tracking-[0.06em] text-muted">{l.code}</span>
+              {l.id === lang && <Check className="ml-auto size-4 text-fg" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -40,7 +72,7 @@ export function SiteHeader() {
           <a href={GITHUB} className="text-[13px] text-muted hover:text-fg">{t('nav.github')}</a>
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          <LanguageToggle />
+          <LanguageMenu />
           {signedIn === null ? (
             // Until we know, keep the space so the header does not jump.
             <span className={cx(buttonClass('primary'), 'invisible')} aria-hidden>{t('nav.dashboard')}</span>
@@ -136,7 +168,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col">
         <div className="flex h-14 items-center justify-between px-5 sm:px-8">
           <Link to="/" className="flex items-center"><Wordmark /></Link>
-          <LanguageToggle />
+          <LanguageMenu />
         </div>
         <main className="flex flex-1 items-center justify-center px-5 pb-20">
           <div className="w-full max-w-[380px]">{children}</div>
@@ -337,7 +369,6 @@ function AccountMenu({ me }: { me: Me }) {
           <div className="py-1">
             <Link to="/dashboard/settings" onClick={() => setOpen(false)} className={item}>{t('dash.settings')}</Link>
             <Link to="/docs" onClick={() => setOpen(false)} className={item}>{t('nav.docs')}</Link>
-            <LanguageToggle className={item} />
           </div>
           <div className="border-t border-line pt-1">
             <button onClick={signOut} className={item}>{t('dash.signOut')}</button>

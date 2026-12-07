@@ -7,6 +7,7 @@ import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import nodemailer from 'nodemailer';
 import type { Pool } from 'pg';
 import { bearer, type Authenticator } from '../auth.js';
+import { requestLang } from './lang.js';
 import { mails, type Mail } from './mail.js';
 import type { ProjectStore } from './projects.js';
 import type { ServerStore } from './servers.js';
@@ -51,8 +52,7 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
           after: async (user, ctx) => {
             const before = ctx?.context.session?.user.email;
             if (!before || !user.email || before.toLowerCase() === user.email.toLowerCase()) return;
-            const ja = mailLanguage(ctx?.headers ?? ctx?.request?.headers) === 'ja';
-            await mail(before, mails.emailChanged(ja ? 'ja' : 'en', settings.publicUrl, before, user.email)).catch((e) => log(`could not tell ${before} about the email change: ${(e as Error).message}`));
+            await mail(before, mails.emailChanged(requestLang(ctx?.headers ?? ctx?.request?.headers), settings.publicUrl, before, user.email)).catch((e) => log(`could not tell ${before} about the email change: ${(e as Error).message}`));
             log(`user ${user.id} changed their email address`);
           },
         },
@@ -74,14 +74,14 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
         // Changing the address needs a code from the current address and one from the new address.
         changeEmail: { enabled: true, verifyCurrentEmail: true },
         async sendVerificationOTP({ email, otp, type }, ctx) {
-          const ja = mailLanguage(ctx?.headers ?? ctx?.request?.headers) === 'ja';
+          const lang = requestLang(ctx?.headers ?? ctx?.request?.headers);
           const purpose = type === 'change-email' ? 'new-address' : type === 'email-verification' ? 'confirm' : 'sign-in';
           if (!mailer) {
-            log(`${purpose === 'sign-in' ? 'sign-in' : purpose} code for ${email}: ${otp} (${ja ? 'ja' : 'en'}; no SMTP_URL set, development only)`);
+            log(`${purpose === 'sign-in' ? 'sign-in' : purpose} code for ${email}: ${otp} (${lang}; no SMTP_URL set, development only)`);
             return;
           }
           const make = { 'sign-in': mails.signIn, confirm: mails.confirmChange, 'new-address': mails.confirmNewAddress }[purpose];
-          await mail(email, make(ja ? 'ja' : 'en', settings.publicUrl, email, otp));
+          await mail(email, make(lang, settings.publicUrl, email, otp));
         },
       }),
       // Passkeys are added in the settings once signed in, then sign in without a code.
@@ -114,13 +114,6 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
     await mailer.sendMail({ from: settings.mailFrom, to, subject: m.subject, text: m.text, html: m.html });
   }
   return { auth, resource, resourceMetadata, mail };
-}
-
-/** The language the website is shown in (sent with the request), else the browser's first choice. */
-export function mailLanguage(headers: Headers | undefined): 'ja' | 'en' {
-  const chosen = headers?.get('x-craftmcp-lang')?.toLowerCase();
-  if (chosen === 'ja' || chosen === 'en') return chosen;
-  return headers?.get('accept-language')?.trim().toLowerCase().startsWith('ja') ? 'ja' : 'en';
 }
 
 export type Identity = ReturnType<typeof createIdentity>;
