@@ -84,8 +84,9 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 ## 使い方
 
 必要なもの: Paper 1.20.6〜26.x（または Purpur）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。
-`./gradlew build` でプラグインを作り、`plugin/paper/build/libs/CraftMCP-Paper-*.jar`（Velocity は
-`plugin/velocity/build/libs/CraftMCP-Velocity-*.jar`）を `plugins/` に入れます。Velocity の設定は
+[craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) か [Releases](https://github.com/AxAce67/CraftMCP/releases)
+から `CraftMCP-Paper-*.jar`（Velocity は `CraftMCP-Velocity-*.jar`）をダウンロードし、`plugins/` に入れます。
+`./gradlew build` で作ることもできます（`plugin/*/build/libs/` にできます）。Velocity の設定は
 `plugins/craftmcp/config.yml` です。Velocity のプレイヤーに承認させるには、権限プラグイン（LuckPerms など）で
 `craftmcp.approve` を与えます（コンソールはいつでも答えられます）。
 

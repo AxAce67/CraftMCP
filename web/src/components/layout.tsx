@@ -68,6 +68,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-8 px-5 sm:px-8">
         <Link to="/" className="flex items-center"><Wordmark /></Link>
         <nav className="hidden items-center gap-6 sm:flex">
+          <NavLink to="/download" className={link}>{t('nav.download')}</NavLink>
           <NavLink to="/docs" className={link}>{t('nav.docs')}</NavLink>
           <a href={GITHUB} className="text-[13px] text-muted hover:text-fg">{t('nav.github')}</a>
         </nav>
@@ -94,6 +95,7 @@ export function SiteFooter() {
   const { t } = useI18n();
   const columns: { title: string; links: { label: string; to: string; external?: boolean }[] }[] = [
     { title: t('footer.product'), links: [
+      { label: t('nav.download'), to: '/download' },
       { label: t('nav.docs'), to: '/docs' },
       { label: t('nav.dashboard'), to: '/dashboard' },
       { label: t('footer.status'), to: STATUS, external: true },

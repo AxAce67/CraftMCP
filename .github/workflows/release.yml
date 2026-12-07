@@ -1,0 +1,54 @@
+name: Release
+
+# Push a tag like v0.1.0 (matching `version` in gradle.properties) to build the plugin and publish a GitHub release.
+# The notes come from that version's section in CHANGELOG.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check the version
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version=$version in gradle.properties"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: ./gradlew build --console=plain
+      - name: Collect the jars
+        run: |
+          mkdir dist
+          cp "plugin/paper/build/libs/CraftMCP-Paper-$VERSION.jar" "plugin/velocity/build/libs/CraftMCP-Velocity-$VERSION.jar" dist/
+          (cd dist && sha256sum *.jar > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Release notes
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "## " v) == 1 || index($0, "## [" v "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::no section for $VERSION in CHANGELOG.md"
+            exit 1
+          fi
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          case "$VERSION" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "CraftMCP $VERSION" --notes-file notes.md $flags

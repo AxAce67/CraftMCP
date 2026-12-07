@@ -39,6 +39,23 @@ export interface Me {
 
 export type Social = 'discord' | 'github' | 'google';
 
+export interface ReleaseFile {
+  kind: 'paper' | 'velocity';
+  name: string;
+  size: number;
+  url: string;
+  sha256: string | null;
+}
+
+export interface Release {
+  version: string;
+  date: string;
+  notes: string;
+  url: string;
+  prerelease: boolean;
+  files: ReleaseFile[];
+}
+
 export interface Passkey {
   id: string;
   name?: string | null;
@@ -138,6 +155,7 @@ export const api = {
     return request<Activity[]>(`/api/v1/activity?${p}`);
   },
   apps: () => request<App[]>('/api/v1/apps'),
+  releases: () => request<{ releases: Release[] }>('/api/v1/releases'),
   signInMethods: () => request<{ social: Social[]; passkey: boolean; email: boolean }>('/api/v1/sign-in-methods'),
   onboarding: (body: { acceptTerms: true; project?: string }) => request<{ ok: true; project: Project | null }>('/api/v1/onboarding', json('POST', body)),
   approvals: () => request<Approval[]>('/api/v1/approvals'),

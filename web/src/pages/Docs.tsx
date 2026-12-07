@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Info } from 'lucide-react';
+import { Link } from 'react-router';
+import { ArrowRight, Info } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { GITHUB } from '../components/layout';
 import { CodeBlock, CopyField, cx, Mark, Rich } from '../components/ui';
 import type { BrandName } from '../components/brands';
 
@@ -113,9 +113,9 @@ export default function Docs() {
         <div>
           <Step id="install" n={1} title={t('docs.1.title')}>
             <p><Rich text={t('docs.1.body')} /></p>
-            <a href={`${GITHUB}/releases`} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
-              {t('docs.1.link')} <ArrowUpRight className="size-3.5" />
-            </a>
+            <Link to="/download" className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+              {t('docs.1.link')} <ArrowRight className="size-3.5" />
+            </Link>
           </Step>
           <Step id="pair" n={2} title={t('docs.2.title')}>
             <p>{t('docs.2.body')}</p>

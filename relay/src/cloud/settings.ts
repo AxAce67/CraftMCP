@@ -19,6 +19,8 @@ export interface CloudSettings {
   clientIpHeader?: string;
   /** The built website (web/dist). */
   webRoot?: string;
+  /** GitHub repository (owner/name) whose releases the download page lists. */
+  releasesRepo?: string;
   /** How long a server must stay disconnected before it is reported offline (tests use a short one). */
   offlineAfterMs?: number;
 }
@@ -48,6 +50,7 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     smtpUrl: env.SMTP_URL?.trim() || undefined,
     mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
     clientIpHeader: env.CRAFTMCP_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
+    releasesRepo: env.CRAFTMCP_RELEASES_REPO?.trim() || undefined,
     webRoot: env.CRAFTMCP_WEB_ROOT?.trim() || fileURLToPath(new URL('../../../web/dist', import.meta.url)),
   };
 }

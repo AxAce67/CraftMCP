@@ -12,6 +12,7 @@ import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
 import { projectName, type ProjectStore } from './projects.js';
+import type { Kind, Releases } from './releases.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -24,6 +25,7 @@ interface Deps {
   profiles: ProfileStore;
   activity: ActivityLog;
   pairings: Pairings;
+  releases: Releases;
   db: Pool;
   log: (m: string) => void;
 }
@@ -33,7 +35,7 @@ type Authed = ExRequest & { session: Session };
 
 const NAME = /^[A-Za-z0-9_.-]{1,32}$/;
 /** Paths the website (single-page app) answers. Anything else that asks for HTML gets its 404 page. */
-const PAGES = /^\/(|login|pair|consent|docs|terms|privacy|dashboard(\/.*)?)$/;
+const PAGES = /^\/(|login|pair|consent|docs|download|terms|privacy|dashboard(\/.*)?)$/;
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
   + "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -50,7 +52,7 @@ function fromFetch(handler: (request: Request) => Promise<Response>, origin: str
 
 /** The website, its JSON API (/api/v1) and Better Auth (/api/auth). */
 export function cloudRoutes(deps: Deps) {
-  const { settings, identity, servers, projects, activity, pairings, notifier, profiles, db, log } = deps;
+  const { settings, identity, servers, projects, activity, pairings, releases, notifier, profiles, db, log } = deps;
   const { auth } = identity;
 
   const requireSession = async (req: ExRequest, res: ExResponse, next: NextFunction) => {
@@ -104,6 +106,11 @@ export function cloudRoutes(deps: Deps) {
     api.get('/sign-in-methods', (_req, res) => {
       res.json({ social, passkey: true, email: true });
     });
+
+    // The download page.
+    api.get('/releases', wrap(async (_req, res) => {
+      res.set('cache-control', 'public, max-age=300').json({ releases: await releases.list() });
+    }));
 
     api.use(requireSession);
 
@@ -494,6 +501,17 @@ export function cloudRoutes(deps: Deps) {
       res.status(404).json({ error: 'not found' });
     });
     app.use('/api/v1', api);
+
+    // A fixed link to the newest jar, for the docs and for scripts: /download/paper or /download/velocity.
+    app.get('/download/:kind', wrap(async (req, res) => {
+      const kind = String(req.params.kind);
+      const file = kind === 'paper' || kind === 'velocity' ? await releases.latest(kind as Kind) : null;
+      if (!file) {
+        res.redirect(302, '/download');
+        return;
+      }
+      res.set('cache-control', 'public, max-age=300').redirect(302, file.url);
+    }));
 
     // The website.
     const root = settings.webRoot;

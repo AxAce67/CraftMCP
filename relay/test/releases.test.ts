@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { parseReleases, Releases } from '../src/cloud/releases.js';
+
+const asset = (name: string, digest: string | null = 'sha256:abc') =>
+  ({ name, size: 1000, browser_download_url: `https://github.com/AxAce67/CraftMCP/releases/download/v0.2.0/${name}`, digest });
+const release = (tag: string, extra: object = {}) => ({
+  tag_name: tag, published_at: '2026-12-07T00:00:00Z', body: '- first', html_url: `https://github.com/AxAce67/CraftMCP/releases/tag/${tag}`,
+  draft: false, prerelease: false, assets: [asset(`CraftMCP-Paper-${tag.slice(1)}.jar`), asset(`CraftMCP-Velocity-${tag.slice(1)}.jar`, null), asset('SHA256SUMS')],
+  ...extra,
+});
+
+describe('releases', () => {
+  it('keeps the jars and their digests, and skips drafts and releases without jars', () => {
+    const list = parseReleases([release('v0.2.0'), release('v0.1.9', { draft: true }), release('v0.1.8', { assets: [] })]);
+    expect(list).toHaveLength(1);
+    expect(list[0].version).toBe('0.2.0');
+    expect(list[0].files.map((f) => [f.kind, f.sha256])).toEqual([['paper', 'abc'], ['velocity', null]]);
+  });
+
+  it('ignores links outside GitHub release downloads', () => {
+    const bad = release('v0.2.0', { assets: [{ ...asset('CraftMCP-Paper-0.2.0.jar'), browser_download_url: 'https://evil.example/x.jar' }] });
+    expect(parseReleases([bad])).toEqual([]);
+  });
+
+  it('asks GitHub once per interval, keeps the last list on errors, and skips prereleases for latest', async () => {
+    let calls = 0;
+    let fail = false;
+    const fetcher = (async () => {
+      calls++;
+      if (fail) return new Response('no', { status: 500 });
+      return Response.json([release('v0.3.0', { prerelease: true }), release('v0.2.0')]);
+    }) as typeof fetch;
+    const r = new Releases('AxAce67/CraftMCP', () => {}, fetcher, 0);
+    expect((await r.latest('paper'))?.name).toBe('CraftMCP-Paper-0.2.0.jar');
+    fail = true;
+    expect(await r.list()).toHaveLength(2);
+    expect(calls).toBe(2);
+
+    const cachedCalls = { n: 0 };
+    const slow = new Releases('x/y', () => {}, (async () => { cachedCalls.n++; return Response.json([]); }) as typeof fetch);
+    await Promise.all([slow.list(), slow.list()]);
+    await slow.list();
+    expect(cachedCalls.n).toBe(1);
+  });
+});

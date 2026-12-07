@@ -8,6 +8,7 @@ import { cloudRoutes } from './routes.js';
 import { Notifier } from './notify.js';
 import { ProfileStore } from './profiles.js';
 import { ProjectStore } from './projects.js';
+import { Releases } from './releases.js';
 import { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -36,13 +37,14 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
   const activity = new ActivityLog(db, log);
   await activity.migrate();
   const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
+  const releases = new Releases(settings.releasesRepo ?? 'AxAce67/CraftMCP', log);
   const relay = createRelay({
     publicUrl: settings.publicUrl,
     ...options,
     auth: cloudAuthenticator(identity, servers, projects, db),
     log,
     record: (call) => activity.record(call),
-    routes: cloudRoutes({ settings, identity, servers, projects, activity, pairings, notifier, profiles, db, log }),
+    routes: cloudRoutes({ settings, identity, servers, projects, activity, pairings, releases, notifier, profiles, db, log }),
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
   notifier.watch(relay.registry);

@@ -85,8 +85,9 @@ The file, log and backup tools are the same, plus:
 ## Use it
 
 Requirements: Paper 1.20.6 – 26.x (or Purpur) or Velocity 3.4+ (including 4.x, which needs Java 25), Java 21+.
-Build the plugins with `./gradlew build` and put `plugin/paper/build/libs/CraftMCP-Paper-*.jar` (on Velocity:
-`plugin/velocity/build/libs/CraftMCP-Velocity-*.jar`) into `plugins/`. On Velocity the config is
+Download `CraftMCP-Paper-*.jar` (on Velocity: `CraftMCP-Velocity-*.jar`) from
+[craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) or [Releases](https://github.com/AxAce67/CraftMCP/releases)
+and put it into `plugins/`, or build them with `./gradlew build` (into `plugin/*/build/libs/`). On Velocity the config is
 `plugins/craftmcp/config.yml`, and players need `craftmcp.approve` from a permission plugin such as LuckPerms to
 answer approvals (the console always can).
 
