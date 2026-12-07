@@ -19,10 +19,18 @@ import sh.aki.craftmcp.common.RelayClient;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;
+import sh.aki.craftmcp.common.Modrinth;
+import sh.aki.craftmcp.common.tools.InstallPluginTool;
 import sh.aki.craftmcp.common.tools.LogsTool;
+import sh.aki.craftmcp.common.tools.PermissionsTool;
+import sh.aki.craftmcp.common.tools.ScheduleTools;
 import sh.aki.craftmcp.common.tools.PluginUpdatesTool;
 import sh.aki.craftmcp.common.tools.SearchLogsTool;
 import sh.aki.craftmcp.paper.tools.AccessListsTool;
+import sh.aki.craftmcp.paper.tools.BlockHistoryTool;
+import sh.aki.craftmcp.paper.tools.InventoryTool;
+import sh.aki.craftmcp.paper.tools.ProfileTool;
+import sh.aki.craftmcp.paper.tools.WorldBackupTools;
 import sh.aki.craftmcp.paper.tools.CommandTool;
 import sh.aki.craftmcp.paper.tools.PerformanceTool;
 import sh.aki.craftmcp.paper.tools.PlayerInfoTool;
@@ -41,6 +49,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
+
+    private ScheduleTools schedule;
 
     private volatile Settings settings;
     private volatile Messages messages;
@@ -101,14 +111,31 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.add(new WorldStatsTool(this));
         tools.add(new WorldSettingsTool(this));
         tools.add(new PluginsTool(this));
-        tools.add(new PluginUpdatesTool(getDataFolder().toPath().getParent(), List.of("paper", "purpur", "spigot", "bukkit"),
-                Bukkit.getMinecraftVersion(), PluginUpdatesTool.MODRINTH, getPluginMeta().getVersion()));
+        Path pluginsDir = getDataFolder().toPath().getParent();
+        List<String> loaders = List.of("paper", "purpur", "spigot", "bukkit");
+        Modrinth modrinth = new Modrinth(Modrinth.API, getPluginMeta().getVersion());
+        tools.add(new PluginUpdatesTool(pluginsDir, loaders, Bukkit.getMinecraftVersion(), modrinth));
+        tools.add(new InstallPluginTool(pluginsDir, getDataFolder().toPath().resolve("old-jars"), loaders,
+                Bukkit.getMinecraftVersion(), modrinth, List.of("https://cdn.modrinth.com/")));
+        tools.add(new ProfileTool(this));
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));
         tools.add(new PlayersTool(this));
         tools.add(new PlayerInfoTool(this));
         tools.add(new AccessListsTool(this));
-        tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks()));
+        tools.add(new InventoryTool(this));
+        if (Bukkit.getPluginManager().isPluginEnabled("CoreProtect")) {
+            tools.add(new BlockHistoryTool(this));
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("LuckPerms")) {
+            tools.add(new PermissionsTool());
+        }
+        CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks());
+        tools.add(command);
+        schedule = new ScheduleTools(command, message -> Bukkit.getScheduler().runTask(this,
+                () -> Bukkit.broadcast(Component.text(message))), getLogger());
+        tools.addAll(schedule.tools());
+        tools.addAll(new WorldBackupTools(this, root, 5).tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), CraftMcpPlugin::checkYaml));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,
                 new AuditLog(getDataFolder().toPath().resolve("audit.log"), getLogger()));
@@ -134,6 +161,10 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private void stop() {
+        if (schedule != null) {
+            schedule.shutdown();
+            schedule = null;
+        }
         if (pairing != null) {
             pairing.cancel();
             pairing = null;

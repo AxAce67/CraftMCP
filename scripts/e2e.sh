@@ -11,7 +11,7 @@ UA="CraftMCP-e2e"
 (cd "$ROOT/relay" && pnpm install --frozen-lockfile >/dev/null && pnpm build >/dev/null)
 
 source "$ROOT/scripts/paper-jar.sh"
-rm -rf "$DIR/world" "$DIR/world_nether" "$DIR/world_the_end" "$DIR/plugins" "$DIR/logs" "$DIR/relay.json"
+rm -rf "$DIR/world" "$DIR/world_nether" "$DIR/world_the_end" "$DIR/plugins" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
 mkdir -p "$DIR/plugins/CraftMCP" "$DIR/plugins/Demo"
 cp "$ROOT"/plugin/paper/build/libs/CraftMCP-Paper-*.jar "$DIR/plugins/"
 echo "eula=true" >"$DIR/eula.txt"

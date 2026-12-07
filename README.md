@@ -34,10 +34,12 @@ the relay offers them to the AI.
 |---|---|---|
 | `server_status` | Version, TPS and tick time, memory, worlds, plugins | read |
 | `performance` | Tick times of the last 100 ticks, garbage collection, CPU, threads | read |
+| `profile_server` | Finds the cause of lag: samples the server thread and shows the time per plugin, per kind of work and the hottest methods | read |
 | `world_stats` | Entities and block entities by type per world, the busiest chunks, lag-related settings | read |
 | `world_settings` | Game rules, difficulty, time, weather, spawn and world border of each world | read |
 | `list_plugins` | Installed plugins; for one plugin its details, commands, usage and permissions | read |
 | `plugin_updates` | Newer versions of the installed plugins on Modrinth (only the jars' hashes are sent) | read |
+| `install_plugin` | Install or update a plugin from Modrinth (hash checked, old jar moved aside, takes effect on restart) | dangerous |
 | `read_logs` | Recent log lines; errors and warnings with stack traces; text search | read |
 | `search_logs` | Search the logs of the last days, including archived `.log.gz` files | read |
 | `list_files`, `read_file` | Config files (secrets are hidden) | read |
@@ -46,7 +48,12 @@ the relay offers them to the AI.
 | `list_players` | Online players | read |
 | `player_info` | One player, online or not: last seen, play time, operator, whitelist, ban, position, health | read |
 | `access_lists` | The whitelist, operators and bans | read |
+| `player_inventory` | What an online player carries and has in their ender chest | read |
+| `block_history` | With CoreProtect: who broke, placed or used which blocks, where and when | read |
+| `permissions` | With LuckPerms: groups, a group's permissions and members, a player's groups and whether they have a permission | read |
+| `backup_world`, `list_world_backups` | Zip worlds while the server runs (keeps the newest 5 per world) | modify / read |
 | `run_command` | Console commands with their output | command / dangerous |
+| `schedule_command`, `list_scheduled`, `cancel_scheduled` | Run a command later or repeatedly, warning players first (e.g. a restart) | command / dangerous |
 
 On Velocity, the proxy itself is connected as one server (pair each backend server with the Paper plugin).
 The file, log and backup tools are the same, plus:
@@ -55,14 +62,17 @@ The file, log and backup tools are the same, plus:
 |---|---|---|
 | `proxy_status` | Proxy version, memory, players; for each backend server whether it answers, its version, players and latency | read |
 | `list_players` | Players on the proxy with their server, ping and version | read |
+| `player_info` | One player: server, connection, and whether they have a permission | read |
 | `list_plugins` | The proxy's plugins; for one plugin its details and dependencies | read |
-| `plugin_updates` | Newer versions of the proxy's plugins on Modrinth | read |
+| `plugin_updates`, `install_plugin` | Newer versions of the proxy's plugins on Modrinth, and installing them | read / dangerous |
+| `permissions` | With LuckPerms on the proxy | read |
 | `run_command` | Proxy console commands (`glist`, `send`, ...) with their output | command / dangerous |
+| `schedule_command`, `list_scheduled`, `cancel_scheduled` | Proxy commands later or repeatedly | command / dangerous |
 
 ## Safety
 
 - **Levels**: read, modify, command, dangerous. Only read and modify are allowed by default.
-- **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, ...) wait until someone with
+- **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, CoreProtect rollbacks, ...) and plugin installs wait until someone with
   `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
   no. You can be told about waiting approvals on Discord or by email.
 - **Scope**: only config files in `plugins/`, `config/`, `server.properties` and similar. Never outside the

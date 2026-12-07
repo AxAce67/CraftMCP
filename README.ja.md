@@ -34,10 +34,12 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 |---|---|---|
 | `server_status` | バージョン、TPS と処理時間、メモリ、ワールド、プラグイン | 閲覧 |
 | `performance` | 直近 100 tick の処理時間、GC、CPU、スレッド | 閲覧 |
+| `profile_server` | ラグの原因を探す。サーバースレッドを計測し、プラグインごと・処理の種類ごとの時間と重いメソッドを出す | 閲覧 |
 | `world_stats` | ワールドごとのエンティティとブロックエンティティの種類別の数、混んでいるチャンク、ラグに関わる設定 | 閲覧 |
 | `world_settings` | ワールドごとのゲームルール、難易度、時刻、天気、スポーン地点、ワールドボーダー | 閲覧 |
 | `list_plugins` | プラグインの一覧。1 つを指定すると詳細、コマンド、使い方、権限 | 閲覧 |
 | `plugin_updates` | 入っているプラグインの新しい版を Modrinth で探す（送るのは jar のハッシュだけ） | 閲覧 |
+| `install_plugin` | Modrinth からプラグインを導入・更新（ハッシュを確認、古い jar は退避、再起動で反映） | 危険 |
 | `read_logs` | 最近のログ、エラーと警告（スタックトレース付き）、文字での検索 | 閲覧 |
 | `search_logs` | 過去数日分のログ（圧縮された `.log.gz` も）を検索 | 閲覧 |
 | `list_files`、`read_file` | 設定ファイル（秘密の値は伏せる） | 閲覧 |
@@ -46,7 +48,12 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 | `list_players` | オンラインのプレイヤー | 閲覧 |
 | `player_info` | プレイヤー 1 人の詳細（オフラインでも）：最終ログイン、プレイ時間、OP、ホワイトリスト、BAN、位置、体力 | 閲覧 |
 | `access_lists` | ホワイトリスト、OP、BAN の一覧 | 閲覧 |
+| `player_inventory` | オンラインのプレイヤーの持ち物とエンダーチェスト | 閲覧 |
+| `block_history` | CoreProtect があるとき：誰が、いつ、どこで、どのブロックを壊した・置いた・使ったか | 閲覧 |
+| `permissions` | LuckPerms があるとき：グループ、グループの権限とメンバー、プレイヤーのグループと権限の有無 | 閲覧 |
+| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip に（ワールドごとに新しい 5 個を残す） | 変更 / 閲覧 |
 | `run_command` | コンソールコマンドと、その結果 | コマンド / 危険 |
+| `schedule_command`、`list_scheduled`、`cancel_scheduled` | コマンドを後で・繰り返し実行。前もってプレイヤーに告知できる（再起動など） | コマンド / 危険 |
 
 Velocity では、プロキシそのものを 1 台のサーバーとしてつなぎます（裏のサーバーは、それぞれ Paper 版でつなぎます）。
 ファイル・ログ・バックアップのツールは同じで、ほかに次のツールがあります。
@@ -55,14 +62,17 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 |---|---|---|
 | `proxy_status` | プロキシのバージョン、メモリ、プレイヤー、裏のサーバーそれぞれの応答・バージョン・人数・遅延 | 閲覧 |
 | `list_players` | プロキシ上のプレイヤーと、いるサーバー、ping、バージョン | 閲覧 |
+| `player_info` | プレイヤー 1 人のサーバー、接続、権限の有無 | 閲覧 |
 | `list_plugins` | プロキシのプラグイン。1 つを指定すると詳細と依存関係 | 閲覧 |
-| `plugin_updates` | プロキシのプラグインの新しい版を Modrinth で探す | 閲覧 |
+| `plugin_updates`、`install_plugin` | プロキシのプラグインの新しい版を Modrinth で探す・導入する | 閲覧 / 危険 |
+| `permissions` | プロキシの LuckPerms | 閲覧 |
 | `run_command` | プロキシのコンソールコマンド（`glist`、`send` など）と、その結果 | コマンド / 危険 |
+| `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを後で・繰り返し実行 | コマンド / 危険 |
 
 ## 安全のしくみ
 
 - **レベル**: 閲覧・変更・コマンド・危険。標準で許可しているのは閲覧と変更だけです。
-- **承認**: 危険なコマンド（op、stop、ban、fill、execute、権限プラグインなど）は、`craftmcp.approve` を持つ人が
+- **承認**: 危険なコマンド（op、stop、ban、fill、execute、権限プラグイン、CoreProtect の巻き戻しなど）とプラグインの導入は、`craftmcp.approve` を持つ人が
   ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
   承認待ちは Discord やメールで知らせることもできます。
 - **範囲**: `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。サーバーフォルダーの外、リンクの先、

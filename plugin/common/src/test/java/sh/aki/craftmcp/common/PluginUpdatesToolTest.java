@@ -65,11 +65,11 @@ class PluginUpdatesToolTest {
         Files.writeString(dir.resolve("Custom.jar"), "custom");
         Files.writeString(dir.resolve("notes.txt"), "not a jar");
         String hash = sha1("old");
-        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("paper", "spigot"), "1.21.4", api(hash), "test");
+        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("paper", "spigot"), "1.21.4", new Modrinth(api(hash), "test"));
         ToolResult r = tool.call(new JsonObject(), null).get();
         String text = r.text();
         assertFalse(r.error(), text);
-        assertTrue(text.contains("TickCap (TickCap.jar): 1.0 -> 1.1"), text);
+        assertTrue(text.contains("TickCap (TickCap.jar, project tickcap): 1.0 -> 1.1"), text);
         assertTrue(text.contains("https://modrinth.com/plugin/tickcap"), text);
         assertTrue(text.contains("Custom.jar"), text);
         assertFalse(text.contains("notes.txt"), text);
@@ -80,7 +80,7 @@ class PluginUpdatesToolTest {
 
     @Test
     void saysWhenThereAreNoJars() throws Exception {
-        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("velocity"), null, "http://127.0.0.1:1/v2", "test");
+        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("velocity"), null, new Modrinth("http://127.0.0.1:1/v2", "test"));
         ToolResult r = tool.call(new JsonObject(), null).get();
         assertFalse(r.error());
         assertTrue(r.text().contains("no plugin jars"), r.text());

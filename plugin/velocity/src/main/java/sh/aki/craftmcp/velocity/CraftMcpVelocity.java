@@ -6,6 +6,7 @@ import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
+import com.velocitypowered.api.plugin.Dependency;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.Player;
@@ -24,10 +25,15 @@ import sh.aki.craftmcp.common.Settings;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;
+import sh.aki.craftmcp.common.Modrinth;
+import sh.aki.craftmcp.common.tools.InstallPluginTool;
 import sh.aki.craftmcp.common.tools.LogsTool;
+import sh.aki.craftmcp.common.tools.PermissionsTool;
+import sh.aki.craftmcp.common.tools.ScheduleTools;
 import sh.aki.craftmcp.common.tools.PluginUpdatesTool;
 import sh.aki.craftmcp.common.tools.SearchLogsTool;
 import sh.aki.craftmcp.velocity.tools.CommandTool;
+import sh.aki.craftmcp.velocity.tools.PlayerInfoTool;
 import sh.aki.craftmcp.velocity.tools.PlayersTool;
 import sh.aki.craftmcp.velocity.tools.PluginsTool;
 import sh.aki.craftmcp.velocity.tools.ProxyStatusTool;
@@ -51,8 +57,11 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Plugin(id = "craftmcp", name = "CraftMCP", version = BuildInfo.VERSION, url = "https://github.com/AxAce67/CraftMCP",
-        description = "Lets AI assistants manage this proxy through MCP, safely.", authors = {"AxAce67"})
+        description = "Lets AI assistants manage this proxy through MCP, safely.", authors = {"AxAce67"},
+        dependencies = {@Dependency(id = "luckperms", optional = true)})
 public final class CraftMcpVelocity implements CommandTool.Host {
+
+    private ScheduleTools schedule;
 
     private static final Pattern TOKEN_LINE = Pattern.compile("(?m)^(\\s+token:\\s*).*$");
 
@@ -173,11 +182,20 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.add(new ProxyStatusTool(proxy));
         tools.add(new PlayersTool(proxy));
         tools.add(new PluginsTool(proxy));
-        tools.add(new PluginUpdatesTool(root.resolve("plugins"), List.of("velocity"), null, PluginUpdatesTool.MODRINTH,
-                BuildInfo.VERSION));
+        tools.add(new PlayerInfoTool(proxy));
+        Modrinth modrinth = new Modrinth(Modrinth.API, BuildInfo.VERSION);
+        tools.add(new PluginUpdatesTool(root.resolve("plugins"), List.of("velocity"), null, modrinth));
+        tools.add(new InstallPluginTool(root.resolve("plugins"), dataDir.resolve("old-jars"), List.of("velocity"), null,
+                modrinth, List.of("https://cdn.modrinth.com/")));
+        if (proxy.getPluginManager().isLoaded("luckperms")) {
+            tools.add(new PermissionsTool());
+        }
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));
-        tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks() * 50L));
+        CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks() * 50L);
+        tools.add(command);
+        schedule = new ScheduleTools(command, message -> proxy.sendMessage(Component.text(message)), log);
+        tools.addAll(schedule.tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), YamlSource::check));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals, new AuditLog(dataDir.resolve("audit.log"), log));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
@@ -198,6 +216,10 @@ public final class CraftMcpVelocity implements CommandTool.Host {
     }
 
     private void stop() {
+        if (schedule != null) {
+            schedule.shutdown();
+            schedule = null;
+        }
         if (pairing != null) {
             pairing.cancel();
             pairing = null;

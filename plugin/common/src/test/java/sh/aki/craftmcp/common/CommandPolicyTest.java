@@ -21,10 +21,12 @@ class CommandPolicyTest {
     @Test
     void dangerousCommands() {
         for (String c : new String[]{"op Steve", "/stop", "minecraft:op x", "LP user x permission set *", "//set tnt",
-                "execute as @a run kill @s", "whitelist off", "kill @e", "reload confirm"}) {
+                "execute as @a run kill @s", "whitelist off", "kill @e", "reload confirm",
+                "co rollback u:Steve t:1h", "/CO RB t:5m", "coreprotect:co purge t:30d", "core restore u:x"}) {
             assertTrue(policy.isDangerous(c), c);
         }
-        for (String c : new String[]{"time set day", "weather clear", "say hi", "list", "tps", "give Steve bread"}) {
+        for (String c : new String[]{"time set day", "weather clear", "say hi", "list", "tps", "give Steve bread",
+                "co lookup u:Steve", "co inspect", "co", "cooldown rollback"}) {
             assertFalse(policy.isDangerous(c), c);
         }
     }

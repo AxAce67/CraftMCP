@@ -5,6 +5,8 @@ api-version: '1.20.6'
 description: Lets AI assistants manage this server through MCP, safely.
 authors: [AxAce67]
 website: https://github.com/AxAce67/CraftMCP
+# Optional: more tools when they are installed.
+softdepend: [CoreProtect, LuckPerms]
 
 commands:
   craftmcp:

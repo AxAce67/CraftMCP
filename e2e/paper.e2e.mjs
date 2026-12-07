@@ -59,6 +59,14 @@ try {
   check('world_settings shows game rules and time', /Game rules:\n  \S*spawn\S* = /i.test(settings) && /Day \d+, time/.test(settings), settings);
   const unknown = await call('player_info', { name: 'Nobody123' });
   check('player_info explains an unknown player', unknown.isError && text(unknown).includes('has played'));
+  const profile = text(await call('profile_server', { seconds: 5 }));
+  check('profile_server samples the server thread', /Busy \d+% of the time/.test(profile), profile.split('\n')[1]);
+  const inv = await call('player_inventory', { name: 'Nobody123' });
+  check('player_inventory needs the player online', inv.isError && text(inv).includes('not online'));
+  const backup = await call('backup_world', { world: 'world' });
+  check('backup_world zips the world', !backup.isError && /backups\/worlds\/world-\d{8}-\d{6}\.zip/.test(text(backup)), text(backup));
+  check('list_world_backups lists it', /world-\d{8}-\d{6}\.zip/.test(text(await call('list_world_backups'))));
+  check('install_plugin needs the dangerous level', text(await call('install_plugin', { project: 'luckperms' })).includes('allowed-levels'));
   const updates = await call('plugin_updates');
   check('plugin_updates looks up the jars', /CraftMCP-Paper-.*\.jar/.test(text(updates)) || text(updates).includes('Could not reach Modrinth'), text(updates).split('\n')[0]);
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
@@ -93,6 +101,10 @@ try {
   await wait(() => relayLog, /agent \S+ of \S+ connected/, 30000);
   await sleep(500);
   const time = await call('run_command', { command: 'time set day' });
+  const scheduled = await call('schedule_command', { command: 'say scheduled hello', minutes: 30, announce: 'Hello in {time}' });
+  check('schedule_command schedules', !scheduled.isError && text(scheduled).startsWith('Scheduled #1'), text(scheduled));
+  check('list_scheduled lists it', text(await call('list_scheduled')).includes('say scheduled hello'));
+  check('cancel_scheduled cancels it', !(await call('cancel_scheduled', { id: 1 })).isError && text(await call('list_scheduled')) === 'Nothing is scheduled.');
   check('run_command returns the output', !time.isError && /time/i.test(text(time)), text(time));
 
   serverLog = '';
