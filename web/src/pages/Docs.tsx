@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, MessageSquare, Terminal, type LucideIcon } from 'lucide-react';
 import { useI18n, type Lang } from '../i18n';
 import { GITHUB } from '../components/layout';
-import { CodeBlock, CopyField, cx, Mark, Select, Spinner } from '../components/ui';
+import { buttonClass, CodeBlock, CopyField, cx, Mark, Rich, Select, Spinner } from '../components/ui';
 import { headings, Markdown, parse, title } from '../components/Markdown';
 import type { BrandName } from '../components/brands';
 import { NotFound } from './Auth';
@@ -62,33 +62,101 @@ function useCurrentSection(ids: string[]): string {
   return current;
 }
 
-/** How to add the MCP URL in the common clients. */
+type Category = 'cli' | 'chat' | 'editor';
+interface Client { id: string; label: string; mark?: BrandName; icon?: LucideIcon; body: ReactNode }
+
+/** How to add the MCP URL, for each kind of client: terminal, chat app or editor. */
 function Clients({ url }: { url: string }) {
   const { t } = useI18n();
-  const tabs: { id: string; label: string; mark: BrandName; body: ReactNode }[] = [
-    { id: 'claude-code', label: 'Claude Code', mark: 'claude', body: <CodeBlock>{`claude mcp add --transport http craftmcp ${url}`}</CodeBlock> },
-    { id: 'claude', label: 'Claude', mark: 'claude', body: <p>{t('docs.claude')}</p> },
-    { id: 'chatgpt', label: 'ChatGPT', mark: 'openai', body: <p>{t('docs.chatgpt')}</p> },
-    { id: 'cursor', label: 'Cursor', mark: 'cursor', body: <CodeBlock label="~/.cursor/mcp.json">{JSON.stringify({ mcpServers: { craftmcp: { url } } }, null, 2)}</CodeBlock> },
-    { id: 'vscode', label: 'VS Code', mark: 'vscode', body: <CodeBlock label=".vscode/mcp.json">{JSON.stringify({ servers: { craftmcp: { type: 'http', url } } }, null, 2)}</CodeBlock> },
-    { id: 'gemini', label: 'Gemini CLI', mark: 'gemini', body: <CodeBlock label="~/.gemini/settings.json">{JSON.stringify({ mcpServers: { craftmcp: { httpUrl: url } } }, null, 2)}</CodeBlock> },
-  ];
-  const [active, setActive] = useState(tabs[0].id);
+  const json = (v: unknown) => JSON.stringify(v, null, 2);
+  const text = (s: string) => <p className="text-[14px] leading-relaxed"><Rich text={s} /></p>;
+  const cursorLink = `cursor://anysphere.cursor-deeplink/mcp/install?name=craftmcp&config=${btoa(JSON.stringify({ url }))}`;
+  const groups: Record<Category, Client[]> = {
+    cli: [
+      { id: 'claude-code', label: 'Claude Code', mark: 'claude', body: <>
+        <CodeBlock>{`claude mcp add --transport http craftmcp ${url}`}</CodeBlock>
+        {text(t('docs.c.claudeCode'))}
+      </> },
+      { id: 'codex', label: 'Codex', mark: 'codex', body: <>
+        <CodeBlock>{`codex mcp add craftmcp --url ${url}\ncodex mcp login craftmcp`}</CodeBlock>
+        {text(t('docs.c.login'))}
+      </> },
+      { id: 'gemini', label: 'Gemini CLI', mark: 'gemini', body: <>
+        <CodeBlock>{`gemini mcp add --transport http craftmcp ${url}`}</CodeBlock>
+        {text(t('docs.c.gemini'))}
+      </> },
+      { id: 'copilot-cli', label: 'Copilot CLI', mark: 'copilot', body: <>
+        <CodeBlock>{`copilot mcp add --transport http craftmcp ${url}`}</CodeBlock>
+        {text(t('docs.c.firstUse'))}
+      </> },
+      { id: 'opencode', label: 'OpenCode', icon: Terminal, body: <>
+        <CodeBlock label="opencode.json">{json({ $schema: 'https://opencode.ai/config.json', mcp: { craftmcp: { type: 'remote', url } } })}</CodeBlock>
+        <CodeBlock>opencode mcp auth craftmcp</CodeBlock>
+      </> },
+    ],
+    chat: [
+      { id: 'claude', label: 'Claude', mark: 'claude', body: text(t('docs.claude')) },
+      { id: 'chatgpt', label: 'ChatGPT', mark: 'openai', body: text(t('docs.chatgpt')) },
+      { id: 'lechat', label: 'Le Chat', icon: MessageSquare, body: text(t('docs.c.lechat')) },
+    ],
+    editor: [
+      { id: 'cursor', label: 'Cursor', mark: 'cursor', body: <>
+        <a href={cursorLink} className={buttonClass('primary')}><Mark name="cursor" className="size-4" />{t('docs.c.addTo', { app: 'Cursor' })}</a>
+        {text(t('docs.c.orFile'))}
+        <CodeBlock label="~/.cursor/mcp.json">{json({ mcpServers: { craftmcp: { url } } })}</CodeBlock>
+      </> },
+      { id: 'vscode', label: 'VS Code', mark: 'vscode', body: <>
+        <CodeBlock>{`code --add-mcp '${JSON.stringify({ name: 'craftmcp', type: 'http', url })}'`}</CodeBlock>
+        {text(t('docs.c.orFile'))}
+        <CodeBlock label=".vscode/mcp.json">{json({ servers: { craftmcp: { type: 'http', url } } })}</CodeBlock>
+      </> },
+      { id: 'windsurf', label: 'Windsurf', mark: 'windsurf', body: <>
+        <CodeBlock label="~/.codeium/windsurf/mcp_config.json">{json({ mcpServers: { craftmcp: { serverUrl: url } } })}</CodeBlock>
+        {text(t('docs.c.firstUse'))}
+      </> },
+      { id: 'zed', label: 'Zed', icon: Code2, body: <>
+        <CodeBlock label="~/.config/zed/settings.json">{json({ context_servers: { craftmcp: { url } } })}</CodeBlock>
+        {text(t('docs.c.firstUse'))}
+      </> },
+      { id: 'jetbrains', label: 'JetBrains', icon: Code2, body: <>
+        {text(t('docs.c.jetbrains'))}
+        <CodeBlock>{json({ mcpServers: { craftmcp: { url } } })}</CodeBlock>
+      </> },
+      { id: 'cline', label: 'Cline', mark: 'cline', body: <>
+        {text(t('docs.c.cline'))}
+        <CodeBlock label="cline_mcp_settings.json">{json({ mcpServers: { craftmcp: { type: 'streamableHttp', url } } })}</CodeBlock>
+      </> },
+    ],
+  };
+  const [category, setCategory] = useState<Category>('cli');
+  const [active, setActive] = useState<Record<Category, string>>({ cli: 'claude-code', chat: 'claude', editor: 'cursor' });
+  const list = groups[category];
+  const client = list.find((c) => c.id === active[category]) ?? list[0];
+  const icon = (c: Client, cls: string) => (c.mark ? <Mark name={c.mark} className={cls} /> : c.icon ? <c.icon className={cls} strokeWidth={1.75} /> : null);
   return (
-    <div className="overflow-hidden rounded-lg border border-line-strong">
-      <div className="flex overflow-x-auto border-b border-line bg-subtle px-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActive(tab.id)}
-            className={cx('relative flex items-center gap-1.5 px-3 py-2.5 text-[13px] whitespace-nowrap',
-              active === tab.id ? 'font-medium text-fg after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-fg' : 'text-muted hover:text-fg')}
-          >
-            <Mark name={tab.mark} className="size-3.5" />{tab.label}
+    <div className="overflow-hidden rounded-xl border border-line-strong">
+      <div className="flex gap-1 border-b border-line bg-subtle p-1.5">
+        {(['cli', 'chat', 'editor'] as const).map((k) => {
+          const Icon = k === 'cli' ? Terminal : k === 'chat' ? MessageSquare : Code2;
+          return (
+            <button key={k} onClick={() => setCategory(k)} aria-pressed={category === k}
+              className={cx('flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors',
+                category === k ? 'bg-card font-medium text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg')}>
+              <Icon className="size-3.5" strokeWidth={1.75} />{t(`docs.cat.${k}`)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2.5">
+        {list.map((c) => (
+          <button key={c.id} onClick={() => setActive((s) => ({ ...s, [category]: c.id }))}
+            className={cx('flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] transition-colors',
+              c.id === client.id ? 'border-fg bg-fg text-bg' : 'border-line text-muted hover:border-line-strong hover:text-fg')}>
+            {icon(c, 'size-3.5')}{c.label}
           </button>
         ))}
       </div>
-      <div className="p-4 text-[14px] [&>div]:-m-4 [&>div]:rounded-none [&>div]:border-0">{tabs.find((tab) => tab.id === active)?.body}</div>
+      <div className="space-y-3 p-4">{client.body}</div>
     </div>
   );
 }
