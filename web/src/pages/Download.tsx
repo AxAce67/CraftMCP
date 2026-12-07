@@ -40,7 +40,7 @@ function Sha({ value }: { value: string }) {
   );
 }
 
-function Target({ kind, file, version }: { kind: 'paper' | 'velocity'; file?: ReleaseFile; version?: string }) {
+function Target({ kind, file, version }: { kind: 'paper' | 'velocity' | 'fabric'; file?: ReleaseFile; version?: string }) {
   const { t } = useI18n();
   return (
     <div className={cx('flex flex-col rounded-xl border border-line-strong bg-card p-6', lift)}>
@@ -73,7 +73,7 @@ export default function Download() {
 
   const latest = releases?.find((r) => !r.prerelease) ?? releases?.[0];
   const date = (iso: string) => new Date(iso).toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
-  const file = (kind: 'paper' | 'velocity') => latest?.files.find((f) => f.kind === kind);
+  const file = (kind: 'paper' | 'velocity' | 'fabric') => latest?.files.find((f) => f.kind === kind);
 
   return (
     <div className="mx-auto max-w-[880px] px-5 pt-16 pb-24 sm:px-8">
@@ -83,9 +83,10 @@ export default function Download() {
         {latest ? t('download.latest', { version: latest.version, date: date(latest.date) }) : releases === null && !failed ? <Spinner /> : null}
       </p>
 
-      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-4 sm:grid-cols-3">
         <Target kind="paper" file={file('paper')} version={latest?.version} />
         <Target kind="velocity" file={file('velocity')} version={latest?.version} />
+        <Target kind="fabric" file={file('fabric')} version={latest?.version} />
       </div>
       <p className="mt-4 text-[13px] text-muted">{t('download.java')}</p>
 

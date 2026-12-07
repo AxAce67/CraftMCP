@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "craftmcp",
+  "version": "${version}",
+  "name": "CraftMCP",
+  "description": "Lets AI assistants manage this server through MCP, safely.",
+  "authors": ["AxAce67"],
+  "contact": {
+    "homepage": "https://craftmcp.aki.sh",
+    "sources": "https://github.com/AxAce67/CraftMCP"
+  },
+  "license": "MIT",
+  "icon": "assets/craftmcp/icon.png",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["sh.aki.craftmcp.fabric.CraftMcpFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.17",
+    "minecraft": "~${minecraft}",
+    "fabric-api": "*",
+    "java": ">=25"
+  }
+}

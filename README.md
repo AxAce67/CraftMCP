@@ -5,10 +5,10 @@
   <img src=".github/logo.svg" alt="CraftMCP" height="56">
 </picture>
 
-A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur / Folia / Velocity) safely
+A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur / Folia / Velocity / Fabric) safely
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 **English** | [日本語](README.ja.md)
 
@@ -74,6 +74,10 @@ The file, log and backup tools are the same, plus:
 | `schedule_command`, `list_scheduled`, `cancel_scheduled` | Proxy commands later or repeatedly | command / dangerous |
 | `message_players`, `send_players`, `kick_player` | Messages, moving players between servers, kicks | command / dangerous |
 
+On Fabric (Minecraft 26.3), the mod offers `server_status`, `performance`, `list_players`, `list_mods`, `access_lists`,
+the command, schedule, in-game, world backup, file and log tools. A Fabric world holds every dimension in one folder,
+so only whole worlds are backed up and put back. See [Fabric servers](https://craftmcp.aki.sh/docs/fabric).
+
 ## Safety
 
 - **Levels**: read, modify, command, dangerous. Only read and modify are allowed by default.
@@ -89,12 +93,13 @@ The file, log and backup tools are the same, plus:
 
 ## Use it
 
-Requirements: Paper 1.20.6 – 26.x (or Purpur, Folia) or Velocity 3.4+ (including 4.x, which needs Java 25), Java 21+.
+Requirements: Paper 1.20.6 – 26.x (or Purpur, Folia) or Velocity 3.4+ (including 4.x, which needs Java 25), Java 21+; or Fabric for Minecraft 26.3 with Fabric API and Java 25.
 Download `CraftMCP-Paper-*.jar` (on Velocity: `CraftMCP-Velocity-*.jar`) from
 [craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) or [Releases](https://github.com/AxAce67/CraftMCP/releases)
 and put it into `plugins/`, or build them with `./gradlew build` (into `plugin/*/build/libs/`). On Velocity the config is
 `plugins/craftmcp/config.yml`, and players need `craftmcp.approve` from a permission plugin such as LuckPerms to
-answer approvals (the console always can).
+answer approvals (the console always can). On Fabric, put `CraftMCP-Fabric-*.jar` with Fabric API into `mods/`; the
+config is `config/craftmcp/config.yml`.
 
 ### With the hosted relay (craftmcp.aki.sh)
 

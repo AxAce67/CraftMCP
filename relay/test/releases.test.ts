@@ -5,7 +5,8 @@ const asset = (name: string, digest: string | null = 'sha256:abc') =>
   ({ name, size: 1000, browser_download_url: `https://github.com/AxAce67/CraftMCP/releases/download/v0.2.0/${name}`, digest });
 const release = (tag: string, extra: object = {}) => ({
   tag_name: tag, published_at: '2026-12-07T00:00:00Z', body: '- first', html_url: `https://github.com/AxAce67/CraftMCP/releases/tag/${tag}`,
-  draft: false, prerelease: false, assets: [asset(`CraftMCP-Paper-${tag.slice(1)}.jar`), asset(`CraftMCP-Velocity-${tag.slice(1)}.jar`, null), asset('SHA256SUMS')],
+  draft: false, prerelease: false, assets: [asset(`CraftMCP-Paper-${tag.slice(1)}.jar`), asset(`CraftMCP-Velocity-${tag.slice(1)}.jar`, null),
+    asset(`CraftMCP-Fabric-${tag.slice(1)}.jar`), asset('SHA256SUMS')],
   ...extra,
 });
 
@@ -14,7 +15,7 @@ describe('releases', () => {
     const list = parseReleases([release('v0.2.0'), release('v0.1.9', { draft: true }), release('v0.1.8', { assets: [] })]);
     expect(list).toHaveLength(1);
     expect(list[0].version).toBe('0.2.0');
-    expect(list[0].files.map((f) => [f.kind, f.sha256])).toEqual([['paper', 'abc'], ['velocity', null]]);
+    expect(list[0].files.map((f) => [f.kind, f.sha256])).toEqual([['paper', 'abc'], ['velocity', null], ['fabric', 'abc']]);
   });
 
   it('ignores links outside GitHub release downloads', () => {

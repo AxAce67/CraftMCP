@@ -11,7 +11,7 @@ import { NotFound } from './Auth';
 /** The pages, in the order of the side menu. Each is docs/<lang>/<slug>.md; its first "# " line is its title. */
 const GROUPS: { key: 'start' | 'guides' | 'reference' | 'more'; pages: string[] }[] = [
   { key: 'start', pages: ['getting-started', 'levels'] },
-  { key: 'guides', pages: ['notifications', 'velocity', 'dashboard', 'updating'] },
+  { key: 'guides', pages: ['notifications', 'velocity', 'fabric', 'dashboard', 'updating'] },
   { key: 'reference', pages: ['tools', 'config', 'commands'] },
   { key: 'more', pages: ['troubleshooting', 'self-hosting'] },
 ];

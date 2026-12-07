@@ -573,7 +573,7 @@ export function cloudRoutes(deps: Deps) {
     // A fixed link to the newest jar, for the docs and for scripts: /download/paper or /download/velocity.
     app.get('/download/:kind', wrap(async (req, res) => {
       const kind = String(req.params.kind);
-      const file = kind === 'paper' || kind === 'velocity' ? await releases.latest(kind as Kind) : null;
+      const file = kind === 'paper' || kind === 'velocity' || kind === 'fabric' ? await releases.latest(kind as Kind) : null;
       if (!file) {
         res.redirect(302, '/download');
         return;

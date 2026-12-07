@@ -40,7 +40,7 @@ export interface Me {
 export type Social = 'discord' | 'github' | 'google';
 
 export interface ReleaseFile {
-  kind: 'paper' | 'velocity';
+  kind: 'paper' | 'velocity' | 'fabric';
   name: string;
   size: number;
   url: string;

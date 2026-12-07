@@ -1,5 +1,5 @@
 /** Which plugin a jar is for, from its file name. */
-export type Kind = 'paper' | 'velocity';
+export type Kind = 'paper' | 'velocity' | 'fabric';
 
 export interface ReleaseFile {
   kind: Kind;
@@ -21,7 +21,7 @@ export interface Release {
 interface GitHubAsset { name: string; size: number; browser_download_url: string; digest?: string | null }
 interface GitHubRelease { tag_name: string; published_at: string | null; body: string | null; html_url: string; draft: boolean; prerelease: boolean; assets: GitHubAsset[] }
 
-const JAR = /^CraftMCP-(Paper|Velocity)-[\w.+-]+\.jar$/;
+const JAR = /^CraftMCP-(Paper|Velocity|Fabric)-[\w.+-]+\.jar$/;
 const DOWNLOAD = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\//;
 
 export function parseReleases(list: GitHubRelease[]): Release[] {

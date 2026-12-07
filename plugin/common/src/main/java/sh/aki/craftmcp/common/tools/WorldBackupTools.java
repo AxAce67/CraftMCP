@@ -1,9 +1,6 @@
-package sh.aki.craftmcp.paper.tools;
+package sh.aki.craftmcp.common.tools;
 
 import com.google.gson.JsonObject;
-import org.bukkit.Bukkit;
-import org.bukkit.World;
-import org.bukkit.plugin.Plugin;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.ObjectStore;
@@ -20,9 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -31,12 +26,19 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
 /**
- * Zips worlds while the server runs (saved first, auto-save paused meanwhile), lists the backups, optionally every
+ * World backups for any platform; a platform says how to save a world, pause and resume its auto-save, and where
+ * a world's folder is.
+ *
+ * <p>Zips worlds while the server runs (saved first, auto-save paused meanwhile), lists the backups, optionally every
  * day at a set time, and plans restores, which are done at the next start (see {@link WorldRestore}).
  */
-public final class WorldBackupTools {
+public abstract class WorldBackupTools {
 
-    private final Plugin plugin;
+    /** A world saved and with its auto-save paused, ready to zip; {@code state} is what resume needs. */
+    public record Paused(String name, Path folder, Object state) {
+    }
+
+    private final java.util.logging.Logger log;
     private final WorldBackups backups;
     private final WorldRestore restore;
     private final Path root;
@@ -46,11 +48,12 @@ public final class WorldBackupTools {
     private final int storageKeep;
 
     /** {@code storage} may be null: backups then stay on this disk only. */
-    public WorldBackupTools(Plugin plugin, Path serverRoot, int keep, ObjectStore.Config storage, int storageKeep) {
-        this.plugin = plugin;
+    protected WorldBackupTools(Path serverRoot, Path dataDir, int keep, ObjectStore.Config storage, int storageKeep,
+                               java.util.logging.Logger log) {
+        this.log = log;
         this.root = serverRoot;
         this.backups = new WorldBackups(serverRoot.resolve("backups/worlds"), keep);
-        this.restore = restore(plugin, serverRoot);
+        this.restore = restore(serverRoot, dataDir);
         backups.protect(name -> {
             try {
                 return restore.pending().stream().anyMatch(p -> p.zip().equals(name));
@@ -75,14 +78,33 @@ public final class WorldBackupTools {
             gone.forEach(g -> s.append("  removed the old copy ").append(g).append('\n'));
             return s.toString();
         } catch (IOException | RuntimeException e) {
-            plugin.getLogger().warning("Could not copy the backup of " + world + " to " + storage.config().where() + ": " + e.getMessage());
+            log.warning("Could not copy the backup of " + world + " to " + storage.config().where() + ": " + e.getMessage());
             return "  NOT copied to " + storage.config().where() + ": " + e.getMessage() + " (the backup on this disk is fine)\n";
         }
     }
 
     /** The restore planner; also used before the worlds load, when there are no tools yet. */
-    public static WorldRestore restore(Plugin plugin, Path serverRoot) {
-        return new WorldRestore(serverRoot, serverRoot.resolve("backups/worlds"), plugin.getDataFolder().toPath());
+    public static WorldRestore restore(Path serverRoot, Path dataDir) {
+        return new WorldRestore(serverRoot, serverRoot.resolve("backups/worlds"), dataDir);
+    }
+
+    /** On the server thread: save the worlds named (all when empty) and pause their auto-save. */
+    protected abstract CompletableFuture<List<Paused>> pause(List<String> only);
+
+    /** Turns auto-save back to what it was. */
+    protected abstract void resume(List<Paused> worlds);
+
+    /** The folder of a loaded world, or null when there is no such world. */
+    protected abstract CompletableFuture<Path> folderOf(String world);
+
+    /** Whether only an area may be put back; null when it may, else why not. */
+    protected String noAreaRestore() {
+        return null;
+    }
+
+    /** A line added to each backup's result, e.g. when the platform cannot save on request. */
+    protected String note() {
+        return "";
     }
 
     public List<Tool> tools() {
@@ -133,48 +155,33 @@ public final class WorldBackupTools {
         if (!running.compareAndSet(false, true)) {
             return CompletableFuture.completedFuture(ToolResult.error("A backup is already running."));
         }
-        return BaseTool.onMain(plugin, () -> {
-            Map<World, Boolean> autosave = new LinkedHashMap<>();
-            for (World w : Bukkit.getWorlds()) {
-                if (only.isEmpty() || only.stream().anyMatch(n -> n.equalsIgnoreCase(w.getName()))) {
-                    if (!sh.aki.craftmcp.paper.Tasks.FOLIA) {
-                        // Folia saves region by region and cannot save a whole world on request
-                        w.save();
-                    }
-                    autosave.put(w, w.isAutoSave());
-                    w.setAutoSave(false);
-                }
-            }
-            return autosave;
-        }).thenCompose(autosave -> {
-            if (autosave.isEmpty()) {
+        return pause(only).thenCompose(paused -> {
+            if (paused.isEmpty()) {
                 return CompletableFuture.completedFuture(ToolResult.error("No world named " + String.join(", ", only) + "."));
             }
             return CompletableFuture.supplyAsync(() -> {
                 StringBuilder s = new StringBuilder();
                 boolean failed = false;
-                for (World w : autosave.keySet()) {
+                for (Paused w : paused) {
                     try {
-                        WorldBackups.Made m = backups.backup(w.getWorldFolder().toPath(), w.getName());
-                        s.append("Backed up ").append(w.getName()).append(": ")
+                        WorldBackups.Made m = backups.backup(w.folder(), w.name());
+                        s.append("Backed up ").append(w.name()).append(": ")
                                 .append(root.relativize(m.zip()).toString().replace('\\', '/')).append(" (")
                                 .append(WorldBackups.human(m.bytes())).append(", ").append(m.files()).append(" files)\n");
                         m.removed().forEach(r -> s.append("  removed the old backup ").append(r).append('\n'));
-                        s.append(upload(m, w.getName()));
+                        s.append(upload(m, w.name()));
                     } catch (IOException e) {
                         failed = true;
-                        s.append("Could not back up ").append(w.getName()).append(": ").append(e.getMessage()).append('\n');
+                        s.append("Could not back up ").append(w.name()).append(": ").append(e.getMessage()).append('\n');
                     }
                 }
-                if (sh.aki.craftmcp.paper.Tasks.FOLIA) {
-                    s.append("(Folia can't save a world on request, so this holds what was last auto-saved.)");
-                }
+                s.append(note());
                 return failed ? ToolResult.error(s.toString().strip()) : ToolResult.ok(s.toString().strip());
-            }).whenComplete((r, e) -> sh.aki.craftmcp.paper.Tasks.global(plugin, () -> autosave.forEach(World::setAutoSave)));
+            }).whenComplete((r, e) -> resume(paused));
         }).whenComplete((r, e) -> running.set(false));
     }
 
-    private final class Backup extends BaseTool {
+    private final class Backup extends SimpleTool {
         Backup() {
             super("backup_world", Level.MODIFY, "Backs up worlds into a zip in backups/worlds while the server runs:"
                     + " the world is saved first and auto-save is paused while zipping. Keeps the newest "
@@ -191,7 +198,7 @@ public final class WorldBackupTools {
         }
     }
 
-    private final class ListBackups extends BaseTool {
+    private final class ListBackups extends SimpleTool {
         ListBackups() {
             super("list_world_backups", Level.READ, "The world backups in backups/worlds, newest first, with their size,"
                     + " those only in the external storage when one is set up, the free disk space, a restore waiting for the next start and what the last one did.",
@@ -252,7 +259,7 @@ public final class WorldBackupTools {
         }
     }
 
-    private final class Restore extends BaseTool {
+    private final class Restore extends SimpleTool {
         Restore() {
             super("restore_world", Level.DANGEROUS, "Puts a world back from a backup in backups/worlds or the"
                     + " external storage (see list_world_backups). A world in use can't be swapped, so this plans the restore and it happens"
@@ -279,12 +286,12 @@ public final class WorldBackupTools {
             if (corners != 0 && corners != 4) {
                 return CompletableFuture.completedFuture(ToolResult.error("Give all of x1, z1, x2, z2, or none."));
             }
+            if (corners == 4 && noAreaRestore() != null) {
+                return CompletableFuture.completedFuture(ToolResult.error(noAreaRestore()));
+            }
             WorldRestore.Area area = corners == 0 ? null : new WorldRestore.Area(Schema.integer(args, "x1", 0),
                     Schema.integer(args, "z1", 0), Schema.integer(args, "x2", 0), Schema.integer(args, "z2", 0));
-            return onMain(plugin, () -> {
-                World w = Bukkit.getWorld(world);
-                return w == null ? null : w.getWorldFolder().toPath();
-            }).thenApplyAsync(folder -> {
+            return folderOf(world).thenApplyAsync(folder -> {
                 if (folder == null) {
                     return ToolResult.error("There is no world named " + world + " on this server. Give world.");
                 }
@@ -312,7 +319,7 @@ public final class WorldBackupTools {
         }
     }
 
-    private final class CancelRestore extends BaseTool {
+    private final class CancelRestore extends SimpleTool {
         CancelRestore() {
             super("cancel_world_restore", Level.MODIFY, "Cancels a restore planned with restore_world that has not"
                     + " happened yet.", Schema.object()

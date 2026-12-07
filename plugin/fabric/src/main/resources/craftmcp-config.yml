@@ -1,0 +1,76 @@
+# CraftMCP configuration. Changes take effect after /craftmcp reload.
+# On Fabric this file is config/craftmcp/config.yml.
+
+# Message language: auto (each player's game language), en, ja
+language: auto
+
+relay:
+  # The hosted relay, or your own (see its startup output).
+  url: "wss://craftmcp.aki.sh/agent"
+  # Filled in by /craftmcp pair. For a relay you run yourself, copy it from the relay's startup output.
+  token: ""
+
+# The name the AI sees for this server. Empty: the server folder's name.
+server-name: ""
+
+# What the AI may do: read (status, logs, files), modify (write config files, restore backups),
+# command (console commands), dangerous (op, stop, ban, ...; always needs approval in game).
+allowed-levels: [read, modify]
+
+# At most this many AI actions per minute.
+calls-per-minute: 60
+
+files:
+  # Paths the AI may read and write (folders end with /). Only config-like files (.yml, .properties, .json, ...).
+  allowed:
+    - config/
+    - server.properties
+  # Never, even inside an allowed folder.
+  denied:
+    - config/craftmcp/
+  max-size-kb: 512
+
+commands:
+  # Commands that count as dangerous and need approval. Namespaces (minecraft:op) are covered too.
+  # "co rollback" means the co command with rollback as its first argument.
+  dangerous: [op, deop, stop, restart, reload, rl, ban, ban-ip, pardon, pardon-ip, kick, whitelist, save-off,
+              kill, clear, fill, clone, setblock, execute, lp, luckperms, pex, permissions, plugman, worldedit,
+              we, mv, multiverse-core, difficulty, gamerule, transfer, "co rollback", "co rb", "co restore",
+              "co rs", "co purge", "co undo", "core rollback", "core rb", "core restore", "core rs", "core purge",
+              "core undo", "coreprotect rollback", "coreprotect rb", "coreprotect restore", "coreprotect rs",
+              "coreprotect purge", "coreprotect undo"]
+  # How long to collect a command's output, in ticks.
+  output-ticks: 10
+
+approval:
+  # Seconds to wait for someone with craftmcp.approve to answer. No answer means no.
+  timeout-seconds: 90
+
+backups:
+  # Backups of changed files kept in plugins/CraftMCP/backups.
+  keep: 100
+
+world-backups:
+  # World backups (zip files in backups/worlds) kept per world.
+  keep: 5
+  # Back up every day at this time of the server's clock, e.g. "04:00". Empty: only when asked.
+  daily-at: ""
+  # Which worlds the daily backup covers. Empty: all.
+  worlds: []
+  # Also copy each backup to S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, ...),
+  # so a lost disk does not take the backups with it. Empty endpoint: off.
+  storage:
+    # e.g. https://s3.eu-central-1.amazonaws.com or https://<account>.r2.cloudflarestorage.com
+    endpoint: ""
+    # The bucket's region; "auto" for R2.
+    region: "auto"
+    bucket: ""
+    access-key: ""
+    # Or leave empty and set the CRAFTMCP_STORAGE_SECRET_KEY environment variable.
+    secret-key: ""
+    # Put before every file name. Default: the server name and a slash.
+    prefix: ""
+    # https://endpoint/bucket/file (true) or https://bucket.endpoint/file (false).
+    path-style: true
+    # Copies kept per world in the storage (default: the same as keep).
+    keep: 5

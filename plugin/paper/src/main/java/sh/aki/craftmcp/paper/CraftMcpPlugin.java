@@ -30,7 +30,8 @@ import sh.aki.craftmcp.paper.tools.AccessListsTool;
 import sh.aki.craftmcp.paper.tools.BlockHistoryTool;
 import sh.aki.craftmcp.paper.tools.InventoryTool;
 import sh.aki.craftmcp.paper.tools.ProfileTool;
-import sh.aki.craftmcp.paper.tools.WorldBackupTools;
+import sh.aki.craftmcp.common.tools.WorldBackupTools;
+import sh.aki.craftmcp.paper.tools.PaperWorldBackups;
 import sh.aki.craftmcp.paper.tools.CommandTool;
 import sh.aki.craftmcp.paper.tools.GameTools;
 import sh.aki.craftmcp.paper.tools.PerformanceTool;
@@ -64,7 +65,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     @Override
     public void onLoad() {
         Path root = getServer().getWorldContainer().toPath().toAbsolutePath().normalize();
-        for (String line : WorldBackupTools.restore(this, root).apply()) {
+        for (String line : WorldBackupTools.restore(root, getDataFolder().toPath()).apply()) {
             if (line.startsWith("Restored")) {
                 getLogger().info(line);
             } else {
@@ -114,7 +115,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         } catch (IOException e) {
             getLogger().severe("Could not load messages: " + e);
         }
-        worlds = new WorldBackupTools(this, root, settings.keepWorldBackups(), settings.storage(), settings.storageKeep());
+        worlds = new PaperWorldBackups(this, root, settings.keepWorldBackups(), settings.storage(), settings.storageKeep());
         if (settings.storage() != null) {
             getLogger().info("World backups are also copied to " + settings.storage().where());
         }
@@ -233,8 +234,8 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 messages.send(sender, "status.levels", settings.allowed().stream().map(l -> l.id()).sorted()
                         .collect(Collectors.joining(", ")));
                 try {
-                    var plans = WorldBackupTools.restore(this, getServer().getWorldContainer().toPath()
-                            .toAbsolutePath().normalize()).pending();
+                    var plans = WorldBackupTools.restore(getServer().getWorldContainer().toPath()
+                            .toAbsolutePath().normalize(), getDataFolder().toPath()).pending();
                     if (!plans.isEmpty()) {
                         messages.send(sender, "restore.pending", sh.aki.craftmcp.common.WorldRestore.describe(plans));
                     }

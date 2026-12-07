@@ -1,6 +1,6 @@
 # はじめかた
 
-CraftMCP は、Paper・Purpur・Folia・Velocity のサーバーを Claude や ChatGPT などの AI アシスタントにつなぎます。準備は 5 分ほどで終わります。
+CraftMCP は、Paper・Purpur・Folia・Velocity・Fabric のサーバーを Claude や ChatGPT などの AI アシスタントにつなぎます。準備は 5 分ほどで終わります。
 
 > Paper・Purpur・Folia の 1.20.6〜26.x、または Velocity 3.4 以降と、Java 21 以降が必要です（Velocity 4.x は Java 25）。
 
@@ -10,6 +10,7 @@ CraftMCP は、Paper・Purpur・Folia・Velocity のサーバーを Claude や C
 
 - Paper・Purpur・Folia: `CraftMCP-Paper-<バージョン>.jar`
 - Velocity: `CraftMCP-Velocity-<バージョン>.jar`（[Velocity のネットワーク](/docs/velocity)を参照）
+- Fabric: `CraftMCP-Fabric-<バージョン>.jar` を Fabric API と一緒に `mods/` へ（[Fabric サーバー](/docs/fabric)を参照）
 
 初回の起動で `plugins/CraftMCP/config.yml` ができます。この時点では何も変えなくてかまいません。
 

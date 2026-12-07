@@ -1,20 +1,22 @@
-package sh.aki.craftmcp.velocity;
+package sh.aki.craftmcp.common;
 
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.Node;
-import sh.aki.craftmcp.common.Settings;
 
 import java.io.StringReader;
 import java.util.List;
 import java.util.Map;
 
-/** The config, read with the SnakeYAML that Velocity ships. Keys missing from it come from the bundled config. */
-final class YamlSource implements Settings.Source {
+/**
+ * The config, read with SnakeYAML (Velocity ships it, the Fabric mod bundles it). Keys missing from it come from
+ * the bundled config.
+ */
+public final class YamlSource implements Settings.Source {
 
     private final Map<?, ?> root;
     private final Map<?, ?> defaults;
 
-    YamlSource(Map<?, ?> root, Map<?, ?> defaults) {
+    public YamlSource(Map<?, ?> root, Map<?, ?> defaults) {
         this.root = root;
         this.defaults = defaults;
     }
@@ -60,7 +62,7 @@ final class YamlSource implements Settings.Source {
     }
 
     /** Why YAML text is invalid, or null. Only builds the node tree, so no objects are created from the text. */
-    static String check(String text) {
+    public static String check(String text) {
         try {
             for (Node ignored : new Yaml().composeAll(new StringReader(text))) {
                 // reading each document is the check
@@ -69,5 +71,11 @@ final class YamlSource implements Settings.Source {
         } catch (RuntimeException e) {
             return e.getMessage() == null ? "invalid YAML" : e.getMessage();
         }
+    }
+
+    /** The top level of a YAML document as a map (empty when it is not one). */
+    public static Map<?, ?> map(String text) {
+        Object loaded = new Yaml().load(new StringReader(text));
+        return loaded instanceof Map<?, ?> m ? m : Map.of();
     }
 }

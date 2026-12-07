@@ -32,7 +32,8 @@ jobs:
       - name: Collect the jars
         run: |
           mkdir dist
-          cp "plugin/paper/build/libs/CraftMCP-Paper-$VERSION.jar" "plugin/velocity/build/libs/CraftMCP-Velocity-$VERSION.jar" dist/
+          cp "plugin/paper/build/libs/CraftMCP-Paper-$VERSION.jar" "plugin/velocity/build/libs/CraftMCP-Velocity-$VERSION.jar" \
+            "plugin/fabric/build/libs/CraftMCP-Fabric-$VERSION.jar" dist/
           (cd dist && sha256sum *.jar > SHA256SUMS)
           cat dist/SHA256SUMS
       - name: Release notes

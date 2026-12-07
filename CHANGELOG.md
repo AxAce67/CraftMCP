@@ -10,6 +10,7 @@ Worlds and the game.
 - `/craftmcp status` shows a planned world restore.
 - Scheduled commands are saved and come back after a restart. A one-time command whose time passed while the server was off is dropped; a repeating one moves on to its next time.
 - Velocity: `message_players` (everyone, one backend server or one player), `send_players` (one player, or everyone on a server, needs approval) and `kick_player`.
+- Fabric support: a server-side mod for Minecraft 26.3 (with Fabric API, Java 25). Status, performance, players, mods, access lists, console and scheduled commands, in-game actions, world backups and restores (whole worlds), S3 copies, files and logs, with the same levels, approvals and audit log. `/craftmcp` in game and in the console.
 - Folia support: the Paper plugin also runs on Folia. Work on a player runs in the player's region, `performance` shows the TPS of each region and `profile_server` samples the region threads. Folia cannot save a world on request, so a world backup there holds what was last auto-saved.
 - World backups can also be copied to S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, ...), with their own number kept; backups only in the storage are listed and fetched by `restore_world`.
 - The AI can never read `plugins/CraftMCP/`, even if the config's denied list is changed.

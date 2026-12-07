@@ -22,6 +22,7 @@ import sh.aki.craftmcp.common.Pairing;
 import sh.aki.craftmcp.common.PathPolicy;
 import sh.aki.craftmcp.common.RelayClient;
 import sh.aki.craftmcp.common.Settings;
+import sh.aki.craftmcp.common.YamlSource;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;

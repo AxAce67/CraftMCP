@@ -15,7 +15,8 @@ public final class PathPolicy {
     private static final List<String> EXTENSIONS = List.of(".yml", ".yaml", ".properties", ".json", ".toml", ".conf",
             ".txt", ".cfg", ".ini");
 
-    private static final String OWN = "plugins/craftmcp/";
+    /** The plugin's (Paper, Velocity) or the mod's (Fabric) own folder. */
+    private static final List<String> OWN = List.of("plugins/craftmcp/", "config/craftmcp/");
 
     private final Path root;
     private final List<String> allowed;
@@ -29,7 +30,7 @@ public final class PathPolicy {
         this.root = root.toAbsolutePath().normalize();
         this.allowed = allowed.stream().map(PathPolicy::clean).toList();
         // The plugin's own folder holds the relay token and the storage keys, whatever the config says.
-        this.denied = java.util.stream.Stream.concat(denied.stream().map(PathPolicy::clean), java.util.stream.Stream.of(OWN))
+        this.denied = java.util.stream.Stream.concat(denied.stream().map(PathPolicy::clean), OWN.stream())
                 .distinct().toList();
     }
 

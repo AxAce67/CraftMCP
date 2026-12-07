@@ -5,10 +5,10 @@
   <img src=".github/logo.svg" alt="CraftMCP" height="56">
 </picture>
 
-AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Folia / Velocity）の構築と管理を安全に任せられる、プラグインと MCP サーバー
+AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Folia / Velocity / Fabric）の構築と管理を安全に任せられる、プラグインと MCP サーバー
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 [English](README.md) | **日本語**
 
@@ -74,6 +74,11 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 | `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを後で・繰り返し実行 | コマンド / 危険 |
 | `message_players`、`send_players`、`kick_player` | メッセージ、サーバー間でプレイヤーを移す、キック | コマンド / 危険 |
 
+Fabric（Minecraft 26.3）では、Mod が `server_status`、`performance`、`list_players`、`list_mods`、`access_lists` と、
+コマンド、予約、ゲーム内の操作、ワールドのバックアップ、ファイル、ログのツールを提供します。Fabric のワールドはすべての
+ディメンションを 1 つのフォルダーに持つため、バックアップと巻き戻しはワールド全体が単位です。
+[Fabric サーバー](https://craftmcp.aki.sh/docs/fabric)を参照してください。
+
 ## 安全のしくみ
 
 - **レベル**: 閲覧・変更・コマンド・危険。標準で許可しているのは閲覧と変更だけです。
@@ -88,12 +93,13 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 
 ## 使い方
 
-必要なもの: Paper 1.20.6〜26.x（または Purpur、Folia）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。
+必要なもの: Paper 1.20.6〜26.x（または Purpur、Folia）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。または Minecraft 26.3 の Fabric（Fabric API と Java 25）。
 [craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) か [Releases](https://github.com/AxAce67/CraftMCP/releases)
 から `CraftMCP-Paper-*.jar`（Velocity は `CraftMCP-Velocity-*.jar`）をダウンロードし、`plugins/` に入れます。
 `./gradlew build` で作ることもできます（`plugin/*/build/libs/` にできます）。Velocity の設定は
 `plugins/craftmcp/config.yml` です。Velocity のプレイヤーに承認させるには、権限プラグイン（LuckPerms など）で
-`craftmcp.approve` を与えます（コンソールはいつでも答えられます）。
+`craftmcp.approve` を与えます（コンソールはいつでも答えられます）。Fabric では `CraftMCP-Fabric-*.jar` を Fabric API と
+一緒に `mods/` に入れます。設定は `config/craftmcp/config.yml` です。
 
 ### 公開版の中継（craftmcp.aki.sh）を使う
 
