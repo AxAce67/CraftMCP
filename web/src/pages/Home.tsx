@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Download, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { type BrandName } from '../components/brands';
 import { buttonClass, cx, LevelBadge, lift, Mark, Rich } from '../components/ui';
@@ -434,8 +434,8 @@ export default function Home() {
             </h1>
             <p className="mt-6 max-w-[560px] text-[16px] leading-relaxed text-muted">{t('home.lead')}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/docs" className={buttonClass('primary', 'lg')}>{t('home.start')} <ArrowRight className="size-4" /></Link>
-              <Link to="/docs" className={buttonClass('secondary', 'lg')}>{t('home.readDocs')}</Link>
+              <Link to="/download" className={buttonClass('primary', 'lg')}><Download className="size-4" />{t('nav.download')}</Link>
+              <Link to="/docs" className={buttonClass('secondary', 'lg')}>{t('docs.title')} <ArrowRight className="size-4" /></Link>
             </div>
             <p className="mt-4 text-[13px] text-muted">{t('home.free')}</p>
           </div>
@@ -500,8 +500,8 @@ export default function Home() {
                 <p className="mt-1 text-[13px] text-muted">{t('home.free')}</p>
               </div>
               <div className="flex gap-3">
-                <Link to="/login?signup" className={buttonClass('primary', 'lg')}>{t('nav.signUp')} <ArrowRight className="size-4" /></Link>
-                <Link to="/docs" className={buttonClass('secondary', 'lg')}>{t('nav.docs')}</Link>
+                <Link to="/download" className={buttonClass('primary', 'lg')}><Download className="size-4" />{t('nav.download')}</Link>
+                <Link to="/login?signup" className={buttonClass('secondary', 'lg')}>{t('nav.signUp')}</Link>
               </div>
             </div>
           </div>
