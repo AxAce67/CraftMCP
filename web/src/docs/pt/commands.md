@@ -10,6 +10,7 @@
 | `/craftmcp pair` | Mostra um código e um link para conectar o servidor à sua conta | `craftmcp.admin` |
 | `/craftmcp approve <número>` | Aprova uma ação pendente | `craftmcp.approve` |
 | `/craftmcp deny <número>` | Recusa uma ação pendente | `craftmcp.approve` |
+| `/craftmcp backup [mundo]` | Faz backup dos mundos agora (ou de um) | `craftmcp.admin` |
 | `/craftmcp reload` | Lê o `config.yml` de novo e reconecta | `craftmcp.admin` |
 
 `/craftmcp` sozinho é o mesmo que `/craftmcp status`.

@@ -26,9 +26,19 @@ AI 可以使用的工具，以及每個工具需要的等級。工具由 AI 自�
 | `list_files`、`read_file` | 允許的資料夾中的設定檔；機密會被隱藏 | read |
 | `write_file` | 寫入設定檔。先備份舊檔；無效的 YAML 或 JSON 會被拒絕 | modify |
 | `list_backups`、`restore_backup` | 每次修改前的備份，以及復原修改 | read / modify |
-| `backup_world`、`list_world_backups` | 在伺服器運作時將世界打包成 zip（每個世界保留最新的 5 個） | modify / read |
 
 允許哪些檔案在[設定](/docs/config#files)中決定。
+
+## 世界 {#worlds}
+
+| 工具 | 功能 | 等級 |
+|---|---|---|
+| `backup_world`、`list_world_backups` | 在伺服器運作時將世界打包成 zip。每個世界保留最新的 5 個，也可以每天定時備份（[設定](/docs/config#worlds)） | modify / read |
+| `restore_world` | 從備份還原世界，也可以只還原其中一塊區域 | dangerous |
+| `cancel_world_restore` | 取消尚未執行的還原 | modify |
+| `world_rule` | 變更時間或天氣；也可以變更難度、遊戲規則或世界邊界 | command / dangerous |
+
+正在使用的世界無法替換，因此 `restore_world` 會先排定還原，在伺服器下次啟動、載入世界之前執行。之後 AI 通常會排定一次附公告的重新啟動。指定區域時，只還原涵蓋該區域的區域檔（每個 512 × 512 方塊），世界的其他部分維持不變。還原前的世界保存在 `backups/worlds/replaced`，可以手動復原。
 
 ## 玩家 {#players}
 
@@ -38,6 +48,10 @@ AI 可以使用的工具，以及每個工具需要的等級。工具由 AI 自�
 | `player_info` | 單一玩家（線上或離線）：最後上線、遊玩時間、OP、白名單、封鎖、位置、生命值 | read |
 | `access_lists` | 白名單、OP 和封鎖清單 | read |
 | `player_inventory` | 線上玩家的物品欄和終界箱 | read |
+| `message_players` | 向所有人或某位玩家傳送聊天訊息 | command |
+| `give_item` | 給線上玩家物品 | command |
+| `teleport_player` | 將線上玩家傳送到另一位玩家身邊或指定座標 | command |
+| `moderate_player` | 警告、踢出、封鎖（限時或永久）或解除封鎖玩家 | command（警告）/ dangerous |
 
 ## 外掛 {#plugins}
 

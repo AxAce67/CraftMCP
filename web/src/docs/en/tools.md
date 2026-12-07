@@ -26,9 +26,19 @@ The tools the AI can use, and the level each needs. The AI chooses them itself; 
 | `list_files`, `read_file` | Config files in the allowed folders; secrets are hidden | read |
 | `write_file` | Write a config file. The old one is backed up first; invalid YAML or JSON is refused | modify |
 | `list_backups`, `restore_backup` | The backups made before each change, and undoing a change | read / modify |
-| `backup_world`, `list_world_backups` | Zip a world while the server runs (the newest 5 per world are kept) | modify / read |
 
 Which files are allowed is set in [Configuration](/docs/config#files).
+
+## Worlds {#worlds}
+
+| Tool | What it does | Level |
+|---|---|---|
+| `backup_world`, `list_world_backups` | Zip a world while the server runs. The newest 5 per world are kept, and it can also run every day ([Configuration](/docs/config#worlds)) | modify / read |
+| `restore_world` | Put a world back from a backup, or only an area of it | dangerous |
+| `cancel_world_restore` | Cancel a restore that has not happened yet | modify |
+| `world_rule` | Change the time or the weather; or the difficulty, a game rule or the world border | command / dangerous |
+
+A world in use can't be swapped, so `restore_world` plans the restore and it happens at the next start of the server, before the worlds load. The AI then usually schedules a restart with an announcement. With an area, whole region files (512 × 512 blocks) are put back and the rest of the world stays as it is. The world as it was is kept in `backups/worlds/replaced`, so a restore can be undone by hand.
 
 ## Players {#players}
 
@@ -38,6 +48,10 @@ Which files are allowed is set in [Configuration](/docs/config#files).
 | `player_info` | One player, online or not: last seen, play time, operator, whitelist, ban, position, health | read |
 | `access_lists` | The whitelist, operators and bans | read |
 | `player_inventory` | What an online player carries and has in their ender chest | read |
+| `message_players` | Send a chat message to everyone or to one player | command |
+| `give_item` | Give an item to an online player | command |
+| `teleport_player` | Move an online player to another player or to coordinates | command |
+| `moderate_player` | Warn, kick, ban (for a while or for good) or unban a player | command (warn) / dangerous |
 
 ## Plugins {#plugins}
 

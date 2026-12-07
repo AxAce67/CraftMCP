@@ -18,8 +18,8 @@ AI に話しかけるだけで、Minecraft サーバーの構築・設定・管�
 MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cursor、VS Code など）からも使える
 [MCP](https://modelcontextprotocol.io) サーバーと、サーバー側で実際の作業をするプラグインでできています。
 
-> 開発中です（全 5 段階のうち段階 4 まで）。Paper と Velocity のプラグイン、公開版の中継とダッシュボード
-> [craftmcp.aki.sh](https://craftmcp.aki.sh)（お試し中）、自分で動かす中継ができています。
+> 開発中です（全 5 段階がそろいました）。Paper と Velocity のプラグイン、ワールドのバックアップと巻き戻し、公開版の中継と
+> ダッシュボード [craftmcp.aki.sh](https://craftmcp.aki.sh)（お試し中）、自分で動かす中継ができています。
 
 ```
  AI クライアント ── MCP ──> 中継（TypeScript） ── WebSocket ──> Paper・Velocity 上の CraftMCP プラグイン
@@ -49,9 +49,13 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 | `player_info` | プレイヤー 1 人の詳細（オフラインでも）：最終ログイン、プレイ時間、OP、ホワイトリスト、BAN、位置、体力 | 閲覧 |
 | `access_lists` | ホワイトリスト、OP、BAN の一覧 | 閲覧 |
 | `player_inventory` | オンラインのプレイヤーの持ち物とエンダーチェスト | 閲覧 |
+| `message_players`、`give_item`、`teleport_player` | プレイヤーへのメッセージ、アイテムを渡す、テレポート | コマンド |
+| `moderate_player` | 警告、キック、BAN（期間つき・無期限）、BAN の解除 | コマンド（警告）/ 危険 |
 | `block_history` | CoreProtect があるとき：誰が、いつ、どこで、どのブロックを壊した・置いた・使ったか | 閲覧 |
 | `permissions` | LuckPerms があるとき：グループ、グループの権限とメンバー、プレイヤーのグループと権限の有無 | 閲覧 |
-| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip に（ワールドごとに新しい 5 個を残す） | 変更 / 閲覧 |
+| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip に（ワールドごとに新しい 5 個を残す。毎日自動でも取れる） | 変更 / 閲覧 |
+| `restore_world`、`cancel_world_restore` | ワールド全体、または一部の範囲を、次の起動時にバックアップの状態へ戻す | 危険 / 変更 |
+| `world_rule` | 時刻と天気。難易度、ゲームルール、ワールドボーダー | コマンド / 危険 |
 | `run_command` | コンソールコマンドと、その結果 | コマンド / 危険 |
 | `schedule_command`、`list_scheduled`、`cancel_scheduled` | コマンドを後で・繰り返し実行。前もってプレイヤーに告知できる（再起動など） | コマンド / 危険 |
 
@@ -76,8 +80,8 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
   ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
   承認待ちは Discord やメールで知らせることもできます。
 - **範囲**: ファイルのツールが触れるのは `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。
-  サーバーフォルダーの外、リンクの先、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドを読むのは
-  `backup_world` だけで、jar を変えるのは承認を得た `install_plugin` だけです。
+  サーバーフォルダーの外、リンクの先、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドを変えるのは
+  `restore_world` だけ、jar を変えるのは `install_plugin` だけで、どちらも承認が要ります。
 - **秘密の値**: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
 - 変更前の**バックアップ**、**回数制限**、すべての操作の**記録**（`plugins/CraftMCP/audit.log`）。
 

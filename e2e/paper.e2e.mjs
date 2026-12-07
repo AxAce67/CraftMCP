@@ -23,9 +23,13 @@ const relay = spawn('node', [new URL('../relay/dist/main.js', import.meta.url).p
   env: { ...process.env, CRAFTMCP_PORT: String(PORT), CRAFTMCP_CLIENT_TOKEN: CLIENT, CRAFTMCP_AGENT_TOKEN: AGENT },
 });
 relay.stderr.on('data', (d) => { relayLog += d; });
-const server = spawn(java, ['-Xmx1G', '-Duser.language=en', '-jar', 'paper.jar', 'nogui'], { cwd: dir });
-server.stdout.on('data', (d) => { serverLog += d; });
-server.stderr.on('data', (d) => { serverLog += d; });
+let server;
+function startServer() {
+  server = spawn(java, ['-Xmx1G', '-Duser.language=en', '-jar', 'paper.jar', 'nogui'], { cwd: dir });
+  server.stdout.on('data', (d) => { serverLog += d; });
+  server.stderr.on('data', (d) => { serverLog += d; });
+}
+startServer();
 const cmd = (c) => server.stdin.write(c + '\n');
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 async function wait(get, re, ms = 240000) {
@@ -66,6 +70,9 @@ try {
   const backup = await call('backup_world', { world: 'world' });
   check('backup_world zips the world', !backup.isError && /backups\/worlds\/world-\d{8}-\d{6}\.zip/.test(text(backup)), text(backup));
   check('list_world_backups lists it', /world-\d{8}-\d{6}\.zip/.test(text(await call('list_world_backups'))));
+  const backupZip = /world-\d{8}-\d{6}\.zip/.exec(text(backup))[0];
+  // made after the backup, so a restore removes it
+  fs.writeFileSync(path.join(dir, 'world/craftmcp-e2e-marker.txt'), 'after the backup');
   check('install_plugin needs the dangerous level', text(await call('install_plugin', { project: 'luckperms' })).includes('allowed-levels'));
   const updates = await call('plugin_updates');
   check('plugin_updates looks up the jars', /CraftMCP-Paper-.*\.jar/.test(text(updates)) || text(updates).includes('Could not reach Modrinth'), text(updates).split('\n')[0]);
@@ -114,6 +121,29 @@ try {
   cmd(`craftmcp approve ${id}`);
   const op = await pendingOp;
   check('a dangerous command runs after approval', !op.isError, text(op));
+  const approveNext = async (pending) => {
+    await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+    const ids = [...plain(serverLog).matchAll(/wants to run.*#(\d{4})/g)];
+    cmd(`craftmcp approve ${ids[ids.length - 1][1]}`);
+    return pending;
+  };
+  check('world_rule sets the time', !(await call('world_rule', { setting: 'time', value: 'noon' })).isError);
+  serverLog = '';
+  const rule = await approveNext(call('world_rule', { setting: 'gamerule', rule: 'keepInventory', value: 'true' }));
+  check('world_rule changes a game rule after approval', !rule.isError
+    && /keep_?inventory = true/i.test(text(await call('world_settings', { world: 'world', rule: 'inventory' }))), text(rule));
+  check('message_players broadcasts', !(await call('message_players', { text: 'hello from the AI' })).isError);
+  const give = await call('give_item', { player: 'Nobody123', item: 'diamond', amount: 3 });
+  check('give_item needs the player online', give.isError && text(give).includes('not online'));
+  const badItem = await call('give_item', { player: 'Nobody123', item: 'not_an_item' });
+  check('give_item refuses unknown items', badItem.isError && text(badItem).includes('no item'));
+  const warn = await call('moderate_player', { player: 'Nobody123', action: 'warn', reason: 'test' });
+  check('moderate_player warn needs no approval', warn.isError && text(warn).includes('not online'));
+  serverLog = '';
+  const planned = await approveNext(call('restore_world', { backup: backupZip }));
+  check('restore_world plans a restore after approval', !planned.isError && text(planned).startsWith('Planned: world from'), text(planned));
+  check('list_world_backups shows the planned restore', text(await call('list_world_backups')).includes('Waiting for the next start'));
+  check('nothing changes before the restart', fs.existsSync(path.join(dir, 'world/craftmcp-e2e-marker.txt')));
   const access = text(await call('access_lists'));
   check('access_lists shows the whitelist, operators and bans', access.startsWith('Whitelist: off') && access.includes('Operators (') && access.includes('IP bans: 0'), access.split('\n')[2]);
 
@@ -130,6 +160,21 @@ try {
 
   const errors = (plain(serverLog).match(/Exception|SEVERE|\[ERROR\]/g) || []).length;
   check('no errors in the server log', errors === 0, `(${errors})`);
+
+  // restart: the planned restore happens before the worlds load
+  const exited = new Promise((r) => server.once('exit', r));
+  cmd('stop');
+  await exited;
+  serverLog = '';
+  startServer();
+  await wait(() => serverLog, /Done \(/);
+  check('the restore happens at the next start', /Restored world from world-\d{8}-\d{6}\.zip/.test(plain(serverLog))
+    && !fs.existsSync(path.join(dir, 'world/craftmcp-e2e-marker.txt')));
+  const kept = fs.readdirSync(path.join(dir, 'backups/worlds/replaced'));
+  check('the world as it was is kept', kept.length === 1 && fs.existsSync(path.join(dir, 'backups/worlds/replaced', kept[0], 'craftmcp-e2e-marker.txt')), kept.join(','));
+  check('the plan is gone after it ran', !fs.existsSync(path.join(dir, 'plugins/CraftMCP/world-restore.json')));
+  const errors2 = (plain(serverLog).match(/Exception|SEVERE|\[ERROR\]/g) || []).length;
+  check('no errors after the restore', errors2 === 0, `(${errors2})`);
 } catch (e) {
   check('test ran to the end', false, e.message);
 } finally {

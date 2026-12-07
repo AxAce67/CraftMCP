@@ -88,3 +88,18 @@ language: auto
 | `approval.timeout-seconds` | How long to wait for an answer. No answer means no |
 | `backups.keep` | How many file backups to keep in `plugins/CraftMCP/backups` |
 | `language` | Message language: `auto` (each player's game language), `en` or `ja` |
+
+## World backups {#worlds}
+
+```yaml
+world-backups:
+  keep: 5
+  daily-at: "04:00"
+  worlds: []
+```
+
+| Setting | |
+|---|---|
+| `world-backups.keep` | How many world backups to keep per world in `backups/worlds` |
+| `world-backups.daily-at` | Back up every day at this time of the server's clock, e.g. `"04:00"`. Empty: only when asked |
+| `world-backups.worlds` | Which worlds the daily backup covers. Empty: all |

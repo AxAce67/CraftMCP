@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+Worlds and the game.
+
+- `restore_world`: put a world back from a backup, or only an area of it (whole region files). The restore is planned while the server runs and done at the next start, before the worlds load; the world as it was is kept in `backups/worlds/replaced`. Needs approval. `cancel_world_restore` cancels a planned restore.
+- Daily world backups: `world-backups.daily-at` in `config.yml` (for example `"04:00"`), with `world-backups.keep` and `world-backups.worlds`. `/craftmcp backup [world]` backs up now.
+- New tools for the game: `message_players`, `give_item`, `teleport_player`, `moderate_player` (warn, kick, ban for a while or for good, unban) and `world_rule` (time, weather, difficulty, game rules, world border). Kicks, bans, difficulty, game rules and the border need approval.
+- `/craftmcp status` shows a planned world restore.
+
 ## 0.1.0
 
 The first release.

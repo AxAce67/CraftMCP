@@ -10,6 +10,7 @@
 | `/craftmcp pair` | 显示将服务器连接到账号的代码和链接 | `craftmcp.admin` |
 | `/craftmcp approve <编号>` | 批准等待中的操作 | `craftmcp.approve` |
 | `/craftmcp deny <编号>` | 拒绝等待中的操作 | `craftmcp.approve` |
+| `/craftmcp backup [世界]` | 立即备份世界（也可以只备份一个） | `craftmcp.admin` |
 | `/craftmcp reload` | 重新读取 `config.yml` 并重新连接 | `craftmcp.admin` |
 
 单独的 `/craftmcp` 等同于 `/craftmcp status`。

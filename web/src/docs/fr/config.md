@@ -88,3 +88,18 @@ language: auto
 | `approval.timeout-seconds` | Durée d’attente d’une réponse. Sans réponse, rien n’est exécuté |
 | `backups.keep` | Nombre de sauvegardes de fichiers conservées dans `plugins/CraftMCP/backups` |
 | `language` | Langue des messages : `auto` (la langue du jeu de chaque joueur), `en` ou `ja` |
+
+## Sauvegardes des mondes {#worlds}
+
+```yaml
+world-backups:
+  keep: 5
+  daily-at: "04:00"
+  worlds: []
+```
+
+| Paramètre | |
+|---|---|
+| `world-backups.keep` | Nombre de sauvegardes conservées par monde dans `backups/worlds` |
+| `world-backups.daily-at` | Sauvegarde chaque jour à cette heure de l’horloge du serveur, p. ex. `"04:00"`. Vide : seulement sur demande |
+| `world-backups.worlds` | Les mondes inclus dans la sauvegarde quotidienne. Vide : tous |

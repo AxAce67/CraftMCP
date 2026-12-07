@@ -11,6 +11,7 @@ import java.util.Set;
 public record Settings(String language, URI relayUrl, String relayToken, String serverName, Set<Level> allowed,
                        int perMinute, List<String> allowedFiles, List<String> deniedFiles, int maxFileKb,
                        List<String> dangerousCommands, int outputTicks, int approvalSeconds, int keepBackups,
+                       int keepWorldBackups, java.time.LocalTime dailyBackupAt, List<String> dailyBackupWorlds,
                        List<String> warnings) {
 
     /** The config file, whatever reads it: dotted paths such as {@code relay.url}. */
@@ -54,12 +55,22 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
         if (name.isEmpty()) {
             name = "server";
         }
+        java.time.LocalTime daily = null;
+        String at = c.getString("world-backups.daily-at", "").trim();
+        if (!at.isEmpty()) {
+            try {
+                daily = java.time.LocalTime.parse(at.length() == 4 ? "0" + at : at);
+            } catch (java.time.format.DateTimeParseException e) {
+                warnings.add("world-backups.daily-at: not a time like 04:00: " + at);
+            }
+        }
         return new Settings(c.getString("language", "auto"), url, token, name, Set.copyOf(allowed),
                 Math.max(1, c.getInt("calls-per-minute", 60)),
                 c.getStringList("files.allowed"), c.getStringList("files.denied"),
                 Math.max(1, c.getInt("files.max-size-kb", 512)),
                 c.getStringList("commands.dangerous"), Math.max(1, c.getInt("commands.output-ticks", 10)),
                 Math.max(5, c.getInt("approval.timeout-seconds", 90)), Math.max(1, c.getInt("backups.keep", 100)),
+                Math.max(1, c.getInt("world-backups.keep", 5)), daily, c.getStringList("world-backups.worlds"),
                 List.copyOf(warnings));
     }
 }

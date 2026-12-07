@@ -26,9 +26,19 @@ As ferramentas que a IA pode usar e o nível que cada uma exige. A IA as escolhe
 | `list_files`, `read_file` | Arquivos de configuração das pastas permitidas; segredos ficam ocultos | read |
 | `write_file` | Escreve um arquivo de configuração. Faz backup do antigo antes; YAML ou JSON inválido é recusado | modify |
 | `list_backups`, `restore_backup` | Os backups feitos antes de cada mudança, e desfazer uma mudança | read / modify |
-| `backup_world`, `list_world_backups` | Compacta um mundo em zip com o servidor rodando (guarda os 5 mais recentes de cada mundo) | modify / read |
 
 Quais arquivos são permitidos se define em [Configuração](/docs/config#files).
+
+## Mundos {#worlds}
+
+| Ferramenta | O que faz | Nível |
+|---|---|---|
+| `backup_world`, `list_world_backups` | Compacta um mundo em zip com o servidor rodando. Guarda os 5 mais recentes de cada mundo, e também pode rodar todo dia ([Configuração](/docs/config#worlds)) | modify / read |
+| `restore_world` | Volta um mundo para um backup, ou só uma área dele | dangerous |
+| `cancel_world_restore` | Cancela uma restauração que ainda não aconteceu | modify |
+| `world_rule` | Muda a hora ou o clima; ou a dificuldade, uma regra do jogo ou a borda do mundo | command / dangerous |
+
+Um mundo em uso não pode ser trocado, então `restore_world` agenda a restauração, que acontece na próxima vez que o servidor iniciar, antes de os mundos carregarem. Depois a IA costuma agendar um reinício com aviso. Com uma área, arquivos de região inteiros (512 × 512 blocos) são restaurados e o resto do mundo fica como está. O mundo como estava fica em `backups/worlds/replaced`, então uma restauração pode ser desfeita à mão.
 
 ## Jogadores {#players}
 
@@ -38,6 +48,10 @@ Quais arquivos são permitidos se define em [Configuração](/docs/config#files)
 | `player_info` | Um jogador, online ou não: último acesso, tempo de jogo, operador, whitelist, banimento, posição, vida | read |
 | `access_lists` | A whitelist, os operadores e os banimentos | read |
 | `player_inventory` | O que um jogador online carrega e o que tem no baú do Ender | read |
+| `message_players` | Envia uma mensagem no chat para todos ou para um jogador | command |
+| `give_item` | Dá um item a um jogador online | command |
+| `teleport_player` | Leva um jogador online até outro jogador ou até coordenadas | command |
+| `moderate_player` | Avisa, expulsa, bane (por um tempo ou para sempre) ou desbane um jogador | command (aviso) / dangerous |
 
 ## Plugins {#plugins}
 

@@ -18,8 +18,8 @@ Let AI assistants set up and manage Minecraft servers in plain language, safely.
 [MCP](https://modelcontextprotocol.io) server for any MCP client (Claude, ChatGPT, Gemini, Cursor, VS Code, ...)
 and a plugin that does the work on the server.
 
-> Early development (stages 1 to 4 of 5): Paper and Velocity plugins, the hosted relay and dashboard at
-> [craftmcp.aki.sh](https://craftmcp.aki.sh) (preview), and a relay you can run yourself.
+> Early development (all 5 stages in place): Paper and Velocity plugins, world backups and restores, the hosted relay
+> and dashboard at [craftmcp.aki.sh](https://craftmcp.aki.sh) (preview), and a relay you can run yourself.
 
 ```
  AI client ── MCP ──> relay (TypeScript) ── WebSocket ──> CraftMCP plugin on Paper or Velocity
@@ -49,9 +49,13 @@ the relay offers them to the AI.
 | `player_info` | One player, online or not: last seen, play time, operator, whitelist, ban, position, health | read |
 | `access_lists` | The whitelist, operators and bans | read |
 | `player_inventory` | What an online player carries and has in their ender chest | read |
+| `message_players`, `give_item`, `teleport_player` | Chat messages, items and teleports for players | command |
+| `moderate_player` | Warn, kick, ban (for a while or for good) or unban a player | command (warn) / dangerous |
 | `block_history` | With CoreProtect: who broke, placed or used which blocks, where and when | read |
 | `permissions` | With LuckPerms: groups, a group's permissions and members, a player's groups and whether they have a permission | read |
-| `backup_world`, `list_world_backups` | Zip worlds while the server runs (keeps the newest 5 per world) | modify / read |
+| `backup_world`, `list_world_backups` | Zip worlds while the server runs (keeps the newest 5 per world; can run every day) | modify / read |
+| `restore_world`, `cancel_world_restore` | Put a world, or only an area of it, back from a backup at the next start | dangerous / modify |
+| `world_rule` | Time and weather; difficulty, game rules and the world border | command / dangerous |
 | `run_command` | Console commands with their output | command / dangerous |
 | `schedule_command`, `list_scheduled`, `cancel_scheduled` | Run a command later or repeatedly, warning players first (e.g. a restart) | command / dangerous |
 
@@ -77,7 +81,7 @@ The file, log and backup tools are the same, plus:
   no. You can be told about waiting approvals on Discord or by email.
 - **Scope**: the file tools only touch config files in `plugins/`, `config/`, `server.properties` and similar.
   Never outside the server folder, never through links, never jars or worlds, never CraftMCP's own settings.
-  Worlds are only read by `backup_world`, and jars only change through `install_plugin`, with approval.
+  Worlds only change through `restore_world`, and jars only through `install_plugin`, both with approval.
 - **Secrets**: passwords, tokens, keys and webhooks are shown as `<hidden:N>` and kept when the file is written.
 - **Backups** before every change, a **rate limit**, and an **audit log** of every call
   (`plugins/CraftMCP/audit.log`).

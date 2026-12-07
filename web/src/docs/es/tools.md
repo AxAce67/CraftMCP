@@ -26,9 +26,19 @@ Las herramientas que puede usar la IA y el nivel que necesita cada una. La IA la
 | `list_files`, `read_file` | Archivos de configuración de las carpetas permitidas; los secretos se ocultan | read |
 | `write_file` | Escribe un archivo de configuración. Antes guarda una copia del anterior; rechaza YAML o JSON no válidos | modify |
 | `list_backups`, `restore_backup` | Las copias hechas antes de cada cambio, y deshacer un cambio | read / modify |
-| `backup_world`, `list_world_backups` | Comprime un mundo en zip con el servidor en marcha (se guardan las 5 más recientes de cada mundo) | modify / read |
 
 Qué archivos se permiten se define en [Configuración](/docs/config#files).
+
+## Mundos {#worlds}
+
+| Herramienta | Qué hace | Nivel |
+|---|---|---|
+| `backup_world`, `list_world_backups` | Comprime un mundo en zip con el servidor en marcha. Se guardan las 5 más recientes de cada mundo, y también puede hacerse cada día ([Configuración](/docs/config#worlds)) | modify / read |
+| `restore_world` | Devuelve un mundo al estado de una copia, o solo una zona de él | dangerous |
+| `cancel_world_restore` | Cancela una restauración que aún no se ha hecho | modify |
+| `world_rule` | Cambia la hora o el clima; o la dificultad, una regla del juego o el borde del mundo | command / dangerous |
+
+Un mundo en uso no se puede cambiar, así que `restore_world` programa la restauración y esta se hace en el siguiente arranque del servidor, antes de cargar los mundos. Después la IA suele programar un reinicio con aviso. Con una zona, se restauran archivos de región completos (512 × 512 bloques) y el resto del mundo queda como está. El mundo tal como estaba se guarda en `backups/worlds/replaced`, así que una restauración se puede deshacer a mano.
 
 ## Jugadores {#players}
 
@@ -38,6 +48,10 @@ Qué archivos se permiten se define en [Configuración](/docs/config#files).
 | `player_info` | Un jugador, en línea o no: última conexión, tiempo de juego, operador, lista blanca, baneo, posición, vida | read |
 | `access_lists` | La lista blanca, los operadores y los baneos | read |
 | `player_inventory` | Lo que lleva un jugador en línea y su cofre de ender | read |
+| `message_players` | Envía un mensaje de chat a todos o a un jugador | command |
+| `give_item` | Da un objeto a un jugador conectado | command |
+| `teleport_player` | Lleva a un jugador conectado junto a otro jugador o a unas coordenadas | command |
+| `moderate_player` | Avisa, expulsa, banea (por un tiempo o para siempre) o desbanea a un jugador | command (aviso) / dangerous |
 
 ## Plugins {#plugins}
 

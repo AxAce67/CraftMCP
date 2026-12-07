@@ -32,6 +32,7 @@ import sh.aki.craftmcp.paper.tools.InventoryTool;
 import sh.aki.craftmcp.paper.tools.ProfileTool;
 import sh.aki.craftmcp.paper.tools.WorldBackupTools;
 import sh.aki.craftmcp.paper.tools.CommandTool;
+import sh.aki.craftmcp.paper.tools.GameTools;
 import sh.aki.craftmcp.paper.tools.PerformanceTool;
 import sh.aki.craftmcp.paper.tools.PlayerInfoTool;
 import sh.aki.craftmcp.paper.tools.PlayersTool;
@@ -51,12 +52,26 @@ import java.util.stream.Collectors;
 public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
 
     private ScheduleTools schedule;
+    private WorldBackupTools worlds;
 
     private volatile Settings settings;
     private volatile Messages messages;
     private Approvals approvals;
     private RelayClient relay;
     private Pairing pairing;
+
+    /** Before the worlds load: carry out a world restore planned with restore_world. */
+    @Override
+    public void onLoad() {
+        Path root = getServer().getWorldContainer().toPath().toAbsolutePath().normalize();
+        for (String line : WorldBackupTools.restore(this, root).apply()) {
+            if (line.startsWith("Restored")) {
+                getLogger().info(line);
+            } else {
+                getLogger().severe(line);
+            }
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -99,6 +114,10 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         } catch (IOException e) {
             getLogger().severe("Could not load messages: " + e);
         }
+        worlds = new WorldBackupTools(this, root, settings.keepWorldBackups());
+        if (settings.dailyBackupAt() != null) {
+            worlds.startDaily(settings.dailyBackupAt(), settings.dailyBackupWorlds(), settings.keepWorldBackups(), getLogger());
+        }
         if (settings.relayUrl() == null || settings.relayToken().isEmpty()) {
             getLogger().warning("Not connected yet: run /craftmcp pair (or set relay.token for a relay you run yourself)");
             return;
@@ -135,7 +154,8 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         schedule = new ScheduleTools(command, message -> Bukkit.getScheduler().runTask(this,
                 () -> Bukkit.broadcast(Component.text(message))), getLogger());
         tools.addAll(schedule.tools());
-        tools.addAll(new WorldBackupTools(this, root, 5).tools());
+        tools.addAll(worlds.tools());
+        tools.addAll(new GameTools(this).tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), CraftMcpPlugin::checkYaml));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,
                 new AuditLog(getDataFolder().toPath().resolve("audit.log"), getLogger()));
@@ -161,6 +181,10 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private void stop() {
+        if (worlds != null) {
+            worlds.stopDaily();
+            worlds = null;
+        }
         if (schedule != null) {
             schedule.shutdown();
             schedule = null;
@@ -204,6 +228,15 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 }
                 messages.send(sender, "status.levels", settings.allowed().stream().map(l -> l.id()).sorted()
                         .collect(Collectors.joining(", ")));
+                try {
+                    var plans = WorldBackupTools.restore(this, getServer().getWorldContainer().toPath()
+                            .toAbsolutePath().normalize()).pending();
+                    if (!plans.isEmpty()) {
+                        messages.send(sender, "restore.pending", sh.aki.craftmcp.common.WorldRestore.describe(plans));
+                    }
+                } catch (IOException e) {
+                    getLogger().warning(e.getMessage());
+                }
             }
             case "approve", "deny" -> {
                 if (args.length < 2 || !approvals.answer(args[1], sub.equals("approve"), sender)) {
@@ -211,6 +244,15 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 }
             }
             case "pair" -> pair(sender);
+            case "backup" -> {
+                if (worlds == null) {
+                    return true;
+                }
+                messages.send(sender, "backup.start");
+                worlds.backupNow(args.length > 1 ? List.of(args[1]) : List.of()).whenComplete((r, e) ->
+                        Bukkit.getScheduler().runTask(this, () -> messages.send(sender,
+                                e != null || r.error() ? "backup.failed" : "backup.done", e != null ? e.getMessage() : r.text())));
+            }
             case "reload" -> {
                 stop();
                 start();
@@ -266,7 +308,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1 && sender.hasPermission("craftmcp.admin")) {
-            return List.of("status", "pair", "approve", "deny", "reload").stream()
+            return List.of("status", "pair", "approve", "deny", "backup", "reload").stream()
                     .filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();

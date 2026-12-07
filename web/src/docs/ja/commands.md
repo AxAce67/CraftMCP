@@ -10,6 +10,7 @@
 | `/craftmcp pair` | サーバーをアカウントにつなぐためのコードとリンクを表示 | `craftmcp.admin` |
 | `/craftmcp approve <番号>` | 承認待ちの操作を承認 | `craftmcp.approve` |
 | `/craftmcp deny <番号>` | 承認待ちの操作を拒否 | `craftmcp.approve` |
+| `/craftmcp backup [ワールド]` | 今すぐワールドをバックアップする（1 つだけでも可） | `craftmcp.admin` |
 | `/craftmcp reload` | `config.yml` を読み直して、つなぎ直す | `craftmcp.admin` |
 
 `/craftmcp` だけなら `/craftmcp status` と同じです。

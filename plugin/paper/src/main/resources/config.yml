@@ -55,3 +55,11 @@ approval:
 backups:
   # Backups of changed files kept in plugins/CraftMCP/backups.
   keep: 100
+
+world-backups:
+  # World backups (zip files in backups/worlds) kept per world.
+  keep: 5
+  # Back up every day at this time of the server's clock, e.g. "04:00". Empty: only when asked.
+  daily-at: ""
+  # Which worlds the daily backup covers. Empty: all.
+  worlds: []

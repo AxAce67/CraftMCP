@@ -88,3 +88,18 @@ language: auto
 | `approval.timeout-seconds` | 返事を待つ時間。返事がなければ実行しません |
 | `backups.keep` | `plugins/CraftMCP/backups` に残すファイルのバックアップの数 |
 | `language` | メッセージの言語。`auto`（プレイヤーごとのゲームの言語）、`en`、`ja` |
+
+## ワールドのバックアップ {#worlds}
+
+```yaml
+world-backups:
+  keep: 5
+  daily-at: "04:00"
+  worlds: []
+```
+
+| 設定 | |
+|---|---|
+| `world-backups.keep` | `backups/worlds` にワールドごとに残すバックアップの数 |
+| `world-backups.daily-at` | 毎日この時刻（サーバーの時計）にバックアップする。例：`"04:00"`。空なら頼まれたときだけ |
+| `world-backups.worlds` | 毎日のバックアップの対象にするワールド。空ならすべて |

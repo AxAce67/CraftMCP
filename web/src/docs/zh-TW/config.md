@@ -88,3 +88,18 @@ language: auto
 | `approval.timeout-seconds` | 等待回答的時間。沒有回答就不執行 |
 | `backups.keep` | 在 `plugins/CraftMCP/backups` 中保留的檔案備份數量 |
 | `language` | 訊息語言：`auto`（每位玩家的遊戲語言）、`en` 或 `ja` |
+
+## 世界備份 {#worlds}
+
+```yaml
+world-backups:
+  keep: 5
+  daily-at: "04:00"
+  worlds: []
+```
+
+| 設定 | |
+|---|---|
+| `world-backups.keep` | 在 `backups/worlds` 中每個世界保留的備份數量 |
+| `world-backups.daily-at` | 每天在伺服器時鐘的這個時間備份，例如 `"04:00"`。留空：只在需要時備份 |
+| `world-backups.worlds` | 每日備份包含的世界。留空：全部 |

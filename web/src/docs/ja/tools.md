@@ -26,9 +26,19 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `list_files`、`read_file` | 許可したフォルダーの設定ファイル。秘密の値は伏せます | read |
 | `write_file` | 設定ファイルを書き込む。古いものは先にバックアップし、壊れた YAML・JSON は受け付けません | modify |
 | `list_backups`、`restore_backup` | 変更前に取ったバックアップと、変更の取り消し | read / modify |
-| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip にする（ワールドごとに新しい 5 個を残します） | modify / read |
 
 どのファイルを許可するかは[設定](/docs/config#files)で決めます。
+
+## ワールド {#worlds}
+
+| ツール | できること | レベル |
+|---|---|---|
+| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip にする。ワールドごとに新しい 5 個を残し、毎日決まった時刻に取ることもできます（[設定](/docs/config#worlds)） | modify / read |
+| `restore_world` | バックアップからワールドを戻す。一部の範囲だけ戻すこともできます | dangerous |
+| `cancel_world_restore` | まだ行われていない巻き戻しを取りやめる | modify |
+| `world_rule` | 時刻や天気を変える。難易度、ゲームルール、ワールドボーダーも変えられます | command / dangerous |
+
+使っているワールドは入れ替えられないため、`restore_world` は巻き戻しを予約し、次にサーバーが起動したとき、ワールドを読み込む前に戻します。そのあと AI は、たいてい告知つきの再起動を予約します。範囲を指定すると、その範囲を含むリージョンファイル（512 × 512 ブロック単位）だけを戻し、ほかはそのままです。戻す前のワールドは `backups/worlds/replaced` に残るので、手で元に戻すこともできます。
 
 ## プレイヤー {#players}
 
@@ -38,6 +48,10 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `player_info` | オフラインも含めた 1 人の情報。最終ログイン、プレイ時間、OP、ホワイトリスト、BAN、位置、体力 | read |
 | `access_lists` | ホワイトリスト、OP、BAN の一覧 | read |
 | `player_inventory` | オンラインのプレイヤーの持ち物とエンダーチェスト | read |
+| `message_players` | 全員、または 1 人のプレイヤーにチャットでメッセージを送る | command |
+| `give_item` | オンラインのプレイヤーにアイテムを渡す | command |
+| `teleport_player` | オンラインのプレイヤーを、別のプレイヤーのところや座標へ移す | command |
+| `moderate_player` | プレイヤーへの警告、キック、BAN（期間つき・無期限）、BAN の解除 | command（警告）/ dangerous |
 
 ## プラグイン {#plugins}
 

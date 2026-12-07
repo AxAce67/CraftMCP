@@ -26,9 +26,19 @@ Les outils que l’IA peut utiliser, et le niveau requis pour chacun. L’IA les
 | `list_files`, `read_file` | Fichiers de configuration des dossiers autorisés ; les secrets sont masqués | read |
 | `write_file` | Écrit un fichier de configuration. L’ancien est sauvegardé d’abord ; un YAML ou JSON invalide est refusé | modify |
 | `list_backups`, `restore_backup` | Les sauvegardes faites avant chaque modification, et l’annulation d’une modification | read / modify |
-| `backup_world`, `list_world_backups` | Compresse un monde en zip pendant que le serveur tourne (les 5 plus récentes par monde sont conservées) | modify / read |
 
 Les fichiers autorisés se règlent dans [Configuration](/docs/config#files).
+
+## Mondes {#worlds}
+
+| Outil | Ce qu’il fait | Niveau |
+|---|---|---|
+| `backup_world`, `list_world_backups` | Compresse un monde en zip pendant que le serveur tourne. Les 5 plus récentes par monde sont conservées, et la sauvegarde peut aussi se faire chaque jour ([Configuration](/docs/config#worlds)) | modify / read |
+| `restore_world` | Remet un monde dans l’état d’une sauvegarde, ou seulement une zone | dangerous |
+| `cancel_world_restore` | Annule une restauration qui n’a pas encore eu lieu | modify |
+| `world_rule` | Change l’heure ou la météo ; ou la difficulté, une règle du jeu ou la bordure du monde | command / dangerous |
+
+Un monde utilisé ne peut pas être remplacé : `restore_world` planifie donc la restauration, qui a lieu au prochain démarrage du serveur, avant le chargement des mondes. L’IA planifie ensuite en général un redémarrage avec une annonce. Avec une zone, des fichiers de région entiers (512 × 512 blocs) sont remis et le reste du monde ne change pas. Le monde tel qu’il était est conservé dans `backups/worlds/replaced`, ce qui permet d’annuler une restauration à la main.
 
 ## Joueurs {#players}
 
@@ -38,6 +48,10 @@ Les fichiers autorisés se règlent dans [Configuration](/docs/config#files).
 | `player_info` | Un joueur, en ligne ou non : dernière connexion, temps de jeu, opérateur, liste blanche, bannissement, position, santé | read |
 | `access_lists` | La liste blanche, les opérateurs et les bannissements | read |
 | `player_inventory` | Ce que porte un joueur en ligne et le contenu de son coffre de l’Ender | read |
+| `message_players` | Envoie un message dans le chat à tous ou à un joueur | command |
+| `give_item` | Donne un objet à un joueur connecté | command |
+| `teleport_player` | Déplace un joueur connecté vers un autre joueur ou des coordonnées | command |
+| `moderate_player` | Avertit, expulse, bannit (pour un temps ou définitivement) ou débannit un joueur | command (avertissement) / dangerous |
 
 ## Plugins {#plugins}
 

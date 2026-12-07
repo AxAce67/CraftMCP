@@ -26,9 +26,19 @@ AI 可以使用的工具，以及每个工具需要的级别。工具由 AI 自�
 | `list_files`、`read_file` | 允许的文件夹中的配置文件；机密会被隐藏 | read |
 | `write_file` | 写入配置文件。先备份旧文件；无效的 YAML 或 JSON 会被拒绝 | modify |
 | `list_backups`、`restore_backup` | 每次修改前的备份，以及撤销修改 | read / modify |
-| `backup_world`、`list_world_backups` | 在服务器运行时将世界打包为 zip（每个世界保留最新的 5 个） | modify / read |
 
 允许哪些文件在[配置](/docs/config#files)中设置。
+
+## 世界 {#worlds}
+
+| 工具 | 作用 | 级别 |
+|---|---|---|
+| `backup_world`、`list_world_backups` | 在服务器运行时将世界打包为 zip。每个世界保留最新的 5 个，也可以每天定时备份（[配置](/docs/config#worlds)） | modify / read |
+| `restore_world` | 从备份恢复世界，也可以只恢复其中一块区域 | dangerous |
+| `cancel_world_restore` | 取消尚未执行的恢复 | modify |
+| `world_rule` | 更改时间或天气；也可以更改难度、游戏规则或世界边界 | command / dangerous |
+
+正在使用的世界无法替换，因此 `restore_world` 会先安排恢复，在服务器下次启动、加载世界之前执行。之后 AI 通常会安排一次带公告的重启。指定区域时，只恢复覆盖该区域的区域文件（每个 512 × 512 方块），世界的其他部分保持不变。恢复前的世界保存在 `backups/worlds/replaced`，可以手动撤销恢复。
 
 ## 玩家 {#players}
 
@@ -38,6 +48,10 @@ AI 可以使用的工具，以及每个工具需要的级别。工具由 AI 自�
 | `player_info` | 单个玩家（在线或离线）：最后在线、游戏时长、OP、白名单、封禁、位置、生命值 | read |
 | `access_lists` | 白名单、OP 和封禁列表 | read |
 | `player_inventory` | 在线玩家的背包和末影箱 | read |
+| `message_players` | 向所有人或某位玩家发送聊天消息 | command |
+| `give_item` | 给在线玩家物品 | command |
+| `teleport_player` | 将在线玩家传送到另一位玩家身边或指定坐标 | command |
+| `moderate_player` | 警告、踢出、封禁（限时或永久）或解封玩家 | command（警告）/ dangerous |
 
 ## 插件 {#plugins}
 

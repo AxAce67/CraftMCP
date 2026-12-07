@@ -10,6 +10,7 @@
 | `/craftmcp pair` | 서버를 계정에 연결하는 코드와 링크 표시 | `craftmcp.admin` |
 | `/craftmcp approve <번호>` | 대기 중인 작업 승인 | `craftmcp.approve` |
 | `/craftmcp deny <번호>` | 대기 중인 작업 거부 | `craftmcp.approve` |
+| `/craftmcp backup [월드]` | 지금 월드를 백업(하나만도 가능) | `craftmcp.admin` |
 | `/craftmcp reload` | `config.yml`을 다시 읽고 다시 연결 | `craftmcp.admin` |
 
 `/craftmcp`만 입력하면 `/craftmcp status`와 같습니다.

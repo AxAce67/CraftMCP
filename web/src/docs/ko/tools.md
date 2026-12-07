@@ -26,9 +26,19 @@ AI가 사용할 수 있는 도구와 각각에 필요한 단계입니다. 도구
 | `list_files`, `read_file` | 허용한 폴더의 설정 파일. 비밀 값은 가립니다 | read |
 | `write_file` | 설정 파일 쓰기. 예전 파일을 먼저 백업하고, 잘못된 YAML이나 JSON은 거부합니다 | modify |
 | `list_backups`, `restore_backup` | 변경 전에 만든 백업과 변경 되돌리기 | read / modify |
-| `backup_world`, `list_world_backups` | 서버를 켠 채로 월드를 zip으로 압축(월드별로 최신 5개 보관) | modify / read |
 
 어떤 파일을 허용할지는 [설정](/docs/config#files)에서 정합니다.
+
+## 월드 {#worlds}
+
+| 도구 | 하는 일 | 레벨 |
+|---|---|---|
+| `backup_world`, `list_world_backups` | 서버를 켠 채로 월드를 zip으로 압축. 월드별로 최신 5개를 보관하며, 매일 정해진 시각에 백업할 수도 있습니다([설정](/docs/config#worlds)) | modify / read |
+| `restore_world` | 백업에서 월드를 되돌림. 일부 범위만 되돌릴 수도 있습니다 | dangerous |
+| `cancel_world_restore` | 아직 실행되지 않은 되돌리기를 취소 | modify |
+| `world_rule` | 시간이나 날씨를 변경. 난이도, 게임 규칙, 월드 경계도 바꿀 수 있습니다 | command / dangerous |
+
+사용 중인 월드는 바꿀 수 없으므로, `restore_world`는 되돌리기를 예약하고 다음에 서버가 시작될 때 월드를 불러오기 전에 되돌립니다. 그다음 AI는 보통 공지를 곁들인 재시작을 예약합니다. 범위를 지정하면 그 범위를 포함하는 리전 파일(512 × 512 블록 단위)만 되돌리고 나머지는 그대로 둡니다. 되돌리기 전의 월드는 `backups/worlds/replaced`에 남으므로 직접 원래대로 돌릴 수도 있습니다.
 
 ## 플레이어 {#players}
 
@@ -38,6 +48,10 @@ AI가 사용할 수 있는 도구와 각각에 필요한 단계입니다. 도구
 | `player_info` | 온라인이든 아니든 한 플레이어: 마지막 접속, 플레이 시간, OP, 화이트리스트, 차단, 위치, 체력 | read |
 | `access_lists` | 화이트리스트, OP, 차단 목록 | read |
 | `player_inventory` | 온라인 플레이어의 인벤토리와 엔더 상자 | read |
+| `message_players` | 모두에게 또는 한 플레이어에게 채팅 메시지를 보냄 | command |
+| `give_item` | 접속 중인 플레이어에게 아이템을 줌 | command |
+| `teleport_player` | 접속 중인 플레이어를 다른 플레이어에게 또는 좌표로 이동 | command |
+| `moderate_player` | 플레이어 경고, 추방, 차단(기간 지정 또는 영구), 차단 해제 | command(경고) / dangerous |
 
 ## 플러그인 {#plugins}
 
