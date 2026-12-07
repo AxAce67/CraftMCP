@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router';
 import { ArrowRight, ArrowUpRight, Download as DownloadIcon } from 'lucide-react';
-import { api, type Release, type ReleaseFile } from '../api';
+import { api, type Kind, type Release, type ReleaseFile } from '../api';
 import { useI18n } from '../i18n';
 import { GITHUB } from '../components/layout';
 import { buttonClass, CodeBlock, cx, lift, Rich, Spinner, useCopy } from '../components/ui';
@@ -40,13 +41,27 @@ function Sha({ value }: { value: string }) {
   );
 }
 
-function Target({ kind, file, version }: { kind: 'paper' | 'velocity' | 'fabric'; file?: ReleaseFile; version?: string }) {
+/** A card per plugin; the mods have a jar per Minecraft version, picked here (the newest by default). */
+function Target({ kind, files, version }: { kind: Kind; files: ReleaseFile[]; version?: string }) {
   const { t } = useI18n();
+  const [minecraft, setMinecraft] = useState<string | null>(null);
+  const file = files.find((f) => f.minecraft === minecraft) ?? files[0];
+  const versions = files.flatMap((f) => (f.minecraft ? [f.minecraft] : []));
   return (
     <div className={cx('flex flex-col rounded-xl border border-line-strong bg-card p-6', lift)}>
       <p className="text-[17px] font-semibold tracking-[-0.01em]">{t(`download.${kind}.title`)}</p>
       <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{t(`download.${kind}.body`)}</p>
       <div className="mt-auto pt-6">
+        {versions.length > 1 && (
+          <label className="relative mb-3 block">
+            <span className="sr-only">{t('download.minecraft')}</span>
+            <select value={file?.minecraft ?? ''} onChange={(e) => setMinecraft(e.target.value)}
+              className="w-full appearance-none rounded-lg border border-line-strong bg-card py-2 pr-9 pl-3 text-[13.5px]">
+              {versions.map((v) => <option key={v} value={v}>Minecraft {v}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
+          </label>
+        )}
         {file ? (
           <>
             <a href={file.url} className={cx(buttonClass('primary', 'lg'), 'w-full justify-center')}>
@@ -73,7 +88,7 @@ export default function Download() {
 
   const latest = releases?.find((r) => !r.prerelease) ?? releases?.[0];
   const date = (iso: string) => new Date(iso).toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
-  const file = (kind: 'paper' | 'velocity' | 'fabric') => latest?.files.find((f) => f.kind === kind);
+  const files = (kind: Kind) => latest?.files.filter((f) => f.kind === kind) ?? [];
 
   return (
     <div className="mx-auto max-w-[880px] px-5 pt-16 pb-24 sm:px-8">
@@ -83,10 +98,8 @@ export default function Download() {
         {latest ? t('download.latest', { version: latest.version, date: date(latest.date) }) : releases === null && !failed ? <Spinner /> : null}
       </p>
 
-      <div className="mt-3 grid gap-4 sm:grid-cols-3">
-        <Target kind="paper" file={file('paper')} version={latest?.version} />
-        <Target kind="velocity" file={file('velocity')} version={latest?.version} />
-        <Target kind="fabric" file={file('fabric')} version={latest?.version} />
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        {(['paper', 'velocity', 'fabric', 'neoforge'] as const).map((k) => <Target key={k} kind={k} files={files(k)} version={latest?.version} />)}
       </div>
       <p className="mt-4 text-[13px] text-muted">{t('download.java')}</p>
 

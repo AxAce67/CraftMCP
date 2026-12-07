@@ -15,6 +15,9 @@ logoFile = "assets/craftmcp/icon.png"
 [[mixins]]
 config = "craftmcp.mixins.json"
 
+[[mixins]]
+config = "craftmcp-compat.mixins.json"
+
 [[dependencies.craftmcp]]
 modId = "neoforge"
 type = "required"

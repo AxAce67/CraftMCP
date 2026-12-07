@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Builds everything and runs the end-to-end test (e2e/fabric.e2e.mjs) against a real Fabric server.
-#   scripts/fabric-e2e.sh   (JAVA=/path/to/java to pick a JDK; needs Java 25)
+#   scripts/fabric-e2e.sh [minecraft version, default 26.3]   (JAVA=/path/to/java to pick a JDK; needs Java 25)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MC=26.3
+MC="${1:-26.3}"
+PROPS="$ROOT/plugin/fabric/versions/$MC/gradle.properties"
+[ -f "$PROPS" ] || { echo "no Fabric build for $MC"; exit 1; }
 LOADER=0.20.1
 INSTALLER=1.1.2
-API="0.169.0+$MC"
+API="$(sed -n 's/^fabric_api=//p' "$PROPS")"
 JAVA="${JAVA:-java}"
 UA="CraftMCP-e2e"
 
@@ -30,7 +32,7 @@ fi
 rm -rf "$DIR/world" "$DIR/ops.json" "$DIR/banned-players.json" "$DIR/mods" "$DIR/config" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
 mkdir -p "$DIR/mods" "$DIR/config/craftmcp" "$DIR/config/demo"
 cp "$API_JAR" "$DIR/mods/"
-cp "$ROOT"/plugin/fabric/build/libs/CraftMCP-Fabric-*.jar "$DIR/mods/"
+cp "$ROOT"/plugin/fabric/versions/$MC/build/libs/CraftMCP-Fabric-*.jar "$DIR/mods/"
 echo "eula=true" >"$DIR/eula.txt"
 printf 'online-mode=false\nserver-port=25652\nview-distance=3\nsimulation-distance=3\n' >"$DIR/server.properties"
 printf 'motd: hello\ndatabase:\n  password: "hunter2"\n' >"$DIR/config/demo/config.yml"
@@ -43,4 +45,4 @@ allowed-levels: [read, modify]
 approval:
   timeout-seconds: 30
 YAML
-node "$ROOT/e2e/mod.e2e.mjs" fabric "$DIR" "$JAVA" -jar fabric-server.jar
+MC="$MC" node "$ROOT/e2e/mod.e2e.mjs" fabric "$DIR" "$JAVA" -jar fabric-server.jar

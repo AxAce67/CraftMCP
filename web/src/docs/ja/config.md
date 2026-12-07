@@ -89,6 +89,21 @@ language: auto
 | `backups.keep` | `plugins/CraftMCP/backups` に残すファイルのバックアップの数 |
 | `language` | メッセージの言語。`auto`（プレイヤーごとのゲームの言語）、`en`、`ja` |
 
+## ブロックログ {#block-log}
+
+CraftMCP は `block_history` のために、誰がブロックを壊した・置いた・使ったか（チェスト、ドア、ボタン、レバーなど）を記録します。Paper では CoreProtect がないときだけ記録し、CoreProtect があればその記録を使います。
+
+```yaml
+block-log:
+  enabled: true
+  keep-days: 30
+```
+
+| 項目 | |
+|---|---|
+| `block-log.enabled` | `false` にすると何も記録しません |
+| `block-log.keep-days` | 記録を残す日数（最大 365）。CraftMCP のフォルダーの `block-log/` に 1 日 1 ファイルで保存します |
+
 ## ワールドのバックアップ {#worlds}
 
 ```yaml

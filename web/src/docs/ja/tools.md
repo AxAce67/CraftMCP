@@ -80,7 +80,13 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `block_history` | CoreProtect | 誰が、どこで、いつ、どのブロックを壊した・置いた・使ったか | read |
 | `permissions` | LuckPerms | グループとトラック、グループの権限とメンバー、プレイヤーのグループ、プレイヤーが権限を持っているか | read |
 
+CoreProtect がなくても、`block_history` は CraftMCP 自身の[ブロックログ](/docs/config#block-log)を読みます。Fabric や NeoForge を含め、どのサーバーでも使えます。
+
 どのプラグインも、コマンド（`run_command`）と設定ファイル（`read_file`、`write_file`）を通して操作できます。
+
+## Fabric・NeoForge {#mods}
+
+Paper と同じツールが使えます。プラグインの代わりに Mod を扱い、`list_mods`、`mod_updates`、`install_mod`（Modrinth から）があります。[Fabric・NeoForge サーバー](/docs/fabric)を参照してください。
 
 ## Velocity {#velocity}
 
@@ -98,3 +104,5 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `message_players` | 全員、1 つの裏のサーバーにいる人、または 1 人にチャットでメッセージを送る | command |
 | `send_players` | プレイヤー 1 人、または 1 つのサーバーにいる全員を、別のサーバーへ移す | command / dangerous |
 | `kick_player` | プレイヤーをプロキシから切断する | dangerous |
+| `performance` | プロキシのメモリ、GC、CPU 負荷、スレッド、稼働時間 | read |
+| `profile_server` | プロキシのネットワークとイベントのスレッドを調べ、プラグインごとにかかった時間を出す | read |

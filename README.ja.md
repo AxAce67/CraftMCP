@@ -5,10 +5,10 @@
   <img src=".github/logo.svg" alt="CraftMCP" height="56">
 </picture>
 
-AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Folia / Velocity / Fabric）の構築と管理を安全に任せられる、プラグインと MCP サーバー
+AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Folia / Velocity / Fabric / NeoForge）の構築と管理を安全に任せられる、プラグインと MCP サーバー
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric%20%7C%20NeoForge-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 [English](README.md) | **日本語**
 
@@ -74,10 +74,9 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 | `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを後で・繰り返し実行 | コマンド / 危険 |
 | `message_players`、`send_players`、`kick_player` | メッセージ、サーバー間でプレイヤーを移す、キック | コマンド / 危険 |
 
-Fabric（Minecraft 26.3）では、Mod が `server_status`、`performance`、`list_players`、`list_mods`、`access_lists` と、
-コマンド、予約、ゲーム内の操作、ワールドのバックアップ、ファイル、ログのツールを提供します。Fabric のワールドはすべての
-ディメンションを 1 つのフォルダーに持つため、バックアップと巻き戻しはワールド全体が単位です。
-[Fabric サーバー](https://craftmcp.aki.sh/docs/fabric)を参照してください。
+Fabric と NeoForge（Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3）でも、Mod が Paper と同じツールを提供します。
+プラグインの代わりに Mod を扱います（`list_mods`、`mod_updates`、`install_mod`）。CoreProtect がないサーバー（Mod 版を含む）では、
+`block_history` は CraftMCP 自身のブロックログを読みます。[Fabric・NeoForge サーバー](https://craftmcp.aki.sh/docs/fabric)を参照してください。
 
 ## 安全のしくみ
 
@@ -93,13 +92,14 @@ Fabric（Minecraft 26.3）では、Mod が `server_status`、`performance`、`li
 
 ## 使い方
 
-必要なもの: Paper 1.20.6〜26.x（または Purpur、Folia）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。または Minecraft 26.3 の Fabric（Fabric API と Java 25）。
+必要なもの: Paper 1.20.6〜26.x（または Purpur、Folia）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。または Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3 の Fabric（Fabric API が必要）か NeoForge（26.x は Java 25）。
 [craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) か [Releases](https://github.com/AxAce67/CraftMCP/releases)
 から `CraftMCP-Paper-*.jar`（Velocity は `CraftMCP-Velocity-*.jar`）をダウンロードし、`plugins/` に入れます。
 `./gradlew build` で作ることもできます（`plugin/*/build/libs/` にできます）。Velocity の設定は
 `plugins/craftmcp/config.yml` です。Velocity のプレイヤーに承認させるには、権限プラグイン（LuckPerms など）で
-`craftmcp.approve` を与えます（コンソールはいつでも答えられます）。Fabric では `CraftMCP-Fabric-*.jar` を Fabric API と
-一緒に `mods/` に入れます。設定は `config/craftmcp/config.yml` です。
+`craftmcp.approve` を与えます（コンソールはいつでも答えられます）。Fabric と NeoForge では、Minecraft のバージョンに合う jar
+（Fabric API と一緒に `CraftMCP-Fabric-<バージョン>+<Minecraft>.jar`、または `CraftMCP-NeoForge-<バージョン>+<Minecraft>.jar`）を
+`mods/` に入れます。設定は `config/craftmcp/config.yml` です。
 
 ### 公開版の中継（craftmcp.aki.sh）を使う
 

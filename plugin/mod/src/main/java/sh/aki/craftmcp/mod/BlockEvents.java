@@ -48,7 +48,7 @@ public final class BlockEvents {
         if (l == null || state.isAir()) {
             return;
         }
-        l.record(player.getGameProfile().name(), action, BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(),
-                player.level().dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ());
+        l.record(Compat.name(player), action, BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(),
+                Compat.id(player.level().dimension()), pos.getX(), pos.getY(), pos.getZ());
     }
 }

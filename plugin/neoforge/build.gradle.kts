@@ -2,16 +2,21 @@ plugins {
     id("net.neoforged.moddev") version "2.0.149"
 }
 
-val minecraft = "26.3"
+// One project per Minecraft version (versions/<version>/gradle.properties), all built by this file.
+val minecraft = property("minecraft").toString()
+val javaRelease = property("java").toString().toInt()
+val base = file("../..")
 
 // The mod itself is plain Minecraft code, shared with Fabric; only the entry point is NeoForge's.
 sourceSets.main {
-    java.srcDir("../mod/src/main/java")
-    resources.srcDir("../mod/src/main/resources")
+    // compat: the folders of plugin/mod/src with what differs between Minecraft versions.
+    val compat = property("compat").toString().split(",").map { file("../../../mod/src/$it") }
+    java.setSrcDirs(listOf(base.resolve("src/main/java"), file("../../../mod/src/main/java")) + compat.map { it.resolve("java") })
+    resources.setSrcDirs(listOf(base.resolve("src/main/resources"), file("../../../mod/src/main/resources")) + compat.map { it.resolve("resources") })
 }
 
 neoForge {
-    version = "26.3.0.119"
+    version = property("neoforge").toString()
 }
 
 dependencies {
@@ -30,8 +35,7 @@ dependencies {
 
 tasks {
     withType<JavaCompile>().configureEach {
-        // 26.x needs Java 25.
-        options.release = 25
+        options.release = javaRelease
     }
 
     processResources {
@@ -43,7 +47,7 @@ tasks {
     }
 
     jar {
-        archiveFileName = "CraftMCP-NeoForge-${project.version}.jar"
+        archiveFileName = "CraftMCP-NeoForge-${project.version}+$minecraft.jar"
         dependsOn(":plugin:common:classes", ":plugin:common:processResources")
         from(project(":plugin:common").the<SourceSetContainer>()["main"].output)
     }

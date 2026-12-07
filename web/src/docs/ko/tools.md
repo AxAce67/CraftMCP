@@ -80,7 +80,13 @@ AI가 사용할 수 있는 도구와 각각에 필요한 단계입니다. 도구
 | `block_history` | CoreProtect | 누가 언제 어디서 어떤 블록을 부수거나 놓거나 사용했는지 | read |
 | `permissions` | LuckPerms | 그룹과 트랙, 그룹의 권한과 구성원, 플레이어의 그룹, 플레이어가 권한을 가졌는지 | read |
 
+CoreProtect가 없어도 `block_history`는 CraftMCP 자체의 [블록 로그](/docs/config#block-log)를 읽으므로, Fabric과 NeoForge를 포함한 모든 서버에서 쓸 수 있습니다.
+
 AI는 명령어(`run_command`)와 설정 파일(`read_file`, `write_file`)을 통해 어떤 플러그인이든 다룰 수 있습니다.
+
+## Fabric·NeoForge {#mods}
+
+Paper와 같은 도구를 쓰며, 플러그인 대신 모드를 다룹니다: `list_mods`, `mod_updates`, `install_mod`(Modrinth에서). [Fabric·NeoForge 서버](/docs/fabric)를 참고하세요.
 
 ## Velocity {#velocity}
 
@@ -98,3 +104,5 @@ AI는 명령어(`run_command`)와 설정 파일(`read_file`, `write_file`)을 �
 | `message_players` | 모두, 한 백엔드 서버의 플레이어, 또는 한 플레이어에게 채팅 메시지를 보냄 | command |
 | `send_players` | 플레이어 한 명, 또는 한 백엔드 서버의 모두를 다른 서버로 옮김 | command / dangerous |
 | `kick_player` | 플레이어를 프록시에서 연결 해제 | dangerous |
+| `performance` | 프록시의 메모리, GC, CPU 부하, 스레드, 가동 시간 | read |
+| `profile_server` | 프록시의 네트워크·이벤트 스레드를 샘플링해 플러그인별로 걸린 시간을 보여 줌 | read |

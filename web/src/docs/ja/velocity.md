@@ -14,7 +14,7 @@
 
 - `proxy_status`: プロキシのバージョン・メモリ・プレイヤーと、裏のサーバーごとの応答の有無・バージョン・プレイヤー・遅延。
 - `list_players`: プレイヤーと、その接続先・Ping・バージョン。
-- `player_info`、`list_plugins`、`plugin_updates`、`install_plugin`、`permissions`（プロキシに LuckPerms があるとき）。
+- `performance`、`profile_server`、`player_info`、`list_plugins`、`plugin_updates`、`install_plugin`、`permissions`（プロキシに LuckPerms があるとき）。
 - ログ、設定ファイル（`velocity.toml` と `plugins/`）、バックアップは Paper と同じです。
 - `glist` や `send` などのプロキシのコマンドを `run_command` と `schedule_command` で。
 

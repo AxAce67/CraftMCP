@@ -12,14 +12,14 @@
   "license": "MIT",
   "icon": "assets/craftmcp/icon.png",
   "environment": "server",
-  "mixins": ["craftmcp.mixins.json"],
+  "mixins": ["craftmcp.mixins.json", "craftmcp-compat.mixins.json"],
   "entrypoints": {
     "server": ["sh.aki.craftmcp.fabric.CraftMcpFabric"]
   },
   "depends": {
     "fabricloader": ">=0.17",
-    "minecraft": "~${minecraft}",
+    "minecraft": "${minecraft}",
     "fabric-api": "*",
-    "java": ">=25"
+    "java": ">=${java}"
   }
 }

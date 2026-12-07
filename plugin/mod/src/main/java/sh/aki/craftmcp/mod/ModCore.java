@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
-import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
@@ -221,7 +220,7 @@ public final class ModCore {
         tools.add(new ProfileTool(server, platform));
         tools.add(new PlayerInfoTool(server));
         tools.add(new InventoryTool(server));
-        String gameVersion = SharedConstants.getCurrentVersion().name();
+        String gameVersion = Compat.gameVersion();
         Modrinth modrinth = new Modrinth(Modrinth.API, version);
         tools.add(new PluginUpdatesTool(platform.modsDir(), List.of(platform.id()), gameVersion, modrinth, "mod"));
         tools.add(new InstallPluginTool(platform.modsDir(), dataDir.resolve("old-jars"), List.of(platform.id()),
@@ -234,7 +233,7 @@ public final class ModCore {
         if (blockLog != null) {
             tools.add(new BlockLogTool(blockLog, name -> server.supply(() -> {
                 var p = server.get().getPlayerList().getPlayerByName(name);
-                return p == null ? null : new BlockLogTool.Place(p.level().dimension().identifier().toString(),
+                return p == null ? null : new BlockLogTool.Place(Compat.id(p.level().dimension()),
                         p.getBlockX(), p.getBlockY(), p.getBlockZ());
             }), world -> Dimensions.id(world.isEmpty() ? "overworld" : world)));
         }
@@ -262,7 +261,7 @@ public final class ModCore {
 
     private RelayClient.ServerInfo serverInfo() {
         return new RelayClient.ServerInfo(settings.serverName(), platform.id(),
-                platform.name() + " " + SharedConstants.getCurrentVersion().name(), version,
+                platform.name() + " " + Compat.gameVersion(), version,
                 settings.allowed().stream().map(l -> l.id()).sorted().toList());
     }
 
@@ -296,9 +295,9 @@ public final class ModCore {
     /** /craftmcp and /cmcp; the loader calls this when the commands are registered. */
     public void register(CommandDispatcher<CommandSourceStack> d) {
         java.util.function.Predicate<CommandSourceStack> admin =
-                s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER);
+                Compat::isOwner;
         java.util.function.Predicate<CommandSourceStack> approver =
-                s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_ADMIN);
+                Compat::isAdmin;
         var node = d.register(Commands.literal("craftmcp")
                 .requires(approver)
                 .executes(c -> status(c.getSource()))

@@ -89,6 +89,21 @@ language: auto
 | `backups.keep` | Nombre de sauvegardes de fichiers conservées dans `plugins/CraftMCP/backups` |
 | `language` | Langue des messages : `auto` (la langue du jeu de chaque joueur), `en` ou `ja` |
 
+## Journal des blocs {#block-log}
+
+CraftMCP enregistre qui casse, pose et utilise des blocs (coffres, portes, boutons, leviers, ...) pour `block_history`. Sur Paper, seulement quand CoreProtect n'est pas installé ; avec CoreProtect, ce sont ses enregistrements qui servent.
+
+```yaml
+block-log:
+  enabled: true
+  keep-days: 30
+```
+
+| Réglage | |
+|---|---|
+| `block-log.enabled` | `false` : ne rien enregistrer |
+| `block-log.keep-days` | Nombre de jours de conservation (365 au plus). Les fichiers sont dans `block-log/` du dossier de CraftMCP, un par jour |
+
 ## Sauvegardes des mondes {#worlds}
 
 ```yaml

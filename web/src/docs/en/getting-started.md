@@ -1,6 +1,6 @@
 # Getting started
 
-CraftMCP connects your Paper, Purpur, Folia, Velocity or Fabric server to AI assistants such as Claude and ChatGPT. Setup takes about five minutes.
+CraftMCP connects your Paper, Purpur, Folia, Velocity, Fabric or NeoForge server to AI assistants such as Claude and ChatGPT. Setup takes about five minutes.
 
 > You need Paper, Purpur or Folia 1.20.6 – 26.x, or Velocity 3.4 or later, and Java 21 or later (Velocity 4.x needs Java 25).
 
@@ -10,7 +10,7 @@ Download the jar from the [download page](/download), put it into the server's `
 
 - Paper, Purpur and Folia: `CraftMCP-Paper-<version>.jar`
 - Velocity: `CraftMCP-Velocity-<version>.jar` (see [Velocity networks](/docs/velocity))
-- Fabric: `CraftMCP-Fabric-<version>.jar`, into `mods/` with Fabric API (see [Fabric servers](/docs/fabric))
+- Fabric and NeoForge: `CraftMCP-Fabric-<version>+<minecraft>.jar` or `CraftMCP-NeoForge-<version>+<minecraft>.jar` for your Minecraft version (1.21.1 – 26.3), into `mods/` (see [Fabric and NeoForge servers](/docs/fabric))
 
 On the first start, CraftMCP creates `plugins/CraftMCP/config.yml`. You do not need to change anything yet.
 

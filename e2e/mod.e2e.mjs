@@ -12,6 +12,8 @@ const { StreamableHTTPClientTransport } = await import(require.resolve('@modelco
 
 const [loader, dir, java, ...serverArgs] = process.argv.slice(2);
 const FABRIC = loader === 'fabric';
+// Before 1.21.11 game rules were camelCase.
+const KEEP_INVENTORY = /^1\.21(\.[0-9])?$/.test(process.env.MC ?? '') ? 'keepInventory' : 'keep_inventory';
 const PORT = 18787;
 const CLIENT = 'e2e-client-token-0123456789';
 const AGENT = 'e2e-agent-token-0123456789';
@@ -25,8 +27,11 @@ const relay = spawn('node', [new URL('../relay/dist/main.js', import.meta.url).p
 });
 relay.stderr.on('data', (d) => { relayLog += d; });
 let server;
+let serverExited = false;
 function startServer() {
+  serverExited = false;
   server = spawn(java, ['-Xmx1G', '-Duser.language=en', ...serverArgs, 'nogui'], { cwd: dir });
+  server.once('exit', () => { serverExited = true; });
   server.stdout.on('data', (d) => { serverLog += d; });
   server.stderr.on('data', (d) => { serverLog += d; });
 }
@@ -35,13 +40,19 @@ const cmd = (c) => server.stdin.write(c + '\n');
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 async function wait(get, re, ms = 240000) {
   const end = Date.now() + ms;
-  while (Date.now() < end) { if (re.test(plain(get()))) return true; await sleep(200); }
+  while (Date.now() < end) {
+    if (re.test(plain(get()))) return true;
+    // A server that stopped on its own (a mod it refused, a crash) will never print what we wait for.
+    if (serverExited && get === serverLogGetter) throw new Error('the server stopped while waiting for ' + re);
+    await sleep(200);
+  }
   throw new Error('timeout waiting for ' + re);
 }
 const text = (r) => r.content[0].text;
+function serverLogGetter() { return serverLog; }
 
 try {
-  await wait(() => serverLog, /Done \(/);
+  await wait(serverLogGetter, /Done \(/);
   await wait(() => relayLog, /agent \S+ of \S+ connected/);
   const client = new Client({ name: 'e2e', version: '1.0.0' });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${PORT}/mcp`), {
@@ -56,7 +67,7 @@ try {
   check('the mod offers the same tools as Paper', expected.every((t) => tools.includes(t)), `(${tools.length} tools; missing ${expected.filter((t) => !tools.includes(t))})`);
   check('list_servers shows the server', text(await call('list_servers')).includes(loader));
   const status = text(await call('server_status'));
-  check('server_status', /TPS \d/.test(status) && status.includes(FABRIC ? 'Fabric Loader' : 'NeoForge 26.'), status.split('\n')[0]);
+  check('server_status', /TPS \d/.test(status) && status.includes(FABRIC ? 'Fabric Loader' : 'NeoForge '), status.split('\n')[0]);
   check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));
   const perf = text(await call('performance'));
   check('performance shows tick times and GC', /median .* ms/.test(perf) && perf.includes('Garbage collection'), perf.split('\n')[1]);
@@ -67,7 +78,7 @@ try {
   check('world_stats counts each dimension', stats.includes('== minecraft:overworld ==') && stats.includes('== minecraft:the_nether ==')
     && /Loaded chunks: \d+ \(ticking: \d+\)/.test(stats), stats.split('\n')[1]);
   const settings = text(await call('world_settings', { world: 'overworld', rule: 'keep' }));
-  check('world_settings shows game rules', /keep_inventory = (true|false)/.test(settings) && /^Difficulty /m.test(settings), settings.split('\n')[1]);
+  check('world_settings shows game rules', new RegExp(`${KEEP_INVENTORY} = (true|false)`).test(settings) && /^Difficulty /m.test(settings), settings.split('\n')[1]);
   const mine = text(await call('list_mods', { name: 'craftmcp' }));
   check('list_mods shows one mod with its config', mine.includes('(id craftmcp)') && mine.includes('Config: config/craftmcp/'), mine.split('\n').pop());
   const nobody = await call('player_info', { name: 'Nobody123' });
@@ -127,8 +138,8 @@ try {
   check('a dangerous command runs after approval', !op.isError, text(op));
   check('world_rule sets the time', !(await call('world_rule', { setting: 'time', value: 'noon' })).isError);
   serverLog = '';
-  const rule = await approveNext(call('world_rule', { setting: 'gamerule', rule: 'keep_inventory', value: 'true' }));
-  check('world_rule changes a game rule after approval', !rule.isError && /keep_inventory.*true/.test(text(rule)), text(rule));
+  const rule = await approveNext(call('world_rule', { setting: 'gamerule', rule: KEEP_INVENTORY, value: 'true' }));
+  check('world_rule changes a game rule after approval', !rule.isError && new RegExp(`${KEEP_INVENTORY}.*true`).test(text(rule)), text(rule));
   const weather = await call('world_rule', { setting: 'weather', value: 'rain', minutes: 5 });
   check('world_rule sets the weather', !weather.isError, text(weather));
   check('message_players broadcasts', !(await call('message_players', { text: 'hello from the AI' })).isError);
@@ -175,7 +186,7 @@ try {
   serverLog = '';
   relayLog = '';
   startServer();
-  await wait(() => serverLog, /Done \(/);
+  await wait(serverLogGetter, /Done \(/);
   check('the restore happens at the next start', /Restored world from world-\d{8}-\d{6}\.zip/.test(plain(serverLog))
     && !fs.existsSync(path.join(dir, 'world/craftmcp-e2e-marker.txt')));
   const kept = fs.readdirSync(path.join(dir, 'backups/worlds/replaced'));

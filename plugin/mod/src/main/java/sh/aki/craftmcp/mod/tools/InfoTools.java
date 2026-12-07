@@ -1,5 +1,6 @@
 package sh.aki.craftmcp.mod.tools;
 
+import sh.aki.craftmcp.mod.Compat;
 import com.google.gson.JsonObject;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -76,7 +77,7 @@ public final class InfoTools {
         b.append("Dimensions: ");
         List<String> dims = new ArrayList<>();
         for (ServerLevel l : s.getAllLevels()) {
-            dims.add(l.dimension().identifier() + " (" + l.getChunkSource().getLoadedChunksCount() + " chunks loaded)");
+            dims.add(Compat.id(l.dimension()) + " (" + l.getChunkSource().getLoadedChunksCount() + " chunks loaded)");
         }
         b.append(String.join(", ", dims)).append('\n');
         Runtime rt = Runtime.getRuntime();
@@ -124,9 +125,9 @@ public final class InfoTools {
         }
         StringBuilder b = new StringBuilder(all.size() + " online:\n");
         for (ServerPlayer p : all) {
-            b.append(String.format(Locale.ROOT, "%s  %s %d %d %d  %s  %d ms%n", p.getGameProfile().name(),
-                    p.level().dimension().identifier(), p.getBlockX(), p.getBlockY(), p.getBlockZ(),
-                    p.gameMode().getName(), p.connection.latency()));
+            b.append(String.format(Locale.ROOT, "%s  %s %d %d %d  %s  %d ms%n", Compat.name(p),
+                    Compat.id(p.level().dimension()), p.getBlockX(), p.getBlockY(), p.getBlockZ(),
+                    Compat.gameMode(p), p.connection.latency()));
         }
         return b.toString().strip();
     }

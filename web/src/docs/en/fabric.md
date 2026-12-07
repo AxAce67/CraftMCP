@@ -1,11 +1,11 @@
-# Fabric servers
+# Fabric and NeoForge servers
 
-CraftMCP also comes as a server-side mod for Fabric. It connects the same way as the Paper plugin and keeps the same safety: levels, approvals, the audit log and backups before every change.
+CraftMCP also comes as a server-side mod for Fabric and for NeoForge. It connects the same way as the Paper plugin, offers the same tools and keeps the same safety: levels, approvals, the audit log and backups before every change.
 
 ## Install {#install}
 
-1. You need a Fabric server for Minecraft 26.3, [Fabric API](https://modrinth.com/mod/fabric-api) and Java 25.
-2. Put `CraftMCP-Fabric-<version>.jar` and Fabric API into `mods/` and restart the server.
+1. You need a Fabric server with [Fabric API](https://modrinth.com/mod/fabric-api), or a NeoForge server, for Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 or 26.3. Minecraft 1.21.x needs Java 21 or later, 26.x needs Java 25.
+2. On the [download page](/download), pick your loader and Minecraft version: `CraftMCP-Fabric-<version>+<minecraft>.jar` or `CraftMCP-NeoForge-<version>+<minecraft>.jar`. Put it into `mods/` (with Fabric API on Fabric) and restart the server.
 3. Run `/craftmcp pair` in the console or in game, and open the link it shows.
 
 The config is `config/craftmcp/config.yml`. The settings are the same as on Paper ([Config](/docs/config)); the files the AI may use are `config/` and `server.properties` by default.
@@ -16,15 +16,15 @@ The config is `config/craftmcp/config.yml`. The settings are the same as on Pape
 
 ## What the AI can do {#tools}
 
-- `server_status`, `performance`, `list_players`, `list_mods`, `access_lists`
-- `run_command` and `schedule_command`, with the same dangerous commands as on Paper
-- `message_players`, `give_item`, `teleport_player`, `moderate_player`, `world_rule`
-- World backups: `backup_world`, `list_world_backups`, `restore_world`, `cancel_world_restore`, and copies to S3-compatible storage
-- Logs, config files and their backups, and `permissions` when LuckPerms is installed
+The same [tools](/docs/tools) as on Paper, with mods in place of plugins:
+
+- `list_mods`: every mod, or one mod with its description, authors, dependencies, jar and config files.
+- `mod_updates` and `install_mod`: newer versions on Modrinth for this loader and Minecraft version, and installing them (the old jar is moved to `config/craftmcp/old-jars`).
+- `profile_server` shows the time each mod takes.
+- `block_history` reads CraftMCP's own [block log](/docs/config#block-log), since CoreProtect does not exist for mods.
 
 ## Differences from Paper {#differences}
 
-- A Fabric world is one folder with every dimension in it, so a backup holds the whole world, and only the whole world can be put back (not an area).
-- Bans are for good; `moderate_player` has no time limit on Fabric.
-- There are no plugin tools (`list_plugins`, `install_plugin`), and no `world_stats`, `profile_server`, `player_info`, `player_inventory` or `block_history` yet.
+- A world is one folder with every dimension in it, so a backup holds the whole world. An area can still be put back in one dimension (`dimension`, e.g. `the_nether`).
+- Game rules have the names of the Minecraft version: `keepInventory` before 1.21.11, `keep_inventory` from 1.21.11 on.
 - The in-game actions run the vanilla commands, so they answer as those commands do.

@@ -14,7 +14,7 @@
 
 - `proxy_status`: 프록시의 버전, 메모리, 플레이어와 백엔드 서버별 응답 여부, 버전, 플레이어, 지연 시간.
 - `list_players`: 플레이어와 접속한 서버, 핑, 버전.
-- `player_info`, `list_plugins`, `plugin_updates`, `install_plugin`, `permissions`(프록시에 LuckPerms가 있을 때).
+- `performance`, `profile_server`, `player_info`, `list_plugins`, `plugin_updates`, `install_plugin`, `permissions`(프록시에 LuckPerms가 있을 때).
 - 로그, 설정 파일(`velocity.toml`과 `plugins/`), 백업은 Paper와 같습니다.
 - `glist`, `send` 같은 프록시 명령어를 `run_command`와 `schedule_command`로.
 

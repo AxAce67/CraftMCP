@@ -89,6 +89,21 @@ language: auto
 | `backups.keep` | How many file backups to keep in `plugins/CraftMCP/backups` |
 | `language` | Message language: `auto` (each player's game language), `en` or `ja` |
 
+## Block log {#block-log}
+
+CraftMCP records who breaks, places and uses blocks (chests, doors, buttons, levers, ...) for `block_history`. On Paper this happens only when CoreProtect is not installed; with CoreProtect, its records are used.
+
+```yaml
+block-log:
+  enabled: true
+  keep-days: 30
+```
+
+| Setting | |
+|---|---|
+| `block-log.enabled` | `false`: record nothing |
+| `block-log.keep-days` | Days to keep the records (at most 365). They are in `block-log/` in CraftMCP's folder, one file a day |
+
 ## World backups {#worlds}
 
 ```yaml

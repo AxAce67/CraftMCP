@@ -1,8 +1,11 @@
 /** Which plugin a jar is for, from its file name. */
-export type Kind = 'paper' | 'velocity' | 'fabric';
+export type Kind = 'paper' | 'velocity' | 'fabric' | 'neoforge';
+export const KINDS: readonly Kind[] = ['paper', 'velocity', 'fabric', 'neoforge'];
 
 export interface ReleaseFile {
   kind: Kind;
+  /** For the mods, the Minecraft version the jar is built for (CraftMCP-Fabric-0.3.0+1.21.1.jar); else null. */
+  minecraft: string | null;
   name: string;
   size: number;
   url: string;
@@ -21,8 +24,19 @@ export interface Release {
 interface GitHubAsset { name: string; size: number; browser_download_url: string; digest?: string | null }
 interface GitHubRelease { tag_name: string; published_at: string | null; body: string | null; html_url: string; draft: boolean; prerelease: boolean; assets: GitHubAsset[] }
 
-const JAR = /^CraftMCP-(Paper|Velocity|Fabric)-[\w.+-]+\.jar$/;
+const JAR = /^CraftMCP-(Paper|Velocity|Fabric|NeoForge)-[\w.-]+?(?:\+([\w.-]+))?\.jar$/;
 const DOWNLOAD = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\//;
+
+/** Newest first when sorted with (a, b) => compareVersions(b, a): 26.3 > 26.1.2 > 1.21.11 > 1.21.1. */
+export function compareVersions(a: string | null, b: string | null): number {
+  const pa = (a ?? '').split('.').map((x) => parseInt(x, 10) || 0);
+  const pb = (b ?? '').split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
 
 export function parseReleases(list: GitHubRelease[]): Release[] {
   return list
@@ -37,8 +51,8 @@ export function parseReleases(list: GitHubRelease[]): Release[] {
         const m = JAR.exec(a.name);
         if (!m || !DOWNLOAD.test(a.browser_download_url)) return [];
         const sha = a.digest?.startsWith('sha256:') ? a.digest.slice(7) : null;
-        return [{ kind: m[1].toLowerCase() as Kind, name: a.name, size: a.size, url: a.browser_download_url, sha256: sha }];
-      }),
+        return [{ kind: m[1].toLowerCase() as Kind, minecraft: m[2] ?? null, name: a.name, size: a.size, url: a.browser_download_url, sha256: sha }];
+      }).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || compareVersions(b.minecraft, a.minecraft)),
     }))
     .filter((r) => r.files.length > 0);
 }
@@ -62,11 +76,14 @@ export class Releases {
     return this.pending;
   }
 
-  /** The newest full release that has a jar of this kind. */
-  async latest(kind: Kind): Promise<ReleaseFile | null> {
+  /**
+   * The newest full release that has a jar of this kind; for the mods, for that Minecraft version, or the
+   * newest Minecraft the release is built for.
+   */
+  async latest(kind: Kind, minecraft?: string): Promise<ReleaseFile | null> {
     for (const r of await this.list()) {
       if (r.prerelease) continue;
-      const f = r.files.find((x) => x.kind === kind);
+      const f = r.files.find((x) => x.kind === kind && (!minecraft || x.minecraft === minecraft));
       if (f) return f;
     }
     return null;

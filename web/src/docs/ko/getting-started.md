@@ -1,6 +1,6 @@
 # 시작하기
 
-CraftMCP는 Paper, Purpur, Folia, Velocity, Fabric 서버를 Claude나 ChatGPT 같은 AI 어시스턴트에 연결합니다. 준비는 5분 정도면 끝납니다.
+CraftMCP는 Paper, Purpur, Folia, Velocity, Fabric, NeoForge 서버를 Claude나 ChatGPT 같은 AI 어시스턴트에 연결합니다. 준비는 5분 정도면 끝납니다.
 
 > Paper, Purpur 또는 Folia 1.20.6 – 26.x, 또는 Velocity 3.4 이상과 Java 21 이상이 필요합니다(Velocity 4.x는 Java 25).
 
@@ -10,7 +10,7 @@ CraftMCP는 Paper, Purpur, Folia, Velocity, Fabric 서버를 Claude나 ChatGPT �
 
 - Paper, Purpur, Folia: `CraftMCP-Paper-<버전>.jar`
 - Velocity: `CraftMCP-Velocity-<버전>.jar` ([Velocity 네트워크](/docs/velocity) 참고)
-- Fabric: `CraftMCP-Fabric-<버전>.jar`를 Fabric API와 함께 `mods/`에([Fabric 서버](/docs/fabric) 참고)
+- Fabric·NeoForge: Minecraft 버전(1.21.1 – 26.3)에 맞는 `CraftMCP-Fabric-<버전>+<minecraft>.jar` 또는 `CraftMCP-NeoForge-<버전>+<minecraft>.jar`를 `mods/`에([Fabric·NeoForge 서버](/docs/fabric) 참고)
 
 처음 시작하면 CraftMCP가 `plugins/CraftMCP/config.yml`을 만듭니다. 지금은 아무것도 바꾸지 않아도 됩니다.
 

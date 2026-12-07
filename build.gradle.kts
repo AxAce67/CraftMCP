@@ -1,3 +1,8 @@
+plugins {
+    // Applied by plugin/fabric/build.gradle.kts, with or without remapping depending on the Minecraft version.
+    id("net.fabricmc.fabric-loom") version "1.19.7" apply false
+}
+
 subprojects {
     apply(plugin = "java-library")
 

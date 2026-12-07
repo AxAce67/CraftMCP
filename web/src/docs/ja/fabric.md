@@ -1,30 +1,30 @@
-# Fabric サーバー
+# Fabric・NeoForge サーバー
 
-CraftMCP は Fabric のサーバー用 Mod としても使えます。つなぎ方は Paper のプラグインと同じで、段階、承認、操作の記録、変更前のバックアップといった安全の仕組みもそのままです。
+CraftMCP は Fabric と NeoForge のサーバー用 Mod としても使えます。つなぎ方、使えるツール、安全の仕組み（レベル、承認、監査ログ、変更前のバックアップ）は Paper プラグインと同じです。
 
-## 入れ方 {#install}
+## 導入 {#install}
 
-1. Minecraft 26.3 の Fabric サーバー、[Fabric API](https://modrinth.com/mod/fabric-api)、Java 25 が必要です。
-2. `CraftMCP-Fabric-<バージョン>.jar` と Fabric API を `mods/` に入れて、サーバーを再起動します。
+1. Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3 のいずれかで動く、[Fabric API](https://modrinth.com/mod/fabric-api) 入りの Fabric サーバーか NeoForge サーバーが必要です。Java は 1.21.x なら 21 以降、26.x なら 25 が必要です。
+2. [ダウンロードページ](/download)で、ローダーと Minecraft のバージョンに合う jar を選びます（`CraftMCP-Fabric-<バージョン>+<Minecraft>.jar` または `CraftMCP-NeoForge-<バージョン>+<Minecraft>.jar`）。`mods/` に入れて（Fabric では Fabric API も）、サーバーを再起動します。
 3. コンソールかゲーム内で `/craftmcp pair` を実行し、表示されたリンクを開きます。
 
-設定ファイルは `config/craftmcp/config.yml` です。設定項目は Paper と同じです（[設定](/docs/config)）。AI が扱えるファイルは、既定では `config/` と `server.properties` です。
+設定ファイルは `config/craftmcp/config.yml` です。項目は Paper と同じです（[設定](/docs/config)）。AI が使えるファイルは、標準では `config/` と `server.properties` です。
 
 ## コマンドと承認 {#commands}
 
-`/craftmcp`（`/cmcp`）は権限レベル 4 のオペレーター用です: `status`、`pair`、`backup`、`reload`。承認には、権限レベル 3 以上のオペレーターがゲーム内のボタンか `/craftmcp approve <id>`、`/craftmcp deny <id>` で答えられます。コンソールからはいつでも答えられます。
+`/craftmcp`（または `/cmcp`）はレベル 4 のオペレーター用で、`status`、`pair`、`backup`、`reload` があります。レベル 3 以上のオペレーターは、ゲーム内のボタンか `/craftmcp approve <id>`、`/craftmcp deny <id>` で承認に答えられます。コンソールはいつでも答えられます。
 
 ## AI ができること {#tools}
 
-- `server_status`、`performance`、`list_players`、`list_mods`、`access_lists`
-- `run_command` と `schedule_command`（危険なコマンドの扱いは Paper と同じ）
-- `message_players`、`give_item`、`teleport_player`、`moderate_player`、`world_rule`
-- ワールドのバックアップ: `backup_world`、`list_world_backups`、`restore_world`、`cancel_world_restore`、S3 互換ストレージへのコピー
-- ログ、設定ファイルとそのバックアップ、LuckPerms を入れていれば `permissions`
+Paper と同じ[ツール](/docs/tools)が使えます。プラグインの代わりに Mod を扱います。
+
+- `list_mods`: すべての Mod の一覧、または 1 つの Mod の説明、作者、依存、jar、設定ファイル。
+- `mod_updates` と `install_mod`: このローダーと Minecraft バージョン向けの新しい版を Modrinth で探し、入れます（古い jar は `config/craftmcp/old-jars` に移します）。
+- `profile_server` は Mod ごとにかかった時間を出します。
+- Mod 版には CoreProtect がないため、`block_history` は CraftMCP 自身の[ブロックログ](/docs/config#block-log)を読みます。
 
 ## Paper との違い {#differences}
 
-- Fabric のワールドはすべてのディメンションを 1 つのフォルダーに持つため、バックアップはワールド全体で、戻すのもワールド全体だけです（範囲を指定しての巻き戻しはできません）。
-- BAN は無期限です。Fabric では `moderate_player` に期間を付けられません。
-- プラグイン関係のツール（`list_plugins`、`install_plugin`）はありません。`world_stats`、`profile_server`、`player_info`、`player_inventory`、`block_history` もまだありません。
-- ゲーム内の操作はバニラのコマンドで実行するため、結果もそのコマンドの返事になります。
+- ワールドはすべてのディメンションを含む 1 つのフォルダーなので、バックアップはワールド全体です。範囲の巻き戻しは、ディメンションを 1 つ選んで行えます（`dimension`、例: `the_nether`）。
+- ゲームルールの名前は Minecraft のバージョンに従います。1.21.11 より前は `keepInventory`、1.21.11 からは `keep_inventory` です。
+- ゲーム内の操作はバニラのコマンドで行うので、返答もそのコマンドのものです。

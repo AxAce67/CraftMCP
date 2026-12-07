@@ -14,7 +14,7 @@ La configuration du proxy est `plugins/craftmcp/config.yml` (en minuscules, cont
 
 - `proxy_status` : version, mémoire et joueurs du proxy, et pour chaque serveur derrière lui s’il répond, sa version, ses joueurs et sa latence.
 - `list_players` : les joueurs avec leur serveur, leur ping et leur version.
-- `player_info`, `list_plugins`, `plugin_updates`, `install_plugin`, `permissions` (avec LuckPerms sur le proxy).
+- `performance`, `profile_server`, `player_info`, `list_plugins`, `plugin_updates`, `install_plugin`, `permissions` (avec LuckPerms sur le proxy).
 - Journaux, fichiers de configuration (`velocity.toml` et `plugins/`) et sauvegardes, comme sur Paper.
 - `run_command` et `schedule_command` pour les commandes du proxy comme `glist` et `send`.
 

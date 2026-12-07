@@ -14,7 +14,7 @@ import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
 import { projectName, type ProjectStore } from './projects.js';
-import type { Kind, Releases } from './releases.js';
+import { KINDS, type Kind, type Releases } from './releases.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -570,10 +570,12 @@ export function cloudRoutes(deps: Deps) {
     });
     app.use('/api/v1', api);
 
-    // A fixed link to the newest jar, for the docs and for scripts: /download/paper or /download/velocity.
-    app.get('/download/:kind', wrap(async (req, res) => {
-      const kind = String(req.params.kind);
-      const file = kind === 'paper' || kind === 'velocity' || kind === 'fabric' ? await releases.latest(kind as Kind) : null;
+    // A fixed link to the newest jar, for the docs and for scripts: /download/paper, /download/velocity, and for
+    // the mods /download/fabric (the newest Minecraft) or /download/fabric/1.21.1.
+    app.get('/download/:kind{/:minecraft}', wrap(async (req, res) => {
+      const kind = String(req.params.kind) as Kind;
+      const minecraft = req.params.minecraft ? String(req.params.minecraft) : undefined;
+      const file = KINDS.includes(kind) ? await releases.latest(kind, minecraft) : null;
       if (!file) {
         res.redirect(302, '/download');
         return;

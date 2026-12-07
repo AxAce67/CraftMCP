@@ -1,11 +1,10 @@
 package sh.aki.craftmcp.mod.tools;
 
+import sh.aki.craftmcp.mod.Compat;
 import com.google.gson.JsonObject;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.UserBanList;
-import net.minecraft.server.players.UserBanListEntry;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.Schema;
@@ -108,7 +107,7 @@ public final class GameTools {
                         return ToolResult.error(to + " is not online.");
                     }
                     p.sendSystemMessage(Component.literal(text));
-                    return ToolResult.ok("Sent to " + p.getGameProfile().name() + ".");
+                    return ToolResult.ok("Sent to " + Compat.name(p) + ".");
                 }
                 list.broadcastSystemMessage(Component.literal(text), false);
                 return ToolResult.ok("Sent to " + list.getPlayerCount() + " players online.");
@@ -227,14 +226,10 @@ public final class GameTools {
 
     /** The vanilla ban command bans for good; this puts an end on the ban it just made. */
     private ToolResult until(String name, int minutes, ToolResult banned) {
-        UserBanList bans = console.server().get().getPlayerList().getBans();
-        for (UserBanListEntry e : List.copyOf(bans.getEntries())) {
-            if (e.getUser() != null && name.equalsIgnoreCase(e.getUser().name())) {
-                Date end = new Date(System.currentTimeMillis() + minutes * 60_000L);
-                bans.add(new UserBanListEntry(e.getUser(), e.getCreated(), e.getSource(), end, e.getReason()));
-                return ToolResult.ok(banned.text() + "\nThe ban ends in " + minutes + " minutes ("
-                        + end.toInstant().toString().substring(0, 16).replace('T', ' ') + " UTC).");
-            }
+        Date end = new Date(System.currentTimeMillis() + minutes * 60_000L);
+        if (Compat.banUntil(console.server().get(), name, end)) {
+            return ToolResult.ok(banned.text() + "\nThe ban ends in " + minutes + " minutes ("
+                    + end.toInstant().toString().substring(0, 16).replace('T', ' ') + " UTC).");
         }
         return ToolResult.error(banned.text() + "\nCould not find the ban to set its end; it is for good. Unban by hand.");
     }

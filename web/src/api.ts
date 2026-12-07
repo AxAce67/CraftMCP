@@ -39,8 +39,12 @@ export interface Me {
 
 export type Social = 'discord' | 'github' | 'google';
 
+export type Kind = 'paper' | 'velocity' | 'fabric' | 'neoforge';
+
 export interface ReleaseFile {
-  kind: 'paper' | 'velocity' | 'fabric';
+  kind: Kind;
+  /** For the mods, the Minecraft version the jar is for; newest first within a kind. */
+  minecraft: string | null;
   name: string;
   size: number;
   url: string;

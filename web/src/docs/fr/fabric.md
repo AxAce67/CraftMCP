@@ -1,30 +1,30 @@
-# Serveurs Fabric
+# Serveurs Fabric et NeoForge
 
-CraftMCP existe aussi sous forme de mod serveur pour Fabric. Il se connecte comme le plugin Paper et garde la même sécurité : niveaux, approbations, journal des actions et sauvegardes avant chaque changement.
+CraftMCP existe aussi en mod serveur pour Fabric et pour NeoForge. Il se connecte comme le plugin Paper, propose les mêmes outils et garde la même sécurité : niveaux, approbations, journal d'audit et sauvegardes avant chaque modification.
 
 ## Installation {#install}
 
-1. Il faut un serveur Fabric pour Minecraft 26.3, [Fabric API](https://modrinth.com/mod/fabric-api) et Java 25.
-2. Placez `CraftMCP-Fabric-<version>.jar` et Fabric API dans `mods/`, puis redémarrez le serveur.
+1. Il vous faut un serveur Fabric avec [Fabric API](https://modrinth.com/mod/fabric-api), ou un serveur NeoForge, pour Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 ou 26.3. Minecraft 1.21.x nécessite Java 21 ou plus récent, 26.x nécessite Java 25.
+2. Sur la [page de téléchargement](/download), choisissez votre loader et votre version de Minecraft : `CraftMCP-Fabric-<version>+<minecraft>.jar` ou `CraftMCP-NeoForge-<version>+<minecraft>.jar`. Placez-le dans `mods/` (avec Fabric API sous Fabric) et redémarrez le serveur.
 3. Lancez `/craftmcp pair` dans la console ou en jeu, et ouvrez le lien affiché.
 
-La configuration est dans `config/craftmcp/config.yml`. Les paramètres sont les mêmes que sur Paper ([Configuration](/docs/config)) ; par défaut, l’IA peut utiliser `config/` et `server.properties`.
+La configuration est `config/craftmcp/config.yml`. Les réglages sont les mêmes que sur Paper ([Configuration](/docs/config)) ; les fichiers que l'IA peut utiliser sont `config/` et `server.properties` par défaut.
 
 ## Commandes et approbations {#commands}
 
 `/craftmcp` (ou `/cmcp`) est réservé aux opérateurs de niveau 4 : `status`, `pair`, `backup`, `reload`. Les opérateurs de niveau 3 ou plus peuvent répondre aux approbations en jeu avec les boutons, ou avec `/craftmcp approve <id>` et `/craftmcp deny <id>`. La console peut toujours répondre.
 
-## Ce que l’IA peut faire {#tools}
+## Ce que l'IA peut faire {#tools}
 
-- `server_status`, `performance`, `list_players`, `list_mods`, `access_lists`
-- `run_command` et `schedule_command`, avec les mêmes commandes dangereuses que sur Paper
-- `message_players`, `give_item`, `teleport_player`, `moderate_player`, `world_rule`
-- Sauvegardes des mondes : `backup_world`, `list_world_backups`, `restore_world`, `cancel_world_restore`, et copies vers un stockage compatible S3
-- Journaux, fichiers de configuration et leurs sauvegardes, et `permissions` si LuckPerms est installé
+Les mêmes [outils](/docs/tools) que sur Paper, avec des mods à la place des plugins :
+
+- `list_mods` : tous les mods, ou un mod avec sa description, ses auteurs, ses dépendances, son jar et ses fichiers de configuration.
+- `mod_updates` et `install_mod` : les nouvelles versions sur Modrinth pour ce loader et cette version de Minecraft, et leur installation (l'ancien jar est déplacé dans `config/craftmcp/old-jars`).
+- `profile_server` montre le temps pris par chaque mod.
+- `block_history` lit le [journal des blocs](/docs/config#block-log) de CraftMCP, car CoreProtect n'existe pas pour les mods.
 
 ## Différences avec Paper {#differences}
 
-- Un monde Fabric est un seul dossier contenant toutes les dimensions : la sauvegarde contient tout le monde, et seul le monde entier peut être restauré (pas une zone).
-- Les bannissements sont définitifs ; sur Fabric, `moderate_player` n’a pas de durée.
-- Il n’y a pas d’outils de plugins (`list_plugins`, `install_plugin`), ni encore `world_stats`, `profile_server`, `player_info`, `player_inventory` ou `block_history`.
-- Les actions en jeu utilisent les commandes vanilla et répondent donc comme elles.
+- Un monde est un seul dossier avec toutes ses dimensions, donc une sauvegarde contient le monde entier. Une zone peut quand même être restaurée dans une dimension (`dimension`, par ex. `the_nether`).
+- Les règles du jeu portent les noms de la version de Minecraft : `keepInventory` avant 1.21.11, `keep_inventory` à partir de 1.21.11.
+- Les actions en jeu utilisent les commandes vanilla, elles répondent donc comme ces commandes.

@@ -80,7 +80,13 @@ These appear only when the plugin is installed.
 | `block_history` | CoreProtect | Who broke, placed or used which blocks, where and when | read |
 | `permissions` | LuckPerms | Groups and tracks, a group's permissions and members, a player's groups, and whether a player has a permission | read |
 
+Without CoreProtect, `block_history` reads CraftMCP's own [block log](/docs/config#block-log), so it works on every server, Fabric and NeoForge included.
+
 The AI can also use any plugin through its commands (`run_command`) and its config files (`read_file`, `write_file`).
+
+## On Fabric and NeoForge {#mods}
+
+The same tools as on Paper, with mods in place of plugins: `list_mods`, `mod_updates` and `install_mod` (from Modrinth). See [Fabric and NeoForge servers](/docs/fabric).
 
 ## On Velocity {#velocity}
 
@@ -98,3 +104,5 @@ The proxy has the same log, file and backup tools, plus:
 | `message_players` | Chat messages to everyone, to the players of one backend server, or to one player | command |
 | `send_players` | Move a player, or everyone on one backend server, to another server | command / dangerous |
 | `kick_player` | Disconnect a player from the proxy | dangerous |
+| `performance` | Memory, garbage collection, CPU load, threads and uptime of the proxy | read |
+| `profile_server` | Samples the proxy's network and event threads and shows the time each plugin takes | read |

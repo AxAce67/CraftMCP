@@ -1,12 +1,12 @@
 package sh.aki.craftmcp.mod.tools;
 
+import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.DayTime;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.gamerules.GameRule;
-import net.minecraft.world.level.gamerules.GameRules;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.Schema;
@@ -15,7 +15,6 @@ import sh.aki.craftmcp.common.tools.SimpleTool;
 import sh.aki.craftmcp.mod.Server;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -52,23 +51,24 @@ public final class WorldSettingsTool extends SimpleTool {
             }
             StringBuilder b = new StringBuilder();
             for (ServerLevel l : levels) {
-                b.append("== ").append(l.dimension().identifier()).append(" ==\n");
+                b.append("== ").append(Compat.id(l.dimension())).append(" ==\n");
                 b.append(String.format(Locale.ROOT, "Difficulty %s%s%n", l.getLevelData().getDifficulty().getSerializedName(),
                         l.getLevelData().isHardcore() ? " (hardcore)" : ""));
-                long full = l.getDefaultClockTime();
+                long full = DayTime.of(l);
                 long time = Math.floorMod(full, 24000L);
                 b.append(String.format(Locale.ROOT, "Day %d, time %d (%02d:%02d), %s%n", full / 24000, time,
                         (time / 1000 + 6) % 24, time % 1000 * 60 / 1000,
                         l.isThundering() ? "thunderstorm" : l.isRaining() ? "rain" : "clear"));
-                BlockPos sp = l.getRespawnData().pos();
+                BlockPos sp = Compat.spawn(l);
                 WorldBorder border = l.getWorldBorder();
                 b.append(String.format(Locale.ROOT, "Spawn %d %d %d, border %.0f wide around %.0f %.0f%n",
                         sp.getX(), sp.getY(), sp.getZ(), border.getSize(), border.getCenterX(), border.getCenterZ()));
                 b.append("Game rules:\n");
-                GameRules rules = l.getGameRules();
-                rules.availableRules().sorted(Comparator.comparing(GameRule::id))
-                        .filter(r -> filter.isEmpty() || r.id().toLowerCase(Locale.ROOT).contains(filter))
-                        .forEach(r -> b.append("  ").append(r.id()).append(" = ").append(rules.getAsString(r)).append('\n'));
+                Compat.gameRules(l).forEach((rule, value) -> {
+                    if (filter.isEmpty() || rule.toLowerCase(Locale.ROOT).contains(filter)) {
+                        b.append("  ").append(rule).append(" = ").append(value).append('\n');
+                    }
+                });
                 b.append('\n');
             }
             return ToolResult.ok(b.toString().strip());

@@ -9,4 +9,14 @@ pluginManagement {
 
 rootProject.name = "CraftMCP"
 
-include(":plugin:common", ":plugin:paper", ":plugin:velocity", ":plugin:fabric", ":plugin:neoforge")
+include(":plugin:common", ":plugin:paper", ":plugin:velocity")
+
+// The Fabric and NeoForge mods, once per Minecraft version (plugin/<loader>/versions/<version>); each loader's
+// versions are all built by plugin/<loader>/build.gradle.kts.
+for (loader in listOf("fabric", "neoforge")) {
+    for (v in file("plugin/$loader/versions").list()!!.sorted()) {
+        include(":plugin:$loader-$v")
+        project(":plugin:$loader-$v").projectDir = file("plugin/$loader/versions/$v")
+        project(":plugin:$loader-$v").buildFileName = "../../build.gradle.kts"
+    }
+}

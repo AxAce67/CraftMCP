@@ -89,6 +89,21 @@ language: auto
 | `backups.keep` | 在 `plugins/CraftMCP/backups` 中保留的檔案備份數量 |
 | `language` | 訊息語言：`auto`（每位玩家的遊戲語言）、`en` 或 `ja` |
 
+## 方塊日誌 {#block-log}
+
+CraftMCP 為 `block_history` 記錄誰破壞、放置與使用了方塊（箱子、門、按鈕、拉桿等）。在 Paper 上，只有未安裝 CoreProtect 時才會記錄；安裝了 CoreProtect 則使用它的紀錄。
+
+```yaml
+block-log:
+  enabled: true
+  keep-days: 30
+```
+
+| 設定 | |
+|---|---|
+| `block-log.enabled` | `false`：不記錄 |
+| `block-log.keep-days` | 紀錄保留的天數（最多 365）。存放在 CraftMCP 資料夾的 `block-log/` 中，每天一個檔案 |
+
 ## 世界備份 {#worlds}
 
 ```yaml

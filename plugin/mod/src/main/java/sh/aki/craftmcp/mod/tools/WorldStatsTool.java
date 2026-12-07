@@ -1,5 +1,6 @@
 package sh.aki.craftmcp.mod.tools;
 
+import sh.aki.craftmcp.mod.Compat;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -7,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.gamerules.GameRules;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.Schema;
@@ -61,33 +61,30 @@ public final class WorldStatsTool extends SimpleTool {
                 for (Entity e : l.getAllEntities()) {
                     entities.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(), 1, Integer::sum);
                     ChunkPos c = e.chunkPosition();
-                    chunks.computeIfAbsent(key(c.x(), c.z()), k -> new int[2])[0]++;
+                    chunks.computeIfAbsent(key(c.getMinBlockX() >> 4, c.getMinBlockZ() >> 4), k -> new int[2])[0]++;
                 }
                 Map<String, Integer> blocks = new HashMap<>();
                 int[] ticking = {0};
-                l.getChunkSource().chunkMap.forEachBlockTickingChunk(chunk -> {
+                Compat.forEachTickingChunk(l, chunk -> {
                     ticking[0]++;
                     ChunkPos c = chunk.getPos();
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         var id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
                         blocks.merge(id == null ? "?" : id.toString(), 1, Integer::sum);
-                        chunks.computeIfAbsent(key(c.x(), c.z()), k -> new int[2])[1]++;
+                        chunks.computeIfAbsent(key(c.getMinBlockX() >> 4, c.getMinBlockZ() >> 4), k -> new int[2])[1]++;
                     }
                 });
                 int entityTotal = entities.values().stream().mapToInt(Integer::intValue).sum();
                 int blockTotal = blocks.values().stream().mapToInt(Integer::intValue).sum();
-                b.append("== ").append(l.dimension().identifier()).append(" ==\n");
+                b.append("== ").append(Compat.id(l.dimension())).append(" ==\n");
                 b.append("Loaded chunks: ").append(l.getChunkSource().getLoadedChunksCount()).append(" (ticking: ")
                         .append(ticking[0]).append("), entities: ").append(entityTotal)
                         .append(", block entities in ticking chunks: ").append(blockTotal)
                         .append(", players: ").append(l.players().size()).append('\n');
-                GameRules rules = l.getGameRules();
                 b.append("Difficulty ").append(l.getLevelData().getDifficulty().getSerializedName())
                         .append(", view distance ").append(s.getPlayerList().getViewDistance())
                         .append(", simulation distance ").append(s.getPlayerList().getSimulationDistance())
-                        .append(", random_tick_speed ").append(rules.get(GameRules.RANDOM_TICK_SPEED))
-                        .append(", spawn_mobs ").append(rules.get(GameRules.SPAWN_MOBS))
-                        .append(", max_entity_cramming ").append(rules.get(GameRules.MAX_ENTITY_CRAMMING))
+                        .append(", ").append(Compat.lagRules(l))
                         .append(", world border ").append(Math.round(l.getWorldBorder().getSize())).append('\n');
                 appendTop(b, "Entities by type", entities, top);
                 appendTop(b, "Block entities by type", blocks, top);

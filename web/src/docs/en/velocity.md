@@ -14,7 +14,7 @@ The proxy's config is `plugins/craftmcp/config.yml` (lower case, unlike Paper).
 
 - `proxy_status`: the proxy's version, memory and players, and for each backend server whether it answers, its version, players and latency.
 - `list_players`: players with their server, ping and version.
-- `player_info`, `list_plugins`, `plugin_updates`, `install_plugin`, `permissions` (with LuckPerms on the proxy).
+- `performance`, `profile_server`, `player_info`, `list_plugins`, `plugin_updates`, `install_plugin`, `permissions` (with LuckPerms on the proxy).
 - Logs, config files (`velocity.toml` and `plugins/`) and backups, as on Paper.
 - `run_command` and `schedule_command` for proxy commands such as `glist` and `send`.
 

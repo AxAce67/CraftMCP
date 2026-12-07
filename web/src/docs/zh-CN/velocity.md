@@ -14,7 +14,7 @@
 
 - `proxy_status`：代理的版本、内存和玩家，以及每台后端服务器是否响应、版本、玩家和延迟。
 - `list_players`：玩家及其所在服务器、Ping 和版本。
-- `player_info`、`list_plugins`、`plugin_updates`、`install_plugin`、`permissions`（代理上有 LuckPerms 时）。
+- `performance`、`profile_server`、`player_info`、`list_plugins`、`plugin_updates`、`install_plugin`、`permissions`（代理上有 LuckPerms 时）。
 - 日志、配置文件（`velocity.toml` 和 `plugins/`）和备份，与 Paper 相同。
 - 用 `run_command` 和 `schedule_command` 运行 `glist`、`send` 等代理命令。
 

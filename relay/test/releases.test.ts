@@ -6,7 +6,8 @@ const asset = (name: string, digest: string | null = 'sha256:abc') =>
 const release = (tag: string, extra: object = {}) => ({
   tag_name: tag, published_at: '2026-12-07T00:00:00Z', body: '- first', html_url: `https://github.com/AxAce67/CraftMCP/releases/tag/${tag}`,
   draft: false, prerelease: false, assets: [asset(`CraftMCP-Paper-${tag.slice(1)}.jar`), asset(`CraftMCP-Velocity-${tag.slice(1)}.jar`, null),
-    asset(`CraftMCP-Fabric-${tag.slice(1)}.jar`), asset('SHA256SUMS')],
+    asset(`CraftMCP-Fabric-${tag.slice(1)}+1.21.1.jar`), asset(`CraftMCP-Fabric-${tag.slice(1)}+26.3.jar`),
+    asset(`CraftMCP-NeoForge-${tag.slice(1)}+1.21.11.jar`), asset('SHA256SUMS')],
   ...extra,
 });
 
@@ -15,7 +16,15 @@ describe('releases', () => {
     const list = parseReleases([release('v0.2.0'), release('v0.1.9', { draft: true }), release('v0.1.8', { assets: [] })]);
     expect(list).toHaveLength(1);
     expect(list[0].version).toBe('0.2.0');
-    expect(list[0].files.map((f) => [f.kind, f.sha256])).toEqual([['paper', 'abc'], ['velocity', null], ['fabric', 'abc']]);
+    expect(list[0].files.map((f) => [f.kind, f.minecraft, f.sha256])).toEqual([['paper', null, 'abc'], ['velocity', null, null],
+      ['fabric', '26.3', 'abc'], ['fabric', '1.21.1', 'abc'], ['neoforge', '1.21.11', 'abc']]);
+  });
+
+  it('finds the mod jar for a Minecraft version, or the newest Minecraft', async () => {
+    const r = new Releases('AxAce67/CraftMCP', () => {}, (async () => Response.json([release('v0.2.0')])) as typeof fetch);
+    expect((await r.latest('fabric'))?.name).toBe('CraftMCP-Fabric-0.2.0+26.3.jar');
+    expect((await r.latest('fabric', '1.21.1'))?.name).toBe('CraftMCP-Fabric-0.2.0+1.21.1.jar');
+    expect(await r.latest('neoforge', '1.20.1')).toBeNull();
   });
 
   it('ignores links outside GitHub release downloads', () => {

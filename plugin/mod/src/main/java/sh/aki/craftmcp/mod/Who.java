@@ -4,7 +4,6 @@ import net.kyori.adventure.audience.Audience;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import sh.aki.craftmcp.common.Messages;
 
 import java.util.Locale;
@@ -20,7 +19,7 @@ record Who(String name, Locale locale, Consumer<Component> out) implements Audie
     }
 
     static Who of(ServerPlayer p) {
-        return new Who(p.getGameProfile().name(), locale(p.clientInformation().language()), p::sendSystemMessage);
+        return new Who(Compat.name(p), locale(p.clientInformation().language()), p::sendSystemMessage);
     }
 
     static Who console(Logger log) {
@@ -28,7 +27,7 @@ record Who(String name, Locale locale, Consumer<Component> out) implements Audie
     }
 
     static boolean isAdmin(ServerPlayer p) {
-        return p.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
+        return Compat.isAdmin(p);
     }
 
     void send(Messages messages, String key, Object... args) {

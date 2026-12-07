@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
-import java.net.URI;
 
 /** Turns the messages (MiniMessage, rendered by Adventure) into Minecraft's own text. */
 final class Text {
@@ -27,13 +26,9 @@ final class Text {
         ClickEvent click = c.clickEvent();
         if (click != null) {
             if (click.action() == ClickEvent.Action.RUN_COMMAND) {
-                style = style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(click.value()));
+                style = Compat.runCommand(style, click.value());
             } else if (click.action() == ClickEvent.Action.OPEN_URL) {
-                try {
-                    style = style.withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(URI.create(click.value())));
-                } catch (IllegalArgumentException ignored) {
-                    // not a link
-                }
+                style = Compat.openUrl(style, click.value());
             }
         }
         out.setStyle(style);

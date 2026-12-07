@@ -1,14 +1,14 @@
-# Fabric 服务器
+# Fabric 与 NeoForge 服务器
 
-CraftMCP 也提供 Fabric 服务端 Mod。连接方式与 Paper 插件相同，安全机制也一样：级别、批准、操作记录以及每次更改前的备份。
+CraftMCP 也提供 Fabric 和 NeoForge 的服务端模组。连接方式、可用工具和安全机制（级别、审批、审计日志、每次更改前的备份）都与 Paper 插件相同。
 
 ## 安装 {#install}
 
-1. 需要 Minecraft 26.3 的 Fabric 服务器、[Fabric API](https://modrinth.com/mod/fabric-api) 和 Java 25。
-2. 将 `CraftMCP-Fabric-<版本>.jar` 和 Fabric API 放入 `mods/`，然后重启服务器。
-3. 在控制台或游戏内运行 `/craftmcp pair`，打开显示的链接。
+1. 需要 Minecraft 1.21.1、1.21.11、26.1.2、26.2 或 26.3 的 Fabric 服务器（带 [Fabric API](https://modrinth.com/mod/fabric-api)）或 NeoForge 服务器。Minecraft 1.21.x 需要 Java 21 或更高版本，26.x 需要 Java 25。
+2. 在[下载页面](/download)选择加载器和 Minecraft 版本：`CraftMCP-Fabric-<版本>+<minecraft>.jar` 或 `CraftMCP-NeoForge-<版本>+<minecraft>.jar`。放入 `mods/`（Fabric 还需要 Fabric API），然后重启服务器。
+3. 在控制台或游戏中运行 `/craftmcp pair`，并打开显示的链接。
 
-配置文件是 `config/craftmcp/config.yml`。设置与 Paper 相同（[配置](/docs/config)）；AI 默认可以使用的文件是 `config/` 和 `server.properties`。
+配置文件是 `config/craftmcp/config.yml`。设置项与 Paper 相同（[配置](/docs/config)）；AI 默认可以使用的文件是 `config/` 和 `server.properties`。
 
 ## 命令与批准 {#commands}
 
@@ -16,15 +16,15 @@ CraftMCP 也提供 Fabric 服务端 Mod。连接方式与 Paper 插件相同，�
 
 ## AI 能做什么 {#tools}
 
-- `server_status`、`performance`、`list_players`、`list_mods`、`access_lists`
-- `run_command` 和 `schedule_command`，危险命令与 Paper 相同
-- `message_players`、`give_item`、`teleport_player`、`moderate_player`、`world_rule`
-- 世界备份：`backup_world`、`list_world_backups`、`restore_world`、`cancel_world_restore`，以及复制到兼容 S3 的存储
-- 日志、配置文件及其备份，安装 LuckPerms 时还有 `permissions`
+与 Paper 相同的[工具](/docs/tools)，只是用模组代替插件：
 
-## 与 Paper 的不同 {#differences}
+- `list_mods`：所有模组，或某个模组的描述、作者、依赖、jar 和配置文件。
+- `mod_updates` 和 `install_mod`：在 Modrinth 上查找适用于此加载器和 Minecraft 版本的新版本并安装（旧 jar 移到 `config/craftmcp/old-jars`）。
+- `profile_server` 显示每个模组占用的时间。
+- 模组没有 CoreProtect，因此 `block_history` 读取 CraftMCP 自己的[方块日志](/docs/config#block-log)。
 
-- Fabric 的世界是一个包含所有维度的文件夹，所以备份的是整个世界，也只能恢复整个世界（不能只恢复某个区域）。
-- 封禁是永久的；在 Fabric 上 `moderate_player` 不能设置期限。
-- 没有插件相关的工具（`list_plugins`、`install_plugin`），也暂时没有 `world_stats`、`profile_server`、`player_info`、`player_inventory` 和 `block_history`。
-- 游戏内操作通过原版命令执行，所以结果就是这些命令的回复。
+## 与 Paper 的区别 {#differences}
+
+- 一个世界是包含所有维度的一个文件夹，所以备份包含整个世界。不过仍可以只恢复某个维度中的区域（`dimension`，例如 `the_nether`）。
+- 游戏规则的名称随 Minecraft 版本而定：1.21.11 之前是 `keepInventory`，从 1.21.11 起是 `keep_inventory`。
+- 游戏内操作通过原版命令执行，因此回复与这些命令相同。

@@ -80,7 +80,13 @@ AI 可以使用的工具，以及每個工具需要的等級。工具由 AI 自�
 | `block_history` | CoreProtect | 誰在何時何地破壞、放置或使用了哪些方塊 | read |
 | `permissions` | LuckPerms | 群組和晉升路線、群組的權限和成員、玩家所屬的群組、玩家是否擁有某權限 | read |
 
+沒有 CoreProtect 時，`block_history` 會讀取 CraftMCP 自己的[方塊日誌](/docs/config#block-log)，因此所有伺服器都能使用，包括 Fabric 與 NeoForge。
+
 AI 也可以透過指令（`run_command`）和設定檔（`read_file`、`write_file`）操作任何外掛。
+
+## Fabric 與 NeoForge {#mods}
+
+與 Paper 相同的工具，只是以模組取代外掛：`list_mods`、`mod_updates` 與 `install_mod`（來自 Modrinth）。請參閱 [Fabric 與 NeoForge 伺服器](/docs/fabric)。
 
 ## Velocity {#velocity}
 
@@ -98,3 +104,5 @@ AI 也可以透過指令（`run_command`）和設定檔（`read_file`、`write_f
 | `message_players` | 向所有人、某個後端伺服器上的玩家或某位玩家傳送聊天訊息 | command |
 | `send_players` | 將某位玩家或某個後端伺服器上的所有人移到另一台伺服器 | command / dangerous |
 | `kick_player` | 將玩家從代理中斷連線 | dangerous |
+| `performance` | 代理的記憶體、垃圾回收、CPU 負載、執行緒與運作時間 | read |
+| `profile_server` | 取樣代理的網路與事件執行緒，顯示每個外掛佔用的時間 | read |

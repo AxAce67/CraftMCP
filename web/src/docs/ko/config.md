@@ -89,6 +89,21 @@ language: auto
 | `backups.keep` | `plugins/CraftMCP/backups`에 남길 파일 백업 수 |
 | `language` | 메시지 언어: `auto`(플레이어별 게임 언어), `en`, `ja` |
 
+## 블록 로그 {#block-log}
+
+CraftMCP는 `block_history`를 위해 누가 블록을 부수고, 놓고, 사용했는지(상자, 문, 버튼, 레버 등) 기록합니다. Paper에서는 CoreProtect가 없을 때만 기록하고, CoreProtect가 있으면 그 기록을 씁니다.
+
+```yaml
+block-log:
+  enabled: true
+  keep-days: 30
+```
+
+| 항목 | |
+|---|---|
+| `block-log.enabled` | `false`: 아무것도 기록하지 않음 |
+| `block-log.keep-days` | 기록을 보관할 일수(최대 365). CraftMCP 폴더의 `block-log/`에 하루 한 파일로 저장됩니다 |
+
 ## 월드 백업 {#worlds}
 
 ```yaml
