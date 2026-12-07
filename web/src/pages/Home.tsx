@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Lock, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { type BrandName } from '../components/brands';
-import { buttonClass, cx, LevelBadge, lift, Logo, Mark, Rich } from '../components/ui';
+import { buttonClass, cx, LevelBadge, lift, Mark, Rich } from '../components/ui';
 
 const wrap = 'mx-auto max-w-[1120px] px-5 sm:px-8';
 
@@ -122,62 +122,37 @@ function HeroDemo() {
 }
 
 type Area = 'lag' | 'logs' | 'files' | 'plugins' | 'players' | 'grief' | 'perms' | 'maint' | 'world';
-const LEVEL_OF: Record<string, Level> = { write_file: 'modify', restore_backup: 'modify', backup_world: 'modify',
-  install_plugin: 'dangerous', run_command: 'command', schedule_command: 'command', cancel_scheduled: 'command' };
 
-/** Every area the AI can help with, an example of asking, and the tools it uses there. */
-const AREAS: { id: Area; icon: LucideIcon; tools: string[]; needs?: string }[] = [
-  { id: 'lag', icon: Gauge, tools: ['performance', 'profile_server', 'world_stats'] },
-  { id: 'logs', icon: ScrollText, tools: ['server_status', 'read_logs', 'search_logs'] },
-  { id: 'files', icon: FileCog, tools: ['list_files', 'read_file', 'write_file', 'list_backups', 'restore_backup'] },
-  { id: 'plugins', icon: Puzzle, tools: ['list_plugins', 'plugin_updates', 'install_plugin'] },
-  { id: 'players', icon: Users, tools: ['list_players', 'player_info', 'access_lists', 'player_inventory'] },
-  { id: 'grief', icon: ShieldAlert, tools: ['block_history'], needs: 'CoreProtect' },
-  { id: 'perms', icon: KeyRound, tools: ['permissions'], needs: 'LuckPerms' },
-  { id: 'maint', icon: CalendarClock, tools: ['backup_world', 'list_world_backups', 'schedule_command', 'list_scheduled', 'cancel_scheduled'] },
-  { id: 'world', icon: Mountain, tools: ['world_settings', 'run_command'] },
+/** The areas the AI can help with, each with something you might say. */
+const AREAS: { id: Area; icon: LucideIcon; needs?: string }[] = [
+  { id: 'lag', icon: Gauge },
+  { id: 'logs', icon: ScrollText },
+  { id: 'files', icon: FileCog },
+  { id: 'plugins', icon: Puzzle },
+  { id: 'players', icon: Users },
+  { id: 'grief', icon: ShieldAlert, needs: 'CoreProtect' },
+  { id: 'perms', icon: KeyRound, needs: 'LuckPerms' },
+  { id: 'maint', icon: CalendarClock },
+  { id: 'world', icon: Mountain },
 ];
 
 function Capabilities() {
   const { t } = useI18n();
   return (
-    <>
-      <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-        {AREAS.map(({ id, icon: Icon, tools, needs }) => (
-          <div key={id} className="flex flex-col bg-card p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex size-8 items-center justify-center rounded-md border border-line bg-subtle"><Icon className="size-4" /></span>
-              <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t(`home.can.${id}.title`)}</h3>
-              {needs && <span className="ml-auto rounded border border-line px-1.5 py-px text-[11px] whitespace-nowrap text-muted">{t('home.can.needs', { plugin: needs })}</span>}
-            </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-muted">{t(`home.can.${id}.body`)}</p>
-            <p className="mt-4 border-l-2 border-accent/60 pl-3 text-[13px] leading-relaxed">{t('home.can.quote', { text: t(`home.can.${id}.ask`) })}</p>
-            <div className="mt-auto flex flex-wrap gap-1 pt-5">
-              {tools.map((tool) => {
-                const l = LEVEL_OF[tool] ?? 'read';
-                return (
-                  <span key={tool} title={l} className="flex items-center gap-1.5 rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-fg/80">
-                    <span className={cx('size-1.5 rounded-full', l === 'dangerous' ? 'bg-danger' : l === 'command' ? 'bg-warn' : l === 'modify' ? 'bg-fg/50' : 'bg-fg/20')} />
-                    {tool}
-                  </span>
-                );
-              })}
-            </div>
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {AREAS.map(({ id, icon: Icon, needs }) => (
+        <li key={id} className="group flex flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-line-strong">
+          <div className="flex items-center gap-2.5">
+            <Icon className="size-[18px] text-muted transition-colors group-hover:text-fg" strokeWidth={1.75} />
+            <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t(`home.can.${id}.title`)}</h3>
           </div>
-        ))}
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-[12.5px] text-muted">
-        <p className="max-w-3xl">{t('home.can.velocity')}</p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {LEVELS.map((l) => (
-            <span key={l} className="flex items-center gap-1.5">
-              <span className={cx('size-1.5 rounded-full', l === 'dangerous' ? 'bg-danger' : l === 'command' ? 'bg-warn' : l === 'modify' ? 'bg-fg/50' : 'bg-fg/20')} />
-              {t(`level.${l}`)}
-            </span>
-          ))}
-        </p>
-      </div>
-    </>
+          <p className="mt-4 self-start rounded-2xl rounded-tl-md bg-subtle px-4 py-2.5 text-[14px] leading-relaxed text-pretty [word-break:auto-phrase]">
+            {t(`home.can.${id}.ask`)}
+          </p>
+          {needs && <p className="mt-3 text-[12px] text-muted">{t('home.can.needs', { plugin: needs })}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -306,64 +281,6 @@ function Showcase({ title, body, visual, flip }: { title: string; body: string; 
   );
 }
 
-/** A line between two boxes, with data moving along it. */
-function Wire({ label, reverse }: { label: string; reverse?: boolean }) {
-  const line = { stroke: 'var(--fg)', strokeOpacity: 0.4, strokeWidth: 1.5, vectorEffect: 'non-scaling-stroke' as const, className: reverse ? 'flow-rev' : 'flow' };
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 md:px-1">
-      <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10.5px] whitespace-nowrap text-muted">{label}</span>
-      <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="hidden h-2 w-full md:block" aria-hidden><line x1="0" y1="4" x2="100" y2="4" {...line} /></svg>
-      <svg viewBox="0 0 8 100" preserveAspectRatio="none" className="h-8 w-2 md:hidden" aria-hidden><line x1="4" y1="0" x2="4" y2="100" {...line} /></svg>
-    </div>
-  );
-}
-
-/** AI client → CraftMCP ← your server. */
-function Diagram() {
-  const { t } = useI18n();
-  const node = cx('rounded-lg border border-line-strong bg-card p-4', lift);
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-card">
-      <div aria-hidden className="bg-dots absolute inset-0" />
-      <div className="relative grid items-center p-6 sm:p-10 md:grid-cols-[1fr_minmax(96px,140px)_1fr_minmax(96px,140px)_1fr]">
-        <div className={node}>
-          <p className="text-[13px] font-semibold">{t('home.how.ai')}</p>
-          <p className="mt-0.5 text-xs text-muted">{t('home.how.ai.sub')}</p>
-          <div className="mt-3 flex gap-1.5">
-            {(['claude', 'openai', 'cursor', 'gemini', 'vscode'] as BrandName[]).map((b) => (
-              <span key={b} className="flex size-8 items-center justify-center rounded-md border border-line bg-subtle text-fg/80"><Mark name={b} className="size-4" /></span>
-            ))}
-          </div>
-        </div>
-        <Wire label={t('home.how.mcp')} />
-        <div className={cx('rounded-lg border border-fg bg-fg p-4 text-bg', lift)}>
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-md bg-bg p-1 text-fg"><Logo size={22} /></span>
-            <div>
-              <p className="text-[13px] font-semibold">{t('home.how.relay')}</p>
-              <p className="font-mono text-[11px] text-bg/65">{t('home.how.relay.sub')}</p>
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10.5px] text-bg/75">
-            <span className="rounded border border-bg/20 px-1.5 py-0.5">OAuth</span>
-            <span className="rounded border border-bg/20 px-1.5 py-0.5">audit log</span>
-            <span className="rounded border border-bg/20 px-1.5 py-0.5">levels</span>
-          </div>
-        </div>
-        <Wire label={t('home.how.ws')} reverse />
-        <div className={node}>
-          <p className="text-[13px] font-semibold">{t('home.how.server')}</p>
-          <p className="mt-0.5 text-xs text-muted">{t('home.how.server.sub')}</p>
-          <div className="mt-3 space-y-1 font-mono text-[11.5px]">
-            {['survival', 'lobby'].map((s) => <p key={s} className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-ok" />{s}</p>)}
-          </div>
-          <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-2.5 text-[11.5px] text-muted"><Lock className="size-3" />{t('home.how.noPorts')}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function StepCard({ n, title, body, visual }: { n: number; title: string; body: string; visual: ReactNode }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-lg border border-line bg-card">
@@ -415,65 +332,35 @@ function Steps() {
 
 type Level = 'read' | 'modify' | 'command' | 'dangerous';
 const LEVELS: Level[] = ['read', 'modify', 'command', 'dangerous'];
-const TOOLS: [string, Level][] = [
-  ['server_status', 'read'], ['profile_server', 'read'], ['player_info', 'read'], ['read_file', 'read'],
-  ['write_file', 'modify'], ['backup_world', 'modify'], ['run_command', 'command'], ['schedule_command', 'command'],
-  ['install_plugin', 'dangerous'], ['run_command  op / stop / ban', 'dangerous'],
-];
-
-/** Try the levels: switch them on and off and see what the AI may use. */
+/** Try the levels: switch them on and off and see the line in config.yml change. */
 function LevelPlayground() {
   const { t } = useI18n();
   const [on, setOn] = useState<Record<Level, boolean>>({ read: true, modify: true, command: false, dangerous: false });
   const allowed = LEVELS.filter((l) => on[l]);
-  const available = (l: Level) => on[l] && (l !== 'dangerous' || on.command);
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-2">
-        {LEVELS.map((l, i) => (
+    <div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {LEVELS.map((l) => (
           <button
             key={l}
             onClick={() => setOn((s) => ({ ...s, [l]: !s[l] }))}
             aria-pressed={on[l]}
-            className={cx('flex w-full items-center gap-4 rounded-lg border px-4 py-3.5 text-left transition-colors',
-              on[l] ? cx('border-line-strong bg-card', lift) : 'border-line bg-subtle hover:bg-card')}
+            className={cx('flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-colors',
+              on[l] ? 'border-line-strong bg-card' : 'border-line bg-subtle hover:border-line-strong')}
           >
-            <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on[l] ? 'bg-fg' : 'bg-line-strong')}>
-              <span className={cx('absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all', on[l] ? 'left-[18px]' : 'left-0.5')} />
-            </span>
-            <span className="min-w-0 flex-1">
+            <span className="flex w-full items-center justify-between">
               <LevelBadge level={l} />
-              <span className={cx('mt-1 block text-[13px]', on[l] ? 'text-fg' : 'text-muted')}>{t(`home.levels.${l}`)}</span>
+              <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on[l] ? 'bg-fg' : 'bg-line-strong')}>
+                <span className={cx('absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all', on[l] ? 'left-[18px]' : 'left-0.5')} />
+              </span>
             </span>
-            <span className="flex shrink-0 gap-0.5" aria-hidden>
-              {[0, 1, 2, 3].map((k) => (
-                <span key={k} className={cx('h-3.5 w-1 rounded-full', k <= i ? (i === 3 ? 'bg-danger' : i === 2 ? 'bg-warn' : 'bg-fg/50') : 'bg-line')} />
-              ))}
-            </span>
+            <span className={cx('text-[13px] leading-relaxed', on[l] ? 'text-fg' : 'text-muted')}>{t(`home.levels.${l}`)}</span>
           </button>
         ))}
-        <p className="pt-1 text-xs text-muted">{t('home.levels.try')}</p>
       </div>
-      <div className={cx('self-start overflow-hidden rounded-lg border border-line-strong bg-card', lift)}>
-        <div className="flex h-10 items-center border-b border-line px-4 font-mono text-[11px] text-muted">plugins/CraftMCP/config.yml</div>
-        <pre className="border-b border-line bg-subtle px-4 py-3 font-mono text-[12.5px]">
-          <span className="text-accent">allowed-levels</span>: [{allowed.join(', ')}]
-        </pre>
-        <p className="px-4 pt-3 pb-1 text-[11px] font-medium text-muted">{t('home.levels.tools')}</p>
-        <ul className="px-4 pb-3">
-          {TOOLS.map(([name, l]) => {
-            const ok = available(l);
-            return (
-              <li key={name} className="flex items-center justify-between gap-3 border-b border-line py-1.5 font-mono text-[12px] last:border-0">
-                <span className={cx('whitespace-pre', ok ? 'text-fg' : 'text-muted/70 line-through')}>{name}</span>
-                <span className={cx('flex items-center gap-1 font-sans text-[11.5px] whitespace-nowrap', !ok ? 'text-muted' : l === 'dangerous' ? 'text-warn' : 'text-ok')}>
-                  {ok ? <Check className="size-3" /> : <X className="size-3" />}
-                  {!ok ? t('home.levels.toolOff') : l === 'dangerous' ? t('home.levels.toolApprove') : t('home.levels.toolOn')}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-line bg-card px-4 py-3">
+        <code className="font-mono text-[12.5px]"><span className="text-muted">plugins/CraftMCP/config.yml · </span><span className="text-accent">allowed-levels</span>: [{allowed.join(', ')}]</code>
+        <span className="text-[12px] text-muted">{t('home.levels.try')}</span>
       </div>
     </div>
   );
@@ -565,27 +452,24 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="mt-24 border-y border-line bg-subtle">
+        <div className={cx(wrap, 'py-24')}>
+          <Heading center title={t('home.how.title')} lead={t('home.how.lead')} />
+          <div className="mt-12"><Steps /></div>
+        </div>
+      </section>
+
       <section>
         <div className={cx(wrap, 'space-y-24 py-24')}>
           <Heading title={t('home.safe.title')} lead={t('home.safe.lead')} />
           <Showcase flip title={t('home.x.files.title')} body={t('home.x.files.body')} visual={<DiffVisual />} />
           <Showcase title={t('home.x.approve.title')} body={t('home.x.approve.body')} visual={<ChatVisual />} />
-        </div>
-      </section>
-
-      <section className="border-t border-line bg-subtle">
-        <div className={cx(wrap, 'py-24')}>
-          <Heading center title={t('home.how.title')} lead={t('home.how.lead')} />
-          <div className="mt-12"><Diagram /></div>
-          <div className="mt-4"><Steps /></div>
-        </div>
-      </section>
-
-      <section className="border-t border-line">
-        <div className={cx(wrap, 'py-24')}>
-          <Heading title={t('home.levels.title')} lead={t('home.levels.lead')} />
-          <div className="mt-10"><LevelPlayground /></div>
-          <div className="mt-6"><SafetyGrid /></div>
+          <div>
+            <h3 className="text-[24px] leading-snug font-semibold tracking-[-0.02em]">{t('home.levels.title')}</h3>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted"><Rich text={t('home.levels.lead')} /></p>
+            <div className="mt-8"><LevelPlayground /></div>
+            <div className="mt-10"><SafetyGrid /></div>
+          </div>
         </div>
       </section>
 
