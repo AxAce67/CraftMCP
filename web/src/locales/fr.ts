@@ -151,6 +151,11 @@ const fr: Dictionary = {
   'home.faq.4.a': 'Par défaut, elle peut seulement lire et modifier les fichiers de configuration, après en avoir fait une sauvegarde. Tout le reste, c’est vous qui l’activez, et les commandes dangereuses demandent toujours un accord en jeu.',
   'home.cta.title': 'La configuration prend environ cinq minutes.',
 
+  'footer.product': 'Produit',
+  'footer.resources': 'Ressources',
+  'footer.legal': 'Mentions légales',
+  'footer.issues': 'Signaler un problème',
+  'footer.notAffiliated': 'Sans lien avec Mojang ou Microsoft.',
   'footer.tagline': 'L’IA pour les serveurs Minecraft, en toute sécurité.',
   'footer.status': 'État',
   'footer.terms': 'Conditions',

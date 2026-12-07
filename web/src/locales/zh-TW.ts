@@ -151,6 +151,11 @@ const zhTW: Dictionary = {
   'home.faq.4.a': '預設情況下，AI 只能讀取，以及在先備份的前提下編輯設定檔。更多權限需要你自己開啟，危險指令一律需要在遊戲內核准。',
   'home.cta.title': '設定大約只需要五分鐘。',
 
+  'footer.product': '產品',
+  'footer.resources': '資源',
+  'footer.legal': '法律',
+  'footer.issues': '回報問題',
+  'footer.notAffiliated': '與 Mojang 或 Microsoft 無關。',
   'footer.tagline': '安全地讓 AI 管理 Minecraft 伺服器。',
   'footer.status': '服務狀態',
   'footer.terms': '條款',

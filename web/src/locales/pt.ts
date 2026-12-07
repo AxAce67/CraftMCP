@@ -152,6 +152,11 @@ const pt: Dictionary = {
   'home.faq.4.a': 'Por padrão, ela só pode ler e editar arquivos de configuração, fazendo um backup antes. Qualquer coisa além disso é você quem ativa, e comandos perigosos sempre precisam de aprovação no jogo.',
   'home.cta.title': 'A configuração leva uns cinco minutos.',
 
+  'footer.product': 'Produto',
+  'footer.resources': 'Recursos',
+  'footer.legal': 'Legal',
+  'footer.issues': 'Relatar um problema',
+  'footer.notAffiliated': 'Sem relação com a Mojang ou a Microsoft.',
   'footer.tagline': 'IA para servidores de Minecraft, com segurança.',
   'footer.status': 'Status',
   'footer.terms': 'Termos',

@@ -150,6 +150,11 @@ const en = {
   'home.faq.4.a': 'By default it can only read, and edit config files with a backup made first. Anything more you switch on yourself, and dangerous commands always need approval in game.',
   'home.cta.title': 'Set up takes about five minutes.',
 
+  'footer.product': 'Product',
+  'footer.resources': 'Resources',
+  'footer.legal': 'Legal',
+  'footer.issues': 'Report an issue',
+  'footer.notAffiliated': 'Not affiliated with Mojang or Microsoft.',
   'footer.tagline': 'AI for Minecraft servers, safely.',
   'footer.status': 'Status',
   'footer.terms': 'Terms',

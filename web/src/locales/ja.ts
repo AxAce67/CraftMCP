@@ -151,6 +151,11 @@ const ja: Dictionary = {
   'home.faq.4.a': '標準では、確認と、バックアップを取ってからの設定ファイルの編集しかできません。それ以上はあなたが自分で許可したときだけで、危険なコマンドは毎回ゲーム内での承認が必要です。',
   'home.cta.title': '準備は 5 分ほどで終わります。',
 
+  'footer.product': 'プロダクト',
+  'footer.resources': 'リソース',
+  'footer.legal': '法的情報',
+  'footer.issues': '不具合の報告',
+  'footer.notAffiliated': 'Mojang・Microsoft とは関係ありません。',
   'footer.tagline': 'Minecraft サーバーに、安全な AI を。',
   'footer.status': '稼働状況',
   'footer.terms': '利用規約',

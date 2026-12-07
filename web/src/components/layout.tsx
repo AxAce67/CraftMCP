@@ -90,30 +90,57 @@ export function SiteHeader() {
   );
 }
 
+const GITHUB_PATH = 'M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.6-2.67-.31-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3';
+
 export function SiteFooter() {
   const { t } = useI18n();
+  const columns: { title: string; links: { label: string; to: string; external?: boolean }[] }[] = [
+    { title: t('footer.product'), links: [
+      { label: t('nav.docs'), to: '/docs' },
+      { label: t('nav.dashboard'), to: '/dashboard' },
+      { label: t('footer.status'), to: STATUS, external: true },
+    ] },
+    { title: t('footer.resources'), links: [
+      { label: t('footer.source'), to: GITHUB, external: true },
+      { label: t('footer.issues'), to: `${GITHUB}/issues`, external: true },
+    ] },
+    { title: t('footer.legal'), links: [
+      { label: t('footer.terms'), to: '/terms' },
+      { label: t('footer.privacy'), to: '/privacy' },
+    ] },
+  ];
+  const link = 'text-[13.5px] text-muted transition-colors hover:text-fg';
   return (
-    <footer className="border-t border-line bg-subtle">
-      <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-12 text-[13px] sm:grid-cols-[1fr_auto_auto_auto] sm:px-8">
+    <footer className="relative overflow-hidden border-t border-line bg-subtle">
+      <div className="mx-auto grid max-w-[1120px] gap-10 px-5 pt-16 sm:px-8 md:grid-cols-[1fr_auto]">
         <div>
           <Wordmark />
-          <p className="mt-3 max-w-xs text-muted">{t('footer.tagline')}</p>
+          <p className="mt-4 max-w-xs text-[14px] text-muted">{t('footer.tagline')}</p>
+          <a href={GITHUB} aria-label="GitHub" className="mt-6 inline-flex size-9 items-center justify-center rounded-md border border-line bg-card text-muted transition-colors hover:border-line-strong hover:text-fg">
+            <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden><path d={GITHUB_PATH} /></svg>
+          </a>
         </div>
-        <ul className="space-y-2 text-muted sm:min-w-[140px]">
-          <li><Link to="/docs" className="hover:text-fg">{t('nav.docs')}</Link></li>
-          <li><Link to="/dashboard" className="hover:text-fg">{t('nav.dashboard')}</Link></li>
-        </ul>
-        <ul className="space-y-2 text-muted sm:min-w-[140px]">
-          <li><a href={GITHUB} className="hover:text-fg">{t('footer.source')}</a></li>
-          <li><a href={STATUS} className="hover:text-fg">{t('footer.status')}</a></li>
-        </ul>
-        <ul className="space-y-2 text-muted sm:min-w-[140px]">
-          <li><Link to="/terms" className="hover:text-fg">{t('footer.terms')}</Link></li>
-          <li><Link to="/privacy" className="hover:text-fg">{t('footer.privacy')}</Link></li>
-        </ul>
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16">
+          {columns.map((c) => (
+            <div key={c.title}>
+              <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-fg/50 uppercase">{c.title}</p>
+              <ul className="mt-4 space-y-3">
+                {c.links.map((l) => (
+                  <li key={l.label}>
+                    {l.external ? <a href={l.to} className={link}>{l.label}</a> : <Link to={l.to} className={link}>{l.label}</Link>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
-        <div className="border-t border-line py-5 text-xs text-muted">© {new Date().getFullYear()} AxAce67 · MIT License</div>
+      <div className="mx-auto mt-14 flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-5 text-[12px] text-muted sm:px-8">
+        <span>© {new Date().getFullYear()} AxAce67 · MIT License</span>
+        <span>{t('footer.notAffiliated')}</span>
+      </div>
+      <div aria-hidden className="pointer-events-none mx-auto mt-8 max-w-[1120px] px-5 select-none sm:px-8">
+        <img src="/brand/logo.svg" alt="" className="-mb-[3.5%] w-full opacity-[0.07]" draggable={false} />
       </div>
     </footer>
   );

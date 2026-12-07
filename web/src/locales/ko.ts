@@ -151,6 +151,11 @@ const ko: Dictionary = {
   'home.faq.4.a': '기본적으로 AI는 읽기와, 먼저 백업한 뒤 설정 파일을 편집하는 것만 할 수 있습니다. 그 이상은 직접 켜야 하며, 위험한 명령어는 항상 게임에서 승인이 필요합니다.',
   'home.cta.title': '설정은 5분 정도면 끝납니다.',
 
+  'footer.product': '제품',
+  'footer.resources': '리소스',
+  'footer.legal': '법적 고지',
+  'footer.issues': '문제 신고',
+  'footer.notAffiliated': 'Mojang 또는 Microsoft와 관련이 없습니다.',
   'footer.tagline': 'Minecraft 서버를 위한 안전한 AI.',
   'footer.status': '상태',
   'footer.terms': '약관',

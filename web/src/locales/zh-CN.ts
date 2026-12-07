@@ -151,6 +151,11 @@ const zhCN: Dictionary = {
   'home.faq.4.a': '默认情况下，AI 只能读取，以及在先备份的前提下编辑配置文件。更多权限需要你自己开启，危险命令始终需要在游戏内批准。',
   'home.cta.title': '设置大约只需五分钟。',
 
+  'footer.product': '产品',
+  'footer.resources': '资源',
+  'footer.legal': '法律',
+  'footer.issues': '报告问题',
+  'footer.notAffiliated': '与 Mojang 或 Microsoft 无关。',
   'footer.tagline': '安全地让 AI 管理 Minecraft 服务器。',
   'footer.status': '服务状态',
   'footer.terms': '条款',
