@@ -524,6 +524,8 @@ const ja: Dictionary = {
   'worlds.pendingHint': 'サーバーを再起動すると戻ります。',
   'worlds.denied': '承認されなかったため、何も変えていません。',
   'worlds.notAllowed': 'このサーバーでは許可されていません。plugins/CraftMCP/config.yml の allowed-levels で許可できます。',
+  'worlds.storage': '{where} にも保存',
+  'worlds.remote': '保存先のみ',
   'worlds.last': '前回の巻き戻し：',
   'worlds.unsupported': 'このサーバーの CraftMCP は古いため使えません。プラグインを更新してください。',
   'server.danger': 'このサーバーを解除',

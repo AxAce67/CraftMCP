@@ -524,6 +524,8 @@ const zhCN: Dictionary = {
   'worlds.pendingHint': '重启服务器即可恢复。',
   'worlds.denied': '未获批准，因此没有任何更改。',
   'worlds.notAllowed': '这台服务器不允许此操作。管理员可以在 plugins/CraftMCP/config.yml 的 allowed-levels 中允许。',
+  'worlds.storage': '副本也在 {where}',
+  'worlds.remote': '仅在存储中',
   'worlds.last': '上次恢复：',
   'worlds.unsupported': '这台服务器的 CraftMCP 版本太旧，请更新插件。',
   'server.danger': '移除此服务器',

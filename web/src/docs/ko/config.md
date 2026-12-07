@@ -103,3 +103,29 @@ world-backups:
 | `world-backups.keep` | `backups/worlds`에 월드별로 남길 백업 수 |
 | `world-backups.daily-at` | 매일 서버 시계로 이 시각에 백업. 예: `"04:00"`. 비우면 요청할 때만 |
 | `world-backups.worlds` | 매일 백업에 포함할 월드. 비우면 전부 |
+
+### 외부 저장소 {#storage}
+
+월드 백업을 S3 호환 저장소(AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO 등)에도 복사할 수 있습니다. 디스크가 망가져도 백업은 남습니다.
+
+```yaml
+world-backups:
+  storage:
+    endpoint: "https://<account>.r2.cloudflarestorage.com"
+    region: "auto"
+    bucket: "minecraft-backups"
+    access-key: "..."
+    secret-key: "..."
+```
+
+| 설정 | |
+|---|---|
+| `storage.endpoint` | 저장소 주소. 비우면 쓰지 않습니다 |
+| `storage.region` | 버킷의 리전. R2는 `auto` |
+| `storage.bucket` | 버킷 |
+| `storage.access-key`, `storage.secret-key` | 버킷에서 읽기·쓰기·목록·삭제를 할 수 있는 액세스 키. `secret-key` 대신 환경 변수 `CRAFTMCP_STORAGE_SECRET_KEY`도 쓸 수 있습니다 |
+| `storage.prefix` | 파일 이름 앞에 붙는 것. 기본값은 서버 이름과 `/` |
+| `storage.path-style` | `true`: `https://endpoint/bucket/file`. `false`: `https://bucket.endpoint/file` |
+| `storage.keep` | 저장소에 남기는 월드별 사본 수. 기본값은 `keep`과 같습니다 |
+
+저장소에만 있는 백업도 `list_world_backups`와 대시보드에 나오며, `restore_world`는 먼저 그것을 내려받습니다. AI는 `plugins/CraftMCP/`를 읽을 수 없으므로 키가 AI에게 넘어가지 않습니다.

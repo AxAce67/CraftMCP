@@ -103,3 +103,29 @@ world-backups:
 | `world-backups.keep` | How many world backups to keep per world in `backups/worlds` |
 | `world-backups.daily-at` | Back up every day at this time of the server's clock, e.g. `"04:00"`. Empty: only when asked |
 | `world-backups.worlds` | Which worlds the daily backup covers. Empty: all |
+
+### External storage {#storage}
+
+Each world backup can also be copied to S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, ...), so losing the disk does not lose the backups.
+
+```yaml
+world-backups:
+  storage:
+    endpoint: "https://<account>.r2.cloudflarestorage.com"
+    region: "auto"
+    bucket: "minecraft-backups"
+    access-key: "..."
+    secret-key: "..."
+```
+
+| Setting | |
+|---|---|
+| `storage.endpoint` | The storage's address. Empty: off |
+| `storage.region` | The bucket's region; `auto` for R2 |
+| `storage.bucket` | The bucket |
+| `storage.access-key`, `storage.secret-key` | An access key that may read, write, list and delete in the bucket. Instead of `secret-key`, the `CRAFTMCP_STORAGE_SECRET_KEY` environment variable also works |
+| `storage.prefix` | Put before every file name. Default: the server name and `/` |
+| `storage.path-style` | `true`: `https://endpoint/bucket/file`. `false`: `https://bucket.endpoint/file` |
+| `storage.keep` | Copies kept per world in the storage. Default: the same as `keep` |
+
+A backup that is only in the storage still shows up in `list_world_backups` and on the dashboard, and `restore_world` downloads it first. The AI can never read `plugins/CraftMCP/`, so the keys stay out of its reach.

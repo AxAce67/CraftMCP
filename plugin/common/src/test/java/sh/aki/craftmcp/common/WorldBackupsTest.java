@@ -42,4 +42,18 @@ class WorldBackupsTest {
         assertEquals(made.zip(), b.list().get(0));
         assertTrue(Files.exists(b.dir().resolve("world_nether-20200101-000000.zip")));
     }
+
+    @Test
+    void leavesABackupThatIsInUse() throws Exception {
+        Path world = root.resolve("world");
+        Files.createDirectories(world);
+        Files.writeString(world.resolve("level.dat"), "level");
+        WorldBackups b = new WorldBackups(root.resolve("backups/worlds"), 1);
+        Files.createDirectories(b.dir());
+        Files.writeString(b.dir().resolve("world-20200101-000000.zip"), "");
+        Files.writeString(b.dir().resolve("world-20210101-000000.zip"), "");
+        b.protect("world-20200101-000000.zip"::equals);
+        assertEquals(List.of("world-20210101-000000.zip"), b.backup(world, "world").removed());
+        assertTrue(Files.exists(b.dir().resolve("world-20200101-000000.zip")));
+    }
 }

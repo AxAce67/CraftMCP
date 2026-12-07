@@ -103,3 +103,29 @@ world-backups:
 | `world-backups.keep` | 在 `backups/worlds` 中每个世界保留的备份数量 |
 | `world-backups.daily-at` | 每天在服务器时钟的这个时间备份，例如 `"04:00"`。留空：仅在需要时备份 |
 | `world-backups.worlds` | 每日备份包含的世界。留空：全部 |
+
+### 外部存储 {#storage}
+
+每个世界备份还可以复制到兼容 S3 的存储（AWS S3、Cloudflare R2、Backblaze B2、Wasabi、MinIO 等），即使磁盘损坏，备份也不会丢失。
+
+```yaml
+world-backups:
+  storage:
+    endpoint: "https://<account>.r2.cloudflarestorage.com"
+    region: "auto"
+    bucket: "minecraft-backups"
+    access-key: "..."
+    secret-key: "..."
+```
+
+| 设置 | |
+|---|---|
+| `storage.endpoint` | 存储的地址。留空：不使用 |
+| `storage.region` | 存储桶的区域；R2 用 `auto` |
+| `storage.bucket` | 存储桶 |
+| `storage.access-key`, `storage.secret-key` | 可以在存储桶中读写、列出和删除的访问密钥。也可以用环境变量 `CRAFTMCP_STORAGE_SECRET_KEY` 代替 `secret-key` |
+| `storage.prefix` | 加在每个文件名前面。默认：服务器名称加 `/` |
+| `storage.path-style` | `true`：`https://endpoint/bucket/file`。`false`：`https://bucket.endpoint/file` |
+| `storage.keep` | 存储中每个世界保留的副本数。默认与 `keep` 相同 |
+
+只在存储中的备份也会显示在 `list_world_backups` 和控制台中，`restore_world` 会先下载它。AI 永远无法读取 `plugins/CraftMCP/`，所以密钥不会落到 AI 手中。

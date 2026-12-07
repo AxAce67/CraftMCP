@@ -103,3 +103,29 @@ world-backups:
 | `world-backups.keep` | `backups/worlds` にワールドごとに残すバックアップの数 |
 | `world-backups.daily-at` | 毎日この時刻（サーバーの時計）にバックアップする。例：`"04:00"`。空なら頼まれたときだけ |
 | `world-backups.worlds` | 毎日のバックアップの対象にするワールド。空ならすべて |
+
+### 外部ストレージ {#storage}
+
+ワールドのバックアップを S3 互換のストレージ（AWS S3、Cloudflare R2、Backblaze B2、Wasabi、MinIO など）にもコピーできます。ディスクが壊れてもバックアップは残ります。
+
+```yaml
+world-backups:
+  storage:
+    endpoint: "https://<account>.r2.cloudflarestorage.com"
+    region: "auto"
+    bucket: "minecraft-backups"
+    access-key: "..."
+    secret-key: "..."
+```
+
+| 設定 | |
+|---|---|
+| `storage.endpoint` | ストレージのアドレス。空なら使いません |
+| `storage.region` | バケットのリージョン。R2 は `auto` |
+| `storage.bucket` | バケット |
+| `storage.access-key`, `storage.secret-key` | バケットで読み書き・一覧・削除ができるアクセスキー。`secret-key` の代わりに環境変数 `CRAFTMCP_STORAGE_SECRET_KEY` も使えます |
+| `storage.prefix` | ファイル名の前に付けるもの。既定はサーバー名と `/` |
+| `storage.path-style` | `true` なら `https://endpoint/bucket/file`、`false` なら `https://bucket.endpoint/file` |
+| `storage.keep` | ストレージに残すワールドごとのコピー数。既定は `keep` と同じ |
+
+ストレージにしかないバックアップも `list_world_backups` とダッシュボードに出て、`restore_world` は先にそれをダウンロードします。AI は `plugins/CraftMCP/` を読めないので、キーが AI に渡ることはありません。

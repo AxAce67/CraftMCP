@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
+import sh.aki.craftmcp.common.ObjectStore;
 import sh.aki.craftmcp.common.Schema;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.ToolResult;
@@ -41,12 +42,42 @@ public final class WorldBackupTools {
     private final Path root;
     private final AtomicBoolean running = new AtomicBoolean();
     private ScheduledExecutorService daily;
+    private final ObjectStore storage;
+    private final int storageKeep;
 
-    public WorldBackupTools(Plugin plugin, Path serverRoot, int keep) {
+    /** {@code storage} may be null: backups then stay on this disk only. */
+    public WorldBackupTools(Plugin plugin, Path serverRoot, int keep, ObjectStore.Config storage, int storageKeep) {
         this.plugin = plugin;
         this.root = serverRoot;
         this.backups = new WorldBackups(serverRoot.resolve("backups/worlds"), keep);
         this.restore = restore(plugin, serverRoot);
+        backups.protect(name -> {
+            try {
+                return restore.pending().stream().anyMatch(p -> p.zip().equals(name));
+            } catch (IOException e) {
+                return true;
+            }
+        });
+        this.storage = storage == null ? null : new ObjectStore(storage);
+        this.storageKeep = storageKeep;
+    }
+
+    /** Copies a new backup to the storage and drops the oldest copies there; a line for the result. */
+    private String upload(WorldBackups.Made m, String world) {
+        if (storage == null) {
+            return "";
+        }
+        String name = m.zip().getFileName().toString();
+        try {
+            String key = storage.put(m.zip(), name);
+            List<String> gone = storage.prune(name.replaceAll("\\d{8}-\\d{6}\\.zip$", ""), storageKeep);
+            StringBuilder s = new StringBuilder("  copied to s3://").append(storage.config().bucket()).append('/').append(key).append('\n');
+            gone.forEach(g -> s.append("  removed the old copy ").append(g).append('\n'));
+            return s.toString();
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().warning("Could not copy the backup of " + world + " to " + storage.config().where() + ": " + e.getMessage());
+            return "  NOT copied to " + storage.config().where() + ": " + e.getMessage() + " (the backup on this disk is fine)\n";
+        }
     }
 
     /** The restore planner; also used before the worlds load, when there are no tools yet. */
@@ -126,6 +157,7 @@ public final class WorldBackupTools {
                                 .append(root.relativize(m.zip()).toString().replace('\\', '/')).append(" (")
                                 .append(WorldBackups.human(m.bytes())).append(", ").append(m.files()).append(" files)\n");
                         m.removed().forEach(r -> s.append("  removed the old backup ").append(r).append('\n'));
+                        s.append(upload(m, w.getName()));
                     } catch (IOException e) {
                         failed = true;
                         s.append("Could not back up ").append(w.getName()).append(": ").append(e.getMessage()).append('\n');
@@ -140,7 +172,7 @@ public final class WorldBackupTools {
         Backup() {
             super("backup_world", Level.MODIFY, "Backs up worlds into a zip in backups/worlds while the server runs:"
                     + " the world is saved first and auto-save is paused while zipping. Keeps the newest "
-                    + "few per world. Do it before risky changes (WorldEdit, new plugins, updates). restore_world puts"
+                    + "few per world, and copies them to the external storage (S3 and the like) when one is set up. Do it before risky changes (WorldEdit, new plugins, updates). restore_world puts"
                     + " one back.", Schema.object()
                     .string("world", "Only this world (default: all).", false)
                     .build());
@@ -156,7 +188,7 @@ public final class WorldBackupTools {
     private final class ListBackups extends BaseTool {
         ListBackups() {
             super("list_world_backups", Level.READ, "The world backups in backups/worlds, newest first, with their size,"
-                    + " the free disk space, a restore waiting for the next start and what the last one did.",
+                    + " those only in the external storage when one is set up, the free disk space, a restore waiting for the next start and what the last one did.",
                     Schema.object().build());
         }
 
@@ -173,6 +205,28 @@ public final class WorldBackupTools {
                         s.append(p.getFileName()).append("  ").append(WorldBackups.human(Files.size(p))).append("  ")
                                 .append(Instant.ofEpochMilli(Files.getLastModifiedTime(p).toMillis()).toString()
                                         .substring(0, 16).replace('T', ' ')).append(" UTC\n");
+                    }
+                    if (storage != null) {
+                        try {
+                            List<String> local = all.stream().map(p -> p.getFileName().toString()).toList();
+                            List<ObjectStore.Item> remote = storage.list("");
+                            StringBuilder only = new StringBuilder();
+                            for (int i = remote.size() - 1; i >= 0; i--) {
+                                ObjectStore.Item it = remote.get(i);
+                                String n = it.key().substring(storage.config().prefix().length());
+                                if (n.matches("[A-Za-z0-9._-]+\\.zip") && !local.contains(n)) {
+                                    only.append(n).append("  ").append(WorldBackups.human(it.size())).append("  ")
+                                            .append(it.modified().toString().substring(0, 16).replace('T', ' ')).append(" UTC\n");
+                                }
+                            }
+                            s.append("Copies are also kept in ").append(storage.config().where()).append('\n');
+                            if (!only.isEmpty()) {
+                                s.append("Only in ").append(storage.config().where())
+                                        .append(" (restore_world fetches them):\n").append(only);
+                            }
+                        } catch (IOException | RuntimeException e) {
+                            s.append("Could not list ").append(storage.config().where()).append(": ").append(e.getMessage()).append('\n');
+                        }
                     }
                     Path store = Files.isDirectory(backups.dir()) ? backups.dir() : root;
                     s.append("Free disk space: ").append(WorldBackups.human(Files.getFileStore(store).getUsableSpace()));
@@ -194,8 +248,8 @@ public final class WorldBackupTools {
 
     private final class Restore extends BaseTool {
         Restore() {
-            super("restore_world", Level.DANGEROUS, "Puts a world back from a backup in backups/worlds (see"
-                    + " list_world_backups). A world in use can't be swapped, so this plans the restore and it happens"
+            super("restore_world", Level.DANGEROUS, "Puts a world back from a backup in backups/worlds or the"
+                    + " external storage (see list_world_backups). A world in use can't be swapped, so this plans the restore and it happens"
                     + " at the next start of the server, before the worlds load; nothing changes until then. After it"
                     + " is approved, restart the server, e.g. schedule_command with \"restart\" and an announcement."
                     + " With x1, z1, x2, z2 only that area is put back, whole region files of 512 x 512 blocks"
@@ -224,11 +278,23 @@ public final class WorldBackupTools {
             return onMain(plugin, () -> {
                 World w = Bukkit.getWorld(world);
                 return w == null ? null : w.getWorldFolder().toPath();
-            }).thenApply(folder -> {
+            }).thenApplyAsync(folder -> {
                 if (folder == null) {
                     return ToolResult.error("There is no world named " + world + " on this server. Give world.");
                 }
                 try {
+                    if (storage != null && backup.matches("[A-Za-z0-9._-]+\\.zip")
+                            && !Files.exists(backups.dir().resolve(backup))) {
+                        Files.createDirectories(backups.dir());
+                        Path got = backups.dir().resolve(backup);
+                        storage.get(storage.config().prefix() + backup, got);
+                        // the time it was made, not fetched, as the name says
+                        java.util.regex.Matcher stamp = java.util.regex.Pattern.compile("(\\d{8}-\\d{6})\\.zip$").matcher(backup);
+                        if (stamp.find()) {
+                            Files.setLastModifiedTime(got, java.nio.file.attribute.FileTime.from(LocalDateTime.parse(stamp.group(1),
+                                    java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")).atZone(java.time.ZoneId.systemDefault()).toInstant()));
+                        }
+                    }
                     String what = restore.plan(backup, world, folder, area, context == null ? "?" : context.client());
                     return ToolResult.ok("Planned: " + what + ".\nIt happens at the next start of the server;"
                             + " nothing has changed yet. Restart the server to do it (schedule_command \"restart\""

@@ -26,10 +26,16 @@ public final class WorldBackups {
 
     private final Path dir;
     private final int keep;
+    private java.util.function.Predicate<String> inUse = n -> false;
 
     public WorldBackups(Path dir, int keep) {
         this.dir = dir;
         this.keep = keep;
+    }
+
+    /** Backups (by file name) that the cleanup must leave, such as one a planned restore needs. */
+    public void protect(java.util.function.Predicate<String> inUse) {
+        this.inUse = inUse;
     }
 
     public Path dir() {
@@ -96,6 +102,9 @@ public final class WorldBackups {
                 && p.getFileName().toString().substring(safe.length() + 1).matches("\\d{8}-\\d{6}\\.zip")).toList();
         List<String> removed = new ArrayList<>();
         for (Path old : mine.subList(Math.min(keep, mine.size()), mine.size())) {
+            if (inUse.test(old.getFileName().toString())) {
+                continue;
+            }
             Files.deleteIfExists(old);
             removed.add(old.getFileName().toString());
         }

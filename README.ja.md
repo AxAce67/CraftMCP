@@ -53,7 +53,7 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 | `moderate_player` | 警告、キック、BAN（期間つき・無期限）、BAN の解除 | コマンド（警告）/ 危険 |
 | `block_history` | CoreProtect があるとき：誰が、いつ、どこで、どのブロックを壊した・置いた・使ったか | 閲覧 |
 | `permissions` | LuckPerms があるとき：グループ、グループの権限とメンバー、プレイヤーのグループと権限の有無 | 閲覧 |
-| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip に（ワールドごとに新しい 5 個を残す。毎日自動でも取れる） | 変更 / 閲覧 |
+| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip に（ワールドごとに新しい 5 個を残す。毎日自動でも取れる。S3 互換ストレージにもコピーできる） | 変更 / 閲覧 |
 | `restore_world`、`cancel_world_restore` | ワールド全体、または一部の範囲を、次の起動時にバックアップの状態へ戻す | 危険 / 変更 |
 | `world_rule` | 時刻と天気。難易度、ゲームルール、ワールドボーダー | コマンド / 危険 |
 | `run_command` | コンソールコマンドと、その結果 | コマンド / 危険 |

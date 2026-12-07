@@ -114,7 +114,10 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         } catch (IOException e) {
             getLogger().severe("Could not load messages: " + e);
         }
-        worlds = new WorldBackupTools(this, root, settings.keepWorldBackups());
+        worlds = new WorldBackupTools(this, root, settings.keepWorldBackups(), settings.storage(), settings.storageKeep());
+        if (settings.storage() != null) {
+            getLogger().info("World backups are also copied to " + settings.storage().where());
+        }
         if (settings.dailyBackupAt() != null) {
             worlds.startDaily(settings.dailyBackupAt(), settings.dailyBackupWorlds(), settings.keepWorldBackups(), getLogger());
         }

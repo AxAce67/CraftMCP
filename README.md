@@ -53,7 +53,7 @@ the relay offers them to the AI.
 | `moderate_player` | Warn, kick, ban (for a while or for good) or unban a player | command (warn) / dangerous |
 | `block_history` | With CoreProtect: who broke, placed or used which blocks, where and when | read |
 | `permissions` | With LuckPerms: groups, a group's permissions and members, a player's groups and whether they have a permission | read |
-| `backup_world`, `list_world_backups` | Zip worlds while the server runs (keeps the newest 5 per world; can run every day) | modify / read |
+| `backup_world`, `list_world_backups` | Zip worlds while the server runs (keeps the newest 5 per world; can run every day; can also copy them to S3-compatible storage) | modify / read |
 | `restore_world`, `cancel_world_restore` | Put a world, or only an area of it, back from a backup at the next start | dangerous / modify |
 | `world_rule` | Time and weather; difficulty, game rules and the world border | command / dangerous |
 | `run_command` | Console commands with their output | command / dangerous |

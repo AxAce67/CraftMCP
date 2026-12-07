@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, History, ShieldAlert } from 'lucide-react';
+import { Archive, Cloud, History, ShieldAlert } from 'lucide-react';
 import { api, ApiError, type LiveEvent } from '../api';
 import { useI18n } from '../i18n';
 import { useApprovals } from './layout';
@@ -83,19 +83,24 @@ export function LivePanel({ server }: { server?: string }) {
   );
 }
 
-interface Backup { file: string; world: string; size: string; at: string }
+interface Backup { file: string; world: string; size: string; at: string; remote?: boolean }
 
 /** Reads the text of list_world_backups. */
 function parseBackups(text: string) {
   const backups: Backup[] = [];
+  let remote = false;
   for (const line of text.split('\n')) {
-    const m = /^(\S+?)-(\d{8}-\d{6})\.zip\s+(\S+ [MG]B)\s+(\d{4}-\d\d-\d\d \d\d:\d\d) UTC$/.exec(line.trim());
-    if (m) backups.push({ file: `${m[1]}-${m[2]}.zip`, world: m[1], size: m[3], at: `${m[4].replace(' ', 'T')}:00Z` });
+    if (line.startsWith('Only in ')) remote = true;
+    else if (line.startsWith('Free disk space:')) remote = false;
+    const m = /^(\S+?)-(\d{8}-\d{6})\.zip\s+(\S+ [KMGT]?B)\s+(\d{4}-\d\d-\d\d \d\d:\d\d) UTC$/.exec(line.trim());
+    if (m) backups.push({ file: `${m[1]}-${m[2]}.zip`, world: m[1], size: m[3], at: `${m[4].replace(' ', 'T')}:00Z`, remote });
   }
+  backups.sort((a, b) => b.file.slice(-19).localeCompare(a.file.slice(-19)) || a.world.localeCompare(b.world));
+  const storage = /^Copies are also kept in (\S+)$/m.exec(text)?.[1] ?? '';
   const free = /Free disk space: (.+)$/m.exec(text)?.[1] ?? '';
   const pending = /Waiting for the next start \(restore_world\):\n([\s\S]*?)(?:\n\n|$)/.exec(text)?.[1]?.trim() ?? '';
   const last = /Last restore, at the start of ([\s\S]*)$/.exec(text)?.[1]?.trim() ?? '';
-  return { backups, free, pending, last };
+  return { backups, free, pending, last, storage };
 }
 
 /** World backups of one server: back up now, put a world back (at the next start), cancel a planned restore. */
@@ -114,6 +119,8 @@ export function WorldBackups({ serverId, serverName }: { serverId: string; serve
   const run = (key: 'backup' | 'restore' | 'cancel', tool: 'backup_world' | 'restore_world' | 'cancel_world_restore', args: Record<string, string> = {}) => {
     setBusy(key);
     setNote(undefined);
+    // the approval appears on the server a moment later; don't wait for the next poll
+    if (key === 'restore') [1000, 2500].forEach((ms) => setTimeout(reloadApprovals, ms));
     api.worlds(serverId, tool, args).then((r) => {
       setNote(r.ok ? { text: t(`worlds.done.${key}`), detail: r.text }
         : r.text.startsWith('An admin did not approve') ? { text: t('worlds.denied'), bad: true }
@@ -167,7 +174,10 @@ export function WorldBackups({ serverId, serverName }: { serverId: string; serve
       )}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <p className="text-[13px] text-muted">{data?.free ? t('worlds.free', { size: data.free }) : '\u00a0'}</p>
+          <p className="text-[13px] text-muted">
+            {data?.free ? t('worlds.free', { size: data.free }) : '\u00a0'}
+            {data?.storage && <span className="ml-3 inline-flex items-center gap-1"><Cloud className="size-3.5" />{t('worlds.storage', { where: data.storage })}</span>}
+          </p>
           <Button size="sm" variant="primary" busy={busy === 'backup'} disabled={!!busy} onClick={() => run('backup', 'backup_world')}>
             <Archive className="size-3.5" />{t('worlds.backupNow')}
           </Button>
@@ -181,6 +191,7 @@ export function WorldBackups({ serverId, serverName }: { serverId: string; serve
                 <span className="font-medium">{b.world}</span>
                 <span className="text-muted tabular-nums">{new Date(b.at).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}</span>
                 <span className="text-muted tabular-nums">{b.size}</span>
+                {b.remote && <span className="inline-flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-xs text-muted"><Cloud className="size-3" />{t('worlds.remote')}</span>}
                 <button onClick={() => setRestoring(b)} disabled={!!busy} className={cx(buttonClass('secondary', 'sm'), 'ml-auto')}>{t('worlds.restore')}</button>
               </li>
             ))}

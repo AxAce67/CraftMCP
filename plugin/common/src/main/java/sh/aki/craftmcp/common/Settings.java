@@ -12,7 +12,7 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
                        int perMinute, List<String> allowedFiles, List<String> deniedFiles, int maxFileKb,
                        List<String> dangerousCommands, int outputTicks, int approvalSeconds, int keepBackups,
                        int keepWorldBackups, java.time.LocalTime dailyBackupAt, List<String> dailyBackupWorlds,
-                       List<String> warnings) {
+                       ObjectStore.Config storage, int storageKeep, List<String> warnings) {
 
     /** The config file, whatever reads it: dotted paths such as {@code relay.url}. */
     public interface Source {
@@ -64,13 +64,40 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
                 warnings.add("world-backups.daily-at: not a time like 04:00: " + at);
             }
         }
+        ObjectStore.Config storage = null;
+        String endpoint = c.getString("world-backups.storage.endpoint", "").trim();
+        if (!endpoint.isEmpty()) {
+            String secret = c.getString("world-backups.storage.secret-key", "").trim();
+            if (secret.isEmpty() && System.getenv("CRAFTMCP_STORAGE_SECRET_KEY") != null) {
+                secret = System.getenv("CRAFTMCP_STORAGE_SECRET_KEY").trim();
+            }
+            String prefix = c.getString("world-backups.storage.prefix", "").trim();
+            if (prefix.isEmpty()) {
+                prefix = name + "/";
+            }
+            if (!prefix.isEmpty() && !prefix.endsWith("/")) {
+                prefix += "/";
+            }
+            storage = new ObjectStore.Config(endpoint, c.getString("world-backups.storage.region", "auto").trim(),
+                    c.getString("world-backups.storage.bucket", "").trim(),
+                    c.getString("world-backups.storage.access-key", "").trim(), secret, prefix.replaceFirst("^/+", ""),
+                    !"false".equalsIgnoreCase(c.getString("world-backups.storage.path-style", "true").trim()));
+            if (!storage.usable()) {
+                warnings.add("world-backups.storage: endpoint, bucket, access-key and secret-key are all needed;"
+                        + " backups stay on this disk only");
+                storage = null;
+            } else if (endpoint.startsWith("http://") && !endpoint.matches("http://(localhost|127\\.0\\.0\\.1|\\[::1\\])([:/].*)?")) {
+                warnings.add("world-backups.storage.endpoint: http:// sends backups unencrypted; use https://");
+            }
+        }
+        int keepWorlds = Math.max(1, c.getInt("world-backups.keep", 5));
         return new Settings(c.getString("language", "auto"), url, token, name, Set.copyOf(allowed),
                 Math.max(1, c.getInt("calls-per-minute", 60)),
                 c.getStringList("files.allowed"), c.getStringList("files.denied"),
                 Math.max(1, c.getInt("files.max-size-kb", 512)),
                 c.getStringList("commands.dangerous"), Math.max(1, c.getInt("commands.output-ticks", 10)),
                 Math.max(5, c.getInt("approval.timeout-seconds", 90)), Math.max(1, c.getInt("backups.keep", 100)),
-                Math.max(1, c.getInt("world-backups.keep", 5)), daily, c.getStringList("world-backups.worlds"),
-                List.copyOf(warnings));
+                keepWorlds, daily, c.getStringList("world-backups.worlds"),
+                storage, Math.max(1, c.getInt("world-backups.storage.keep", keepWorlds)), List.copyOf(warnings));
     }
 }

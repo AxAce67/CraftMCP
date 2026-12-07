@@ -10,6 +10,8 @@ Worlds and the game.
 - `/craftmcp status` shows a planned world restore.
 - Scheduled commands are saved and come back after a restart. A one-time command whose time passed while the server was off is dropped; a repeating one moves on to its next time.
 - Velocity: `message_players` (everyone, one backend server or one player), `send_players` (one player, or everyone on a server, needs approval) and `kick_player`.
+- World backups can also be copied to S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, ...), with their own number kept; backups only in the storage are listed and fetched by `restore_world`.
+- The AI can never read `plugins/CraftMCP/`, even if the config's denied list is changed.
 - Dashboard: a live view of the AI's tool calls as they run (overview and each server), and world backups on each server's page: back up now, put a world back (with approval right there or in game), cancel a planned restore.
 - The base level of `world_rule`, `moderate_player` and `send_players` is now command, so a server that allows commands but not dangerous ones can still use their harmless parts.
 - Fix: on Velocity, `list_players` could not filter by server, because the relay uses the `server` argument to choose the Minecraft server. The filter is now called `backend`.

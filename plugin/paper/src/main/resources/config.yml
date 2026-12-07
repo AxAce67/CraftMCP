@@ -63,3 +63,20 @@ world-backups:
   daily-at: ""
   # Which worlds the daily backup covers. Empty: all.
   worlds: []
+  # Also copy each backup to S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, ...),
+  # so a lost disk does not take the backups with it. Empty endpoint: off.
+  storage:
+    # e.g. https://s3.eu-central-1.amazonaws.com or https://<account>.r2.cloudflarestorage.com
+    endpoint: ""
+    # The bucket's region; "auto" for R2.
+    region: "auto"
+    bucket: ""
+    access-key: ""
+    # Or leave empty and set the CRAFTMCP_STORAGE_SECRET_KEY environment variable.
+    secret-key: ""
+    # Put before every file name. Default: the server name and a slash.
+    prefix: ""
+    # https://endpoint/bucket/file (true) or https://bucket.endpoint/file (false).
+    path-style: true
+    # Copies kept per world in the storage (default: the same as keep).
+    keep: 5

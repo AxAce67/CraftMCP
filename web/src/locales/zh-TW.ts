@@ -524,6 +524,8 @@ const zhTW: Dictionary = {
   'worlds.pendingHint': '重新啟動伺服器即可還原。',
   'worlds.denied': '未獲核准，因此沒有任何變更。',
   'worlds.notAllowed': '這台伺服器不允許此操作。管理員可以在 plugins/CraftMCP/config.yml 的 allowed-levels 中允許。',
+  'worlds.storage': '副本也在 {where}',
+  'worlds.remote': '僅在儲存空間中',
   'worlds.last': '上次還原：',
   'worlds.unsupported': '這台伺服器的 CraftMCP 版本太舊，請更新外掛。',
   'server.danger': '移除這台伺服器',

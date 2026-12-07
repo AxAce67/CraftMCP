@@ -524,6 +524,8 @@ const ko: Dictionary = {
   'worlds.pendingHint': '서버를 재시작하면 되돌아갑니다.',
   'worlds.denied': '승인되지 않아 아무것도 바꾸지 않았습니다.',
   'worlds.notAllowed': '이 서버에서는 허용되지 않습니다. 관리자가 plugins/CraftMCP/config.yml의 allowed-levels에서 허용할 수 있습니다.',
+  'worlds.storage': '{where}에도 보관',
+  'worlds.remote': '저장소에만',
   'worlds.last': '지난 되돌리기:',
   'worlds.unsupported': '이 서버의 CraftMCP가 오래되어 쓸 수 없습니다. 플러그인을 업데이트하세요.',
   'server.danger': '이 서버 제거',

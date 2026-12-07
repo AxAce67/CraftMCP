@@ -523,6 +523,8 @@ const en = {
   'worlds.pendingHint': 'Restart the server to do it.',
   'worlds.denied': 'Not approved, so nothing was changed.',
   'worlds.notAllowed': 'This server does not allow it. An admin can allow the level in plugins/CraftMCP/config.yml (allowed-levels).',
+  'worlds.storage': 'Copies in {where}',
+  'worlds.remote': 'Storage only',
   'worlds.last': 'Last restore:',
   'worlds.unsupported': 'This server’s CraftMCP is too old for this. Update the plugin.',
   'server.danger': 'Remove this server',

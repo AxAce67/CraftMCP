@@ -525,6 +525,8 @@ const pt: Dictionary = {
   'worlds.pendingHint': 'Reinicie o servidor para fazê-la.',
   'worlds.denied': 'Não foi aprovado, então nada mudou.',
   'worlds.notAllowed': 'Este servidor não permite isso. Um administrador pode permitir o nível em plugins/CraftMCP/config.yml (allowed-levels).',
+  'worlds.storage': 'Cópias em {where}',
+  'worlds.remote': 'Só no armazenamento',
   'worlds.last': 'Última restauração:',
   'worlds.unsupported': 'O CraftMCP deste servidor é antigo demais para isso. Atualize o plugin.',
   'server.danger': 'Remover este servidor',
