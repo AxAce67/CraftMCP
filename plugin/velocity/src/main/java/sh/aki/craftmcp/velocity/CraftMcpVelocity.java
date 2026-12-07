@@ -181,6 +181,8 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         Backups backups = new Backups(dataDir.resolve("backups"), root, settings.keepBackups());
         List<Tool> tools = new ArrayList<>();
         tools.add(new ProxyStatusTool(proxy));
+        tools.add(new sh.aki.craftmcp.velocity.tools.PerformanceTool(proxy));
+        tools.add(new sh.aki.craftmcp.velocity.tools.ProfileTool(proxy));
         tools.add(new PlayersTool(proxy));
         tools.add(new PluginsTool(proxy));
         tools.add(new PlayerInfoTool(proxy));

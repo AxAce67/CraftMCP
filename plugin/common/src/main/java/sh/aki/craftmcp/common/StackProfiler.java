@@ -65,6 +65,12 @@ public final class StackProfiler {
     /** As above; noun is what the owners are, "plugin" or "mod". */
     public static String profile(java.util.function.Supplier<List<Thread>> threads, long millis, int intervalMs,
                                  Function<String, String> owner, String noun) throws InterruptedException {
+        return profile(threads, millis, intervalMs, owner, noun, null);
+    }
+
+    /** As above; threadsNote says what the threads are when there are several, e.g. "network and events". */
+    public static String profile(java.util.function.Supplier<List<Thread>> threads, long millis, int intervalMs,
+                                 Function<String, String> owner, String noun, String threadsNote) throws InterruptedException {
         ThreadMXBean mx = ManagementFactory.getThreadMXBean();
         long[] ids = new long[0];
         long lookedUp = 0;
@@ -118,7 +124,7 @@ public final class StackProfiler {
             }
             Thread.sleep(intervalMs);
         }
-        return report(millis, most, samples, busy, byOwner, byCategory, hot, pluginMethods, noun);
+        return report(millis, most, samples, busy, byOwner, byCategory, hot, pluginMethods, noun, threadsNote);
     }
 
     private static boolean isIdle(StackTraceElement[] stack) {
@@ -164,12 +170,13 @@ public final class StackProfiler {
 
     private static String report(long millis, int threads, int samples, int busy, Map<String, Integer> byOwner,
                                  Map<String, Integer> byCategory, Map<String, Integer> hot,
-                                 Map<String, Map<String, Integer>> pluginMethods, String noun) {
+                                 Map<String, Map<String, Integer>> pluginMethods, String noun, String threadsNote) {
         StringBuilder s = new StringBuilder();
         s.append(threads <= 1
                 ? String.format(Locale.ROOT, "Sampled the server thread for %d s (%d samples).%n", millis / 1000, samples)
-                : String.format(Locale.ROOT, "Sampled the %d threads that tick the regions for %d s (%d samples;"
-                + " busy time is the average over them).%n", threads, millis / 1000, samples));
+                : String.format(Locale.ROOT, "Sampled the %d threads that do the work (%s) for %d s (%d samples;"
+                + " busy time is the average over them).%n", threads, "plugin".equals(noun) && threadsNote == null
+                ? "the regions" : threadsNote == null ? "the server" : threadsNote, millis / 1000, samples));
         if (samples == 0) {
             return s.toString().strip();
         }

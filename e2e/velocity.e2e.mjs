@@ -70,6 +70,10 @@ try {
   check('list_servers shows the proxy', text(await call('list_servers')).includes('velocity'));
   const status = text(await call('proxy_status'));
   check('proxy_status pings the backend', /lobby: .*up, .*e2e backend/.test(status), status.split('\n').find((l) => l.includes('lobby')));
+  const perf = text(await call('performance'));
+  check('performance shows the proxy process', perf.includes('Garbage collection') && /^Uptime /.test(perf), perf.split('\n')[0]);
+  const profile = text(await call('profile_server', { seconds: 5 }));
+  check('profile_server samples the proxy', /Sampled the (\d+ threads|server thread)/.test(profile), profile.split('\n')[0]);
   check('proxy_status shows servers that do not answer', /factions: .*not answering/.test(status));
   check('list_players works with nobody online', text(await call('list_players')).includes('Nobody'));
   check('list_players filters by backend', text(await call('list_players', { backend: 'lobby' })).includes('Nobody is on lobby'));
