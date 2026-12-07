@@ -20,12 +20,16 @@ import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;
 import sh.aki.craftmcp.common.tools.LogsTool;
+import sh.aki.craftmcp.common.tools.PluginUpdatesTool;
 import sh.aki.craftmcp.common.tools.SearchLogsTool;
+import sh.aki.craftmcp.paper.tools.AccessListsTool;
 import sh.aki.craftmcp.paper.tools.CommandTool;
 import sh.aki.craftmcp.paper.tools.PerformanceTool;
+import sh.aki.craftmcp.paper.tools.PlayerInfoTool;
 import sh.aki.craftmcp.paper.tools.PlayersTool;
 import sh.aki.craftmcp.paper.tools.PluginsTool;
 import sh.aki.craftmcp.paper.tools.StatusTool;
+import sh.aki.craftmcp.paper.tools.WorldSettingsTool;
 import sh.aki.craftmcp.paper.tools.WorldStatsTool;
 
 import java.io.IOException;
@@ -95,10 +99,15 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.add(new StatusTool(this));
         tools.add(new PerformanceTool(this));
         tools.add(new WorldStatsTool(this));
+        tools.add(new WorldSettingsTool(this));
         tools.add(new PluginsTool(this));
+        tools.add(new PluginUpdatesTool(getDataFolder().toPath().getParent(), List.of("paper", "purpur", "spigot", "bukkit"),
+                Bukkit.getMinecraftVersion(), PluginUpdatesTool.MODRINTH, getPluginMeta().getVersion()));
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));
         tools.add(new PlayersTool(this));
+        tools.add(new PlayerInfoTool(this));
+        tools.add(new AccessListsTool(this));
         tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks()));
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), CraftMcpPlugin::checkYaml));
         Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,

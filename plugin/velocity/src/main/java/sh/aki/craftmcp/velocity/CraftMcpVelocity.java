@@ -25,6 +25,7 @@ import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;
 import sh.aki.craftmcp.common.tools.LogsTool;
+import sh.aki.craftmcp.common.tools.PluginUpdatesTool;
 import sh.aki.craftmcp.common.tools.SearchLogsTool;
 import sh.aki.craftmcp.velocity.tools.CommandTool;
 import sh.aki.craftmcp.velocity.tools.PlayersTool;
@@ -172,6 +173,8 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.add(new ProxyStatusTool(proxy));
         tools.add(new PlayersTool(proxy));
         tools.add(new PluginsTool(proxy));
+        tools.add(new PluginUpdatesTool(root.resolve("plugins"), List.of("velocity"), null, PluginUpdatesTool.MODRINTH,
+                BuildInfo.VERSION));
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));
         tools.add(new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks() * 50L));

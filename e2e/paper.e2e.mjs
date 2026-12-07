@@ -55,6 +55,12 @@ try {
   check('world_stats counts what is loaded', /Loaded chunks: \d+/.test(worlds) && worlds.includes('randomTickSpeed'));
   check('list_plugins lists CraftMCP', text(await call('list_plugins')).includes('CraftMCP'));
   check('list_plugins shows a plugin\'s commands', text(await call('list_plugins', { name: 'craftmcp' })).includes('/craftmcp'));
+  const settings = text(await call('world_settings', { world: 'world', rule: 'spawn' }));
+  check('world_settings shows game rules and time', /Game rules:\n  \S*spawn\S* = /i.test(settings) && /Day \d+, time/.test(settings), settings);
+  const unknown = await call('player_info', { name: 'Nobody123' });
+  check('player_info explains an unknown player', unknown.isError && text(unknown).includes('has played'));
+  const updates = await call('plugin_updates');
+  check('plugin_updates looks up the jars', /CraftMCP-Paper-.*\.jar/.test(text(updates)) || text(updates).includes('Could not reach Modrinth'), text(updates).split('\n')[0]);
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   fs.writeFileSync(path.join(dir, `logs/${yesterday}-1.log.gz`), zlib.gzipSync('[12:00:00 ERROR]: archived boom\n'));
   const found = text(await call('search_logs', { text: 'archived boom' }));
@@ -96,6 +102,8 @@ try {
   cmd(`craftmcp approve ${id}`);
   const op = await pendingOp;
   check('a dangerous command runs after approval', !op.isError, text(op));
+  const access = text(await call('access_lists'));
+  check('access_lists shows the whitelist, operators and bans', access.startsWith('Whitelist: off') && access.includes('Operators (') && access.includes('IP bans: 0'), access.split('\n')[2]);
 
   serverLog = '';
   const pendingStop = call('run_command', { command: 'stop' });

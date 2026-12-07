@@ -35,13 +35,17 @@ the relay offers them to the AI.
 | `server_status` | Version, TPS and tick time, memory, worlds, plugins | read |
 | `performance` | Tick times of the last 100 ticks, garbage collection, CPU, threads | read |
 | `world_stats` | Entities and block entities by type per world, the busiest chunks, lag-related settings | read |
+| `world_settings` | Game rules, difficulty, time, weather, spawn and world border of each world | read |
 | `list_plugins` | Installed plugins; for one plugin its details, commands, usage and permissions | read |
+| `plugin_updates` | Newer versions of the installed plugins on Modrinth (only the jars' hashes are sent) | read |
 | `read_logs` | Recent log lines; errors and warnings with stack traces; text search | read |
 | `search_logs` | Search the logs of the last days, including archived `.log.gz` files | read |
 | `list_files`, `read_file` | Config files (secrets are hidden) | read |
 | `write_file` | Write a config file; the old one is backed up, invalid YAML/JSON is refused | modify |
 | `list_backups`, `restore_backup` | Undo changes | read / modify |
 | `list_players` | Online players | read |
+| `player_info` | One player, online or not: last seen, play time, operator, whitelist, ban, position, health | read |
+| `access_lists` | The whitelist, operators and bans | read |
 | `run_command` | Console commands with their output | command / dangerous |
 
 On Velocity, the proxy itself is connected as one server (pair each backend server with the Paper plugin).
@@ -52,6 +56,7 @@ The file, log and backup tools are the same, plus:
 | `proxy_status` | Proxy version, memory, players; for each backend server whether it answers, its version, players and latency | read |
 | `list_players` | Players on the proxy with their server, ping and version | read |
 | `list_plugins` | The proxy's plugins; for one plugin its details and dependencies | read |
+| `plugin_updates` | Newer versions of the proxy's plugins on Modrinth | read |
 | `run_command` | Proxy console commands (`glist`, `send`, ...) with their output | command / dangerous |
 
 ## Safety
