@@ -113,7 +113,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1120px] gap-10 px-5 pt-16 sm:px-8 md:grid-cols-[1fr_auto]">
         <div>
           <div className="h-5"><Wordmark /></div>
-          <p className="mt-4 max-w-xs text-[13.5px] leading-6 text-muted">{t('footer.tagline')}</p>
+          <p className="mt-2 max-w-xs text-[13.5px] leading-6 text-muted">{t('footer.tagline')}</p>
         </div>
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16">
           {columns.map((c) => (
