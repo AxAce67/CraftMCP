@@ -115,8 +115,9 @@ try {
   const warn = await call('moderate_player', { player: 'Nobody123', action: 'warn', reason: 'test' });
   check('moderate_player warn needs the player online', warn.isError && text(warn).includes('not online'));
   serverLog = '';
-  const area = await approveNext(call('restore_world', { backup: backupZip, x1: 0, z1: 0, x2: 10, z2: 10 }));
-  check('an area restore is refused on Fabric', area.isError && text(area).includes('whole world'), text(area));
+  const area = await call('restore_world', { backup: backupZip, x1: 0, z1: 0, x2: 10, z2: 10 });
+  check('an area restore is refused on Fabric, before asking anyone', area.isError && text(area).includes('whole world')
+    && !serverLog.includes('wants to run restore_world'), text(area));
   serverLog = '';
   const planned = await approveNext(call('restore_world', { backup: backupZip }));
   check('restore_world plans a restore after approval', !planned.isError && text(planned).startsWith('Planned: world from'), text(planned));

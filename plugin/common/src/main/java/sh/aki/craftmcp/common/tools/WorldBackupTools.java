@@ -277,18 +277,29 @@ public abstract class WorldBackupTools {
                     .build());
         }
 
+        /** Checked before anyone is asked to approve, so nobody approves a call that can't run. */
+        @Override
+        public Level level(JsonObject args) {
+            int corners = corners(args);
+            if (corners != 0 && corners != 4) {
+                throw new IllegalArgumentException("Give all of x1, z1, x2, z2, or none.");
+            }
+            if (corners == 4 && noAreaRestore() != null) {
+                throw new IllegalArgumentException(noAreaRestore());
+            }
+            return level();
+        }
+
+        private static int corners(JsonObject args) {
+            return (int) List.of("x1", "z1", "x2", "z2").stream().filter(args::has).count();
+        }
+
         @Override
         public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
             String backup = Schema.string(args, "backup", "").trim();
             String named = Schema.string(args, "world", "").trim();
             String world = named.isEmpty() ? backup.replaceAll("-\\d{8}-\\d{6}\\.zip$", "") : named;
-            int corners = (int) List.of("x1", "z1", "x2", "z2").stream().filter(args::has).count();
-            if (corners != 0 && corners != 4) {
-                return CompletableFuture.completedFuture(ToolResult.error("Give all of x1, z1, x2, z2, or none."));
-            }
-            if (corners == 4 && noAreaRestore() != null) {
-                return CompletableFuture.completedFuture(ToolResult.error(noAreaRestore()));
-            }
+            int corners = corners(args);
             WorldRestore.Area area = corners == 0 ? null : new WorldRestore.Area(Schema.integer(args, "x1", 0),
                     Schema.integer(args, "z1", 0), Schema.integer(args, "x2", 0), Schema.integer(args, "z2", 0));
             return folderOf(world).thenApplyAsync(folder -> {
