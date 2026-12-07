@@ -156,7 +156,7 @@ const es: Dictionary = {
   'footer.legal': 'Legal',
   'footer.issues': 'Informar de un problema',
   'footer.notAffiliated': 'Sin relación con Mojang ni Microsoft.',
-  'footer.tagline': 'IA para servidores de Minecraft, con seguridad.',
+  'footer.tagline': 'Gestiona tu servidor de Minecraft con IA.',
   'footer.status': 'Estado',
   'footer.terms': 'Términos',
   'legal.terms': 'Términos del servicio',

@@ -156,7 +156,7 @@ const zhCN: Dictionary = {
   'footer.legal': '法律',
   'footer.issues': '报告问题',
   'footer.notAffiliated': '与 Mojang 或 Microsoft 无关。',
-  'footer.tagline': '安全地让 AI 管理 Minecraft 服务器。',
+  'footer.tagline': '与 AI 一起运营你的 Minecraft 服务器。',
   'footer.status': '服务状态',
   'footer.terms': '条款',
   'legal.terms': '服务条款',

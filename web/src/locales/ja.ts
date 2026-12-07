@@ -156,7 +156,7 @@ const ja: Dictionary = {
   'footer.legal': '法的情報',
   'footer.issues': '不具合の報告',
   'footer.notAffiliated': 'Mojang・Microsoft とは関係ありません。',
-  'footer.tagline': 'Minecraft サーバーに、安全な AI を。',
+  'footer.tagline': 'AI と一緒に、Minecraft サーバーを運営する。',
   'footer.status': '稼働状況',
   'footer.terms': '利用規約',
   'legal.terms': '利用規約',

@@ -156,7 +156,7 @@ const ko: Dictionary = {
   'footer.legal': '법적 고지',
   'footer.issues': '문제 신고',
   'footer.notAffiliated': 'Mojang 또는 Microsoft와 관련이 없습니다.',
-  'footer.tagline': 'Minecraft 서버를 위한 안전한 AI.',
+  'footer.tagline': 'AI와 함께 Minecraft 서버를 운영하세요.',
   'footer.status': '상태',
   'footer.terms': '약관',
   'legal.terms': '이용약관',

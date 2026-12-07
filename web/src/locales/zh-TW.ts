@@ -156,7 +156,7 @@ const zhTW: Dictionary = {
   'footer.legal': '法律',
   'footer.issues': '回報問題',
   'footer.notAffiliated': '與 Mojang 或 Microsoft 無關。',
-  'footer.tagline': '安全地讓 AI 管理 Minecraft 伺服器。',
+  'footer.tagline': '與 AI 一起經營你的 Minecraft 伺服器。',
   'footer.status': '服務狀態',
   'footer.terms': '條款',
   'legal.terms': '服務條款',

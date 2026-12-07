@@ -155,7 +155,7 @@ const en = {
   'footer.legal': 'Legal',
   'footer.issues': 'Report an issue',
   'footer.notAffiliated': 'Not affiliated with Mojang or Microsoft.',
-  'footer.tagline': 'AI for Minecraft servers, safely.',
+  'footer.tagline': 'Run your Minecraft server with AI.',
   'footer.status': 'Status',
   'footer.terms': 'Terms',
   'legal.terms': 'Terms of Service',
