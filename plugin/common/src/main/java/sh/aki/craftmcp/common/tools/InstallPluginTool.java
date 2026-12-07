@@ -40,18 +40,25 @@ public final class InstallPluginTool extends SimpleTool {
     private final String gameVersion;
     private final Modrinth modrinth;
     private final List<String> downloadHosts;
+    private final String noun;
+
+    public InstallPluginTool(Path pluginsDir, Path oldJars, List<String> loaders, String gameVersion, Modrinth modrinth,
+                             List<String> downloadHosts) {
+        this(pluginsDir, oldJars, loaders, gameVersion, modrinth, downloadHosts, "plugin");
+    }
 
     /**
      * @param oldJars       where replaced jars are moved, outside the plugins folder's top level
      * @param downloadHosts URL prefixes downloads may come from
+     * @param noun          "plugin" or "mod": what the jars are, in the tool's name and texts
      */
     public InstallPluginTool(Path pluginsDir, Path oldJars, List<String> loaders, String gameVersion, Modrinth modrinth,
-                             List<String> downloadHosts) {
-        super("install_plugin", Level.DANGEROUS, "Installs a plugin from Modrinth, or updates one to its newest (or a"
+                             List<String> downloadHosts, String noun) {
+        super("install_" + noun, Level.DANGEROUS, "Installs a " + noun + " from Modrinth, or updates one to its newest (or a"
                 + " given) version" + (gameVersion == null ? "" : " for this Minecraft version") + ". The jar's hash is"
-                + " checked, the old jar of the same plugin is moved to " + oldJars.getFileName() + "/ (it can be put"
+                + " checked, the old jar of the same " + noun + " is moved to " + oldJars.getFileName() + "/ (it can be put"
                 + " back by hand), and the server must be restarted to load it. Needs an admin's approval. Find the"
-                + " project with plugin_updates or on modrinth.com; required dependencies are listed in the result.",
+                + " project with " + noun + "_updates or on modrinth.com; required dependencies are listed in the result.",
                 Schema.object()
                         .string("project", "The Modrinth project: its slug (e.g. \"luckperms\"), id or URL.", true)
                         .string("version", "A version number, e.g. \"5.4.145\" (default: the newest release).", false)
@@ -62,6 +69,7 @@ public final class InstallPluginTool extends SimpleTool {
         this.gameVersion = gameVersion;
         this.modrinth = modrinth;
         this.downloadHosts = List.copyOf(downloadHosts);
+        this.noun = noun;
     }
 
     @Override
@@ -184,7 +192,7 @@ public final class InstallPluginTool extends SimpleTool {
             List<String> deps = dependencies(version);
             if (!deps.isEmpty()) {
                 s.append("It needs: ").append(String.join(", ", deps))
-                        .append(". Check that they are installed (list_plugins).\n");
+                        .append(". Check that they are installed (list_" + noun + "s).\n");
             }
             s.append("Restart the server to load it (the old version keeps running until then).");
             return ToolResult.ok(s.toString());

@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/AxAce67/CraftMCP/issues"
+
+[[mods]]
+modId = "craftmcp"
+version = "${version}"
+displayName = "CraftMCP"
+description = "Lets AI assistants manage this server through MCP, safely."
+authors = "AxAce67"
+displayURL = "https://craftmcp.aki.sh"
+logoFile = "assets/craftmcp/icon.png"
+
+[[mixins]]
+config = "craftmcp.mixins.json"
+
+[[dependencies.craftmcp]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${minecraft},)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.craftmcp]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft},${minecraft}.99]"
+ordering = "NONE"
+side = "SERVER"

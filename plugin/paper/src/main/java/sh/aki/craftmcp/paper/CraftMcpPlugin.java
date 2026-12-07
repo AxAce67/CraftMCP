@@ -60,6 +60,8 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     private Approvals approvals;
     private RelayClient relay;
     private Pairing pairing;
+    private final BlockListener blockListener = new BlockListener();
+    private sh.aki.craftmcp.common.BlockLog blockLog;
 
     /** Before the worlds load: carry out a world restore planned with restore_world. */
     @Override
@@ -80,6 +82,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         PluginCommand cmd = Objects.requireNonNull(getCommand("craftmcp"));
         cmd.setExecutor(this);
         cmd.setTabCompleter(this);
+        getServer().getPluginManager().registerEvents(blockListener, this);
         start();
     }
 
@@ -122,6 +125,11 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         if (settings.dailyBackupAt() != null) {
             worlds.startDaily(settings.dailyBackupAt(), settings.dailyBackupWorlds(), settings.keepWorldBackups(), getLogger());
         }
+        if (settings.blockLogDays() > 0 && !Bukkit.getPluginManager().isPluginEnabled("CoreProtect")) {
+            blockLog = new sh.aki.craftmcp.common.BlockLog(getDataFolder().toPath().resolve("block-log"),
+                    settings.blockLogDays(), getLogger());
+            blockListener.use(blockLog);
+        }
         if (settings.relayUrl() == null || settings.relayToken().isEmpty()) {
             getLogger().warning("Not connected yet: run /craftmcp pair (or set relay.token for a relay you run yourself)");
             return;
@@ -149,6 +157,14 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.add(new InventoryTool(this));
         if (Bukkit.getPluginManager().isPluginEnabled("CoreProtect")) {
             tools.add(new BlockHistoryTool(this));
+        } else if (blockLog != null) {
+            tools.add(new sh.aki.craftmcp.common.tools.BlockLogTool(blockLog,
+                    name -> Tasks.supply(this, () -> Bukkit.getPlayerExact(name)).thenCompose(p -> p == null
+                            ? java.util.concurrent.CompletableFuture.completedFuture(null)
+                            : Tasks.on(this, p, () -> new sh.aki.craftmcp.common.tools.BlockLogTool.Place(p.getWorld().getName(),
+                            p.getLocation().getBlockX(), p.getLocation().getBlockY(), p.getLocation().getBlockZ()), () -> null)),
+                    world -> world.isEmpty() ? Bukkit.getWorlds().get(0).getName()
+                            : Bukkit.getWorld(world) == null ? null : Bukkit.getWorld(world).getName()));
         }
         if (Bukkit.getPluginManager().isPluginEnabled("LuckPerms")) {
             tools.add(new PermissionsTool());
@@ -186,6 +202,11 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private void stop() {
+        if (blockLog != null) {
+            blockListener.use(null);
+            blockLog.close();
+            blockLog = null;
+        }
         if (worlds != null) {
             worlds.stopDaily();
             worlds = null;

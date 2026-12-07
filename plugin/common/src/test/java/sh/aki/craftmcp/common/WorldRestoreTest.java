@@ -15,6 +15,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,6 +93,33 @@ class WorldRestoreTest {
         assertEquals("new r10", Files.readString(w.resolve("region/r.1.0.mca")), "outside the area");
         assertEquals("new level", Files.readString(w.resolve("level.dat")), "outside the area");
         assertFalse(Files.exists(w.resolve("region/r.-1.0.mca")), "not generated at the time of the backup");
+    }
+
+    @Test
+    void anAreaInOneDimensionLeavesTheOthersAlone() throws Exception {
+        String nether = "dimensions/minecraft/the_nether/";
+        String end = "dimensions/minecraft/the_end/";
+        zip("world-20261201-040000.zip", Map.of("world/" + nether + "region/r.0.0.mca", "old nether",
+                "world/" + end + "region/r.0.0.mca", "old end", "world/level.dat", "old level"));
+        Path w = world(Map.of(nether + "region/r.0.0.mca", "new nether", end + "region/r.0.0.mca", "new end",
+                "level.dat", "new level"));
+        restore().plan("world-20261201-040000.zip", "world", w,
+                new WorldRestore.Area(0, 0, 10, 10, nether, "minecraft:the_nether"), "claude");
+        List<String> lines = restore().apply();
+        assertTrue(lines.get(0).contains("in minecraft:the_nether") && lines.get(0).contains("1 region files put back"),
+                lines.toString());
+        assertEquals("old nether", Files.readString(w.resolve(nether + "region/r.0.0.mca")));
+        assertEquals("new end", Files.readString(w.resolve(end + "region/r.0.0.mca")), "another dimension");
+        assertEquals("new level", Files.readString(w.resolve("level.dat")));
+    }
+
+    @Test
+    void aDimensionFolderCannotLeaveTheWorld() {
+        assertNull(new WorldRestore.Area(0, 0, 1, 1, "../other", "x").within());
+        assertFalse(new WorldRestore.Area(0, 0, 1, 1, "dimensions/minecraft/the_end", "x").covers("region/r.0.0.mca"));
+        WorldRestore.Area top = new WorldRestore.Area(0, 0, 1, 1, ".", "minecraft:overworld");
+        assertTrue(top.covers("region/r.0.0.mca"));
+        assertFalse(top.covers("DIM-1/region/r.0.0.mca"));
     }
 
     @Test

@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.fabric;
+package sh.aki.craftmcp.mod;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -9,11 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Approval requests in game (with clickable answers) and in the console. */
-final class FabricApprovals extends ApprovalQueue {
+final class ModApprovals extends ApprovalQueue {
 
-    private final CraftMcpFabric mod;
+    private final ModCore mod;
 
-    FabricApprovals(CraftMcpFabric mod) {
+    ModApprovals(ModCore mod) {
         this.mod = mod;
     }
 

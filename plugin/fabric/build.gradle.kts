@@ -5,6 +5,12 @@ plugins {
 
 val minecraft = "26.3"
 
+// The mod itself is plain Minecraft code, shared with NeoForge; only the entry point is Fabric's.
+sourceSets.main {
+    java.srcDir("../mod/src/main/java")
+    resources.srcDir("../mod/src/main/resources")
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
     implementation("net.fabricmc:fabric-loader:0.20.1")

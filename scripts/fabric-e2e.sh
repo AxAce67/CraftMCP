@@ -27,7 +27,7 @@ if [ ! -f "$API_JAR" ]; then
   [ "$actual" = "$sha" ] || { echo "checksum mismatch for Fabric API"; exit 1; }
   mv "$API_JAR.part" "$API_JAR"
 fi
-rm -rf "$DIR/world" "$DIR/ops.json" "$DIR/mods" "$DIR/config" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
+rm -rf "$DIR/world" "$DIR/ops.json" "$DIR/banned-players.json" "$DIR/mods" "$DIR/config" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
 mkdir -p "$DIR/mods" "$DIR/config/craftmcp" "$DIR/config/demo"
 cp "$API_JAR" "$DIR/mods/"
 cp "$ROOT"/plugin/fabric/build/libs/CraftMCP-Fabric-*.jar "$DIR/mods/"
@@ -43,4 +43,4 @@ allowed-levels: [read, modify]
 approval:
   timeout-seconds: 30
 YAML
-node "$ROOT/e2e/fabric.e2e.mjs" "$DIR" "$JAVA"
+node "$ROOT/e2e/mod.e2e.mjs" fabric "$DIR" "$JAVA" -jar fabric-server.jar

@@ -1,9 +1,6 @@
-package sh.aki.craftmcp.fabric.tools;
+package sh.aki.craftmcp.mod.tools;
 
 import com.google.gson.JsonObject;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +11,8 @@ import sh.aki.craftmcp.common.Schema;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.ToolResult;
 import sh.aki.craftmcp.common.tools.SimpleTool;
-import sh.aki.craftmcp.fabric.Server;
+import sh.aki.craftmcp.mod.Platform;
+import sh.aki.craftmcp.mod.Server;
 
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -25,14 +23,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.stream.Stream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /** What the server is and how it is doing: status, performance, players, mods and who may join. */
 public final class InfoTools {
 
     private final Server server;
+    private final Platform platform;
 
-    public InfoTools(Server server) {
+    public InfoTools(Server server, Platform platform) {
         this.server = server;
+        this.platform = platform;
     }
 
     public List<Tool> tools() {
@@ -43,7 +47,7 @@ public final class InfoTools {
                         + " collection, CPU load and threads. A tick over 50 ms means lag.", this::performance),
                 tool("list_players", "Online players with their dimension, position, game mode and ping.",
                         this::players),
-                tool("list_mods", "Installed mods with their version (Fabric).", this::mods),
+                new ListMods(),
                 tool("access_lists", "Who may join and who is in charge: whether the whitelist is on and who is on"
                         + " it, the operators and the bans.", this::access));
     }
@@ -65,8 +69,7 @@ public final class InfoTools {
     private String status(MinecraftServer s) {
         StringBuilder b = new StringBuilder();
         b.append("Minecraft ").append(s.getServerVersion()).append(" on ").append(s.getServerModName())
-                .append(" (Fabric Loader ").append(FabricLoader.getInstance().getModContainer("fabricloader")
-                        .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("?")).append(")\n");
+                .append(" (").append(platform.loaderVersion()).append(")\n");
         b.append(String.format(Locale.ROOT, "TPS %.1f, average tick %.1f ms%n", tps(s), s.getAverageTickTimeNanos() / 1_000_000.0));
         b.append("Players: ").append(s.getPlayerCount()).append(" / ").append(s.getMaxPlayers()).append('\n');
         b.append("MOTD: ").append(s.getMotd()).append('\n');
@@ -79,7 +82,7 @@ public final class InfoTools {
         Runtime rt = Runtime.getRuntime();
         b.append(String.format(Locale.ROOT, "Memory: %d / %d MB used, %d MB max%n",
                 (rt.totalMemory() - rt.freeMemory()) >> 20, rt.totalMemory() >> 20, rt.maxMemory() >> 20));
-        b.append("Mods: ").append(FabricLoader.getInstance().getAllMods().size());
+        b.append("Mods: ").append(platform.mods().size());
         return b.toString();
     }
 
@@ -128,21 +131,78 @@ public final class InfoTools {
         return b.toString().strip();
     }
 
-    private String mods(MinecraftServer s) {
-        List<ModContainer> mods = new ArrayList<>(FabricLoader.getInstance().getAllMods());
-        mods.removeIf(m -> m.getContainingMod().isPresent()
-                || List.of("java", "minecraft", "fabricloader", "mixinextras").contains(m.getMetadata().getId()));
-        mods.sort(Comparator.comparing(m -> m.getMetadata().getId()));
-        StringBuilder b = new StringBuilder(mods.size() + " mods:\n");
-        for (ModContainer m : mods) {
-            ModMetadata md = m.getMetadata();
-            b.append(md.getId()).append(' ').append(md.getVersion().getFriendlyString());
-            if (!md.getName().equalsIgnoreCase(md.getId())) {
-                b.append(" (").append(md.getName()).append(')');
-            }
-            b.append('\n');
+    /** Like list_plugins on Paper: every mod, or one mod's details and its config files. */
+    private final class ListMods extends SimpleTool {
+        ListMods() {
+            super("list_mods", Level.READ, "Installed mods with their version. With a mod id or name: its description,"
+                    + " authors, dependencies, jar file and its config files in config/. Use it before running a"
+                    + " mod's commands or editing its config.", Schema.object()
+                    .string("name", "A mod id or name for its details (case-insensitive).", false)
+                    .build());
         }
-        return b.toString().strip();
+
+        @Override
+        public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
+            String name = Schema.string(args, "name", "").trim();
+            List<Platform.ModInfo> mods = new ArrayList<>(platform.mods());
+            mods.sort(Comparator.comparing(Platform.ModInfo::id));
+            if (name.isEmpty()) {
+                StringBuilder b = new StringBuilder(mods.size() + " mods:\n");
+                for (Platform.ModInfo m : mods) {
+                    b.append("  ").append(m.id()).append(' ').append(m.version());
+                    if (!m.name().equalsIgnoreCase(m.id())) {
+                        b.append(" (").append(m.name()).append(')');
+                    }
+                    if (m.description() != null && !m.description().isBlank()) {
+                        b.append(" - ").append(shorten(m.description(), 100));
+                    }
+                    b.append('\n');
+                }
+                return CompletableFuture.completedFuture(ToolResult.ok(b.toString().strip()));
+            }
+            Platform.ModInfo m = mods.stream().filter(x -> x.id().equalsIgnoreCase(name) || x.name().equalsIgnoreCase(name))
+                    .findFirst().orElse(null);
+            if (m == null) {
+                return CompletableFuture.completedFuture(ToolResult.error("No mod named " + name
+                        + ". Call list_mods without a name to see them all."));
+            }
+            StringBuilder b = new StringBuilder();
+            b.append(m.name()).append(' ').append(m.version()).append(" (id ").append(m.id()).append(")\n");
+            line(b, "Description", m.description());
+            line(b, "Authors", String.join(", ", m.authors()));
+            line(b, "Depends on", String.join(", ", m.depends()));
+            Path root = platform.gameDir().toAbsolutePath().normalize();
+            if (m.file() != null) {
+                line(b, "Jar", rel(root, m.file()));
+            }
+            List<String> configs = new ArrayList<>();
+            Path dir = platform.configDir();
+            String id = m.id().toLowerCase(Locale.ROOT);
+            try (Stream<Path> files = Files.exists(dir) ? Files.list(dir) : Stream.empty()) {
+                files.filter(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).startsWith(id))
+                        .sorted().forEach(f -> configs.add(rel(root, f) + (Files.isDirectory(f) ? "/" : "")));
+            } catch (IOException e) {
+                // no config folder to look in
+            }
+            b.append("Config: ").append(configs.isEmpty() ? "nothing in config/ named after it" : String.join(", ", configs));
+            return CompletableFuture.completedFuture(ToolResult.ok(b.toString()));
+        }
+    }
+
+    private static String rel(Path root, Path f) {
+        Path a = f.toAbsolutePath().normalize();
+        return (a.startsWith(root) ? root.relativize(a) : a).toString().replace('\\', '/');
+    }
+
+    private static void line(StringBuilder s, String label, String value) {
+        if (value != null && !value.isBlank()) {
+            s.append(label).append(": ").append(value).append('\n');
+        }
+    }
+
+    private static String shorten(String text, int max) {
+        String t = text.replaceAll("\\s+", " ").trim();
+        return t.length() <= max ? t : t.substring(0, max - 1) + "…";
     }
 
     private String access(MinecraftServer s) {

@@ -1,9 +1,9 @@
-package sh.aki.craftmcp.fabric.tools;
+package sh.aki.craftmcp.mod.tools;
 
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import sh.aki.craftmcp.fabric.Server;
+import sh.aki.craftmcp.mod.Server;
 
 import java.util.ArrayList;
 import java.util.Collections;

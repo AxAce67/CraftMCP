@@ -74,3 +74,9 @@ world-backups:
     path-style: true
     # Copies kept per world in the storage (default: the same as keep).
     keep: 5
+
+# A record of who broke, placed or used (chests, doors, ...) which blocks, for block_history.
+block-log:
+  enabled: true
+  # Days to keep (at most 365). The records are in config/craftmcp/block-log/, one file a day.
+  keep-days: 30

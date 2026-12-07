@@ -78,6 +78,7 @@ jobs:
       - run: scripts/e2e.sh 1.21.11
       - run: PROJECT=folia scripts/e2e.sh 1.21.11
       - run: scripts/fabric-e2e.sh
+      - run: scripts/neoforge-e2e.sh
       # The Velocity plugin on Velocity 3 and 4, with a Paper server behind it.
       - run: scripts/velocity-e2e.sh 3.5.1
       - run: scripts/velocity-e2e.sh 4.3.1

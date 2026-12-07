@@ -44,9 +44,25 @@ public final class WorldRestore {
     private static final int MAX_REGIONS = 64;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    /** Blocks from (x1, z1) to (x2, z2), both corners included. */
-    public record Area(int x1, int z1, int x2, int z2) {
+    /**
+     * Blocks from (x1, z1) to (x2, z2), both corners included.
+     *
+     * @param within only region files below this folder of the world (e.g. one dimension's folder), "." for the
+     *               world folder's own region files only, or null for any
+     * @param label  what to call that folder, e.g. "minecraft:the_nether"
+     */
+    public record Area(int x1, int z1, int x2, int z2, String within, String label) {
+        public Area(int x1, int z1, int x2, int z2) {
+            this(x1, z1, x2, z2, null, null);
+        }
+
         public Area {
+            if (within != null) {
+                within = within.replace('\\', '/').replaceAll("^/+|/+$", "");
+                if (within.isEmpty() || within.contains("..")) {
+                    within = null;
+                }
+            }
             if (x1 > x2) {
                 int t = x1;
                 x1 = x2;
@@ -70,9 +86,26 @@ public final class WorldRestore {
             return out;
         }
 
+        /** Whether a path in the world folder is one of the region files of this area. */
+        boolean covers(String rel) {
+            String inside = rel;
+            if (".".equals(within)) {
+                if (rel.indexOf('/') != rel.lastIndexOf('/')) {
+                    return false;
+                }
+            } else if (within != null) {
+                if (!rel.startsWith(within + "/")) {
+                    return false;
+                }
+                inside = rel.substring(within.length() + 1);
+            }
+            Matcher m = REGION.matcher(inside);
+            return m.matches() && regions().contains(m.group(1) + "." + m.group(2));
+        }
+
         @Override
         public String toString() {
-            return x1 + " " + z1 + " to " + x2 + " " + z2;
+            return x1 + " " + z1 + " to " + x2 + " " + z2 + (label == null ? "" : " in " + label);
         }
     }
 
@@ -134,7 +167,7 @@ public final class WorldRestore {
                 String rel = entry.getName().substring(prefix.length());
                 if (wanted == null) {
                     bytes += Math.max(0, entry.getSize());
-                } else if (inArea(rel, wanted)) {
+                } else if (area.covers(rel)) {
                     bytes += Math.max(0, entry.getSize());
                     regions++;
                 }
@@ -254,7 +287,6 @@ public final class WorldRestore {
     private String restoreArea(Plan p, String stamp) throws IOException {
         Path zip = backupFile(p.zip());
         Path dir = worldDir(p);
-        Set<String> wanted = p.area().regions();
         Path kept = keepSlot(p, stamp);
         Set<String> fromBackup = new HashSet<>();
         int put = 0;
@@ -264,7 +296,7 @@ public final class WorldRestore {
             for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
                 ZipEntry entry = e.nextElement();
                 String rel = entry.getName().substring(prefix.length());
-                if (entry.isDirectory() || !inArea(rel, wanted)) {
+                if (entry.isDirectory() || !p.area().covers(rel)) {
                     continue;
                 }
                 fromBackup.add(rel);
@@ -274,11 +306,12 @@ public final class WorldRestore {
             }
         }
         // Region files that exist now but not in the backup: that land was not generated yet, so it goes too.
-        if (Files.isDirectory(dir)) {
+        Path base = p.area().within() == null || ".".equals(p.area().within()) ? dir : dir.resolve(p.area().within());
+        if (Files.isDirectory(base)) {
             List<String> now;
-            try (Stream<Path> s = Files.walk(dir, 3)) {
+            try (Stream<Path> s = Files.walk(base, 3)) {
                 now = s.filter(Files::isRegularFile).map(f -> dir.relativize(f).toString().replace('\\', '/'))
-                        .filter(rel -> inArea(rel, wanted) && !fromBackup.contains(rel)).toList();
+                        .filter(rel -> p.area().covers(rel) && !fromBackup.contains(rel)).toList();
             }
             for (String rel : now) {
                 keep(dir, kept, rel);

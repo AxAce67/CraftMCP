@@ -102,6 +102,23 @@ public abstract class WorldBackupTools {
         return null;
     }
 
+    /**
+     * For a world folder that holds several dimensions: what the dimension argument of restore_world means, or null
+     * when each world is one dimension.
+     */
+    protected String dimensionHelp() {
+        return null;
+    }
+
+    /**
+     * The folder of a dimension inside the world folder, and its name, for an area restore; null for anywhere.
+     *
+     * @throws IllegalArgumentException for a dimension that does not exist
+     */
+    protected String[] dimensionFolder(String dimension) {
+        return null;
+    }
+
     /** A line added to each backup's result, e.g. when the platform cannot save on request. */
     protected String note() {
         return "";
@@ -274,6 +291,7 @@ public abstract class WorldBackupTools {
                     .integer("z1", "Area corner 1, z.", false)
                     .integer("x2", "Area corner 2, x.", false)
                     .integer("z2", "Area corner 2, z.", false)
+                    .stringIf(dimensionHelp() != null, "dimension", dimensionHelp())
                     .build());
         }
 
@@ -286,6 +304,9 @@ public abstract class WorldBackupTools {
             }
             if (corners == 4 && noAreaRestore() != null) {
                 throw new IllegalArgumentException(noAreaRestore());
+            }
+            if (corners == 4) {
+                dimensionFolder(Schema.string(args, "dimension", "").trim());
             }
             return level();
         }
@@ -300,8 +321,10 @@ public abstract class WorldBackupTools {
             String named = Schema.string(args, "world", "").trim();
             String world = named.isEmpty() ? backup.replaceAll("-\\d{8}-\\d{6}\\.zip$", "") : named;
             int corners = corners(args);
+            String[] dim = corners == 0 ? null : dimensionFolder(Schema.string(args, "dimension", "").trim());
             WorldRestore.Area area = corners == 0 ? null : new WorldRestore.Area(Schema.integer(args, "x1", 0),
-                    Schema.integer(args, "z1", 0), Schema.integer(args, "x2", 0), Schema.integer(args, "z2", 0));
+                    Schema.integer(args, "z1", 0), Schema.integer(args, "x2", 0), Schema.integer(args, "z2", 0),
+                    dim == null ? null : dim[0], dim == null ? null : dim[1]);
             return folderOf(world).thenApplyAsync(folder -> {
                 if (folder == null) {
                     return ToolResult.error("There is no world named " + world + " on this server. Give world.");

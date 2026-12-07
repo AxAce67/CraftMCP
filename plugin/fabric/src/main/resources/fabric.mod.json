@@ -12,6 +12,7 @@
   "license": "MIT",
   "icon": "assets/craftmcp/icon.png",
   "environment": "server",
+  "mixins": ["craftmcp.mixins.json"],
   "entrypoints": {
     "server": ["sh.aki.craftmcp.fabric.CraftMcpFabric"]
   },

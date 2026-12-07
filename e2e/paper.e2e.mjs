@@ -50,6 +50,9 @@ try {
 
   const tools = (await client.listTools()).tools.map((t) => t.name).sort();
   check('the plugin offers its tools through the relay', ['list_files', 'read_file', 'run_command', 'server_status', 'write_file'].every((t) => tools.includes(t)), `(${tools.length} tools)`);
+  const history = await client.callTool({ name: 'block_history', arguments: { player: 'Steve' } });
+  check('without CoreProtect, block_history reads CraftMCP\'s own block log', !history.isError
+    && history.content[0].text.startsWith('No records for Steve'), history.content[0].text);
   check('list_servers shows the server', text(await call('list_servers')).includes('paper'));
   check('server_status', /TPS .*\d/.test(text(await call('server_status'))));
   check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));

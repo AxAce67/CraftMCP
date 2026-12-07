@@ -17,6 +17,11 @@ public final class Schema {
         return add(name, "string", description, isRequired);
     }
 
+    /** An optional string argument that only some platforms have. */
+    public Schema stringIf(boolean present, String name, String description) {
+        return present ? add(name, "string", description, false) : this;
+    }
+
     public Schema integer(String name, String description, boolean isRequired) {
         return add(name, "integer", description, isRequired);
     }

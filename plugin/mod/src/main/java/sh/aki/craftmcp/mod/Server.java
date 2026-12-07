@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.fabric;
+package sh.aki.craftmcp.mod;
 
 import net.minecraft.server.MinecraftServer;
 

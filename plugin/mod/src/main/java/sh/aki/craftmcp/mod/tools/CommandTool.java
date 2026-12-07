@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.fabric.tools;
+package sh.aki.craftmcp.mod.tools;
 
 import com.google.gson.JsonObject;
 import sh.aki.craftmcp.common.CallContext;

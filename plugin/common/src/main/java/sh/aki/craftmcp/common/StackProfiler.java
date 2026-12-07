@@ -30,6 +30,7 @@ public final class StackProfiler {
             new String[]{"Saving", "saveAll", "saveEverything", "RegionFile"},
             new String[]{"Network and players", "ServerConnectionListener", "ServerGamePacketListenerImpl", "Connection.tick"},
             new String[]{"Plugin tasks (scheduler)", "CraftScheduler.mainThreadHeartbeat"},
+            new String[]{"Commands", "Commands.performCommand", "CommandDispatcher.execute"},
             new String[]{"Events (listeners)", "callEvent", "EventExecutor"});
 
     /** Frames that only wait for the next tick. */
@@ -58,6 +59,12 @@ public final class StackProfiler {
      */
     public static String profile(java.util.function.Supplier<List<Thread>> threads, long millis, int intervalMs,
                                  Function<String, String> owner) throws InterruptedException {
+        return profile(threads, millis, intervalMs, owner, "plugin");
+    }
+
+    /** As above; noun is what the owners are, "plugin" or "mod". */
+    public static String profile(java.util.function.Supplier<List<Thread>> threads, long millis, int intervalMs,
+                                 Function<String, String> owner, String noun) throws InterruptedException {
         ThreadMXBean mx = ManagementFactory.getThreadMXBean();
         long[] ids = new long[0];
         long lookedUp = 0;
@@ -111,7 +118,7 @@ public final class StackProfiler {
             }
             Thread.sleep(intervalMs);
         }
-        return report(millis, most, samples, busy, byOwner, byCategory, hot, pluginMethods);
+        return report(millis, most, samples, busy, byOwner, byCategory, hot, pluginMethods, noun);
     }
 
     private static boolean isIdle(StackTraceElement[] stack) {
@@ -157,7 +164,7 @@ public final class StackProfiler {
 
     private static String report(long millis, int threads, int samples, int busy, Map<String, Integer> byOwner,
                                  Map<String, Integer> byCategory, Map<String, Integer> hot,
-                                 Map<String, Map<String, Integer>> pluginMethods) {
+                                 Map<String, Map<String, Integer>> pluginMethods, String noun) {
         StringBuilder s = new StringBuilder();
         s.append(threads <= 1
                 ? String.format(Locale.ROOT, "Sampled the server thread for %d s (%d samples).%n", millis / 1000, samples)
@@ -171,7 +178,7 @@ public final class StackProfiler {
         if (busy == 0) {
             return s.toString().strip();
         }
-        s.append("\nBusy time by plugin (a plugin is counted when its code is on the stack):\n");
+        s.append("\nBusy time by " + noun + " (a " + noun + " is counted when its code is on the stack):\n");
         top(byOwner, 15).forEach(e -> {
             s.append(String.format(Locale.ROOT, "  %5.1f%%  %s%n", 100.0 * e.getValue() / busy, e.getKey()));
             Map<String, Integer> methods = pluginMethods.get(e.getKey());
@@ -193,6 +200,50 @@ public final class StackProfiler {
         List<Map.Entry<String, Integer>> list = new ArrayList<>(counts.entrySet());
         list.sort(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
         return list.subList(0, Math.min(n, list.size()));
+    }
+
+    /**
+     * Maps class names to mods by the packages of the classes in each mod's jar, two or three parts deep (longest
+     * match wins); packages that several mods share, and Minecraft's own, are left out.
+     */
+    public static Function<String, String> byJars(Map<java.nio.file.Path, String> jarToMod) {
+        Map<String, String> prefixes = new java.util.HashMap<>();
+        java.util.Set<String> shared = new java.util.HashSet<>();
+        jarToMod.forEach((jar, mod) -> {
+            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar.toFile())) {
+                java.util.Set<String> mine = new java.util.HashSet<>();
+                z.stream().map(java.util.zip.ZipEntry::getName).filter(n -> n.endsWith(".class") && !n.startsWith("META-INF/"))
+                        .forEach(n -> {
+                            String[] parts = n.substring(0, n.length() - 6).split("/");
+                            int keep = Math.min(3, parts.length - 1);
+                            if (keep >= 2) {
+                                mine.add(String.join(".", java.util.Arrays.copyOf(parts, keep)) + ".");
+                            }
+                        });
+                for (String prefix : mine) {
+                    if (prefix.startsWith("net.minecraft.") || prefix.startsWith("com.mojang.")) {
+                        continue;
+                    }
+                    String before = prefixes.putIfAbsent(prefix, mod);
+                    if (before != null && !before.equals(mod)) {
+                        shared.add(prefix);
+                    }
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                // not a jar we can read (a folder in development): its classes count as the server's
+            }
+        });
+        shared.forEach(prefixes::remove);
+        List<Map.Entry<String, String>> sorted = new ArrayList<>(prefixes.entrySet());
+        sorted.sort(Comparator.comparingInt((Map.Entry<String, String> e) -> e.getKey().length()).reversed());
+        return className -> {
+            for (Map.Entry<String, String> e : sorted) {
+                if (className.startsWith(e.getKey())) {
+                    return e.getValue();
+                }
+            }
+            return null;
+        };
     }
 
     /** Maps class names to plugins by the package of each plugin's main class (longest match wins). */

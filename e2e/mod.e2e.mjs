@@ -1,5 +1,6 @@
-// End-to-end test: the real relay, a real Fabric server with the mod, and an MCP client like an AI would use.
-// usage: node e2e/fabric.e2e.mjs <serverDir> <java>   (run scripts/fabric-e2e.sh, which prepares everything)
+// End-to-end test: the real relay, a real Fabric or NeoForge server with the mod, and an MCP client like an AI
+// would use. usage: node e2e/mod.e2e.mjs <fabric|neoforge> <serverDir> <java> <server args...>
+// (run scripts/fabric-e2e.sh or scripts/neoforge-e2e.sh, which prepare everything)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +10,8 @@ const require = createRequire(new URL('../relay/package.json', import.meta.url))
 const { Client } = await import(require.resolve('@modelcontextprotocol/sdk/client/index.js'));
 const { StreamableHTTPClientTransport } = await import(require.resolve('@modelcontextprotocol/sdk/client/streamableHttp.js'));
 
-const [dir, java] = process.argv.slice(2);
+const [loader, dir, java, ...serverArgs] = process.argv.slice(2);
+const FABRIC = loader === 'fabric';
 const PORT = 18787;
 const CLIENT = 'e2e-client-token-0123456789';
 const AGENT = 'e2e-agent-token-0123456789';
@@ -24,7 +26,7 @@ const relay = spawn('node', [new URL('../relay/dist/main.js', import.meta.url).p
 relay.stderr.on('data', (d) => { relayLog += d; });
 let server;
 function startServer() {
-  server = spawn(java, ['-Xmx1G', '-Duser.language=en', '-jar', 'fabric-server.jar', 'nogui'], { cwd: dir });
+  server = spawn(java, ['-Xmx1G', '-Duser.language=en', ...serverArgs, 'nogui'], { cwd: dir });
   server.stdout.on('data', (d) => { serverLog += d; });
   server.stderr.on('data', (d) => { serverLog += d; });
 }
@@ -48,16 +50,36 @@ try {
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
 
   const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-  check('the mod offers its tools through the relay', ['list_files', 'read_file', 'run_command', 'server_status', 'write_file', 'list_mods', 'backup_world'].every((t) => tools.includes(t)), `(${tools.length} tools)`);
-  check('list_servers shows the server', text(await call('list_servers')).includes('fabric'));
+  const expected = ['list_files', 'read_file', 'run_command', 'server_status', 'write_file', 'list_mods', 'backup_world',
+    'world_stats', 'world_settings', 'profile_server', 'player_info', 'player_inventory', 'mod_updates', 'install_mod',
+    'block_history', 'access_lists', 'search_logs'];
+  check('the mod offers the same tools as Paper', expected.every((t) => tools.includes(t)), `(${tools.length} tools; missing ${expected.filter((t) => !tools.includes(t))})`);
+  check('list_servers shows the server', text(await call('list_servers')).includes(loader));
   const status = text(await call('server_status'));
-  check('server_status', /TPS \d/.test(status) && status.includes('Fabric Loader'), status.split('\n')[0]);
+  check('server_status', /TPS \d/.test(status) && status.includes(FABRIC ? 'Fabric Loader' : 'NeoForge 26.'), status.split('\n')[0]);
   check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));
   const perf = text(await call('performance'));
   check('performance shows tick times and GC', /median .* ms/.test(perf) && perf.includes('Garbage collection'), perf.split('\n')[1]);
   const mods = text(await call('list_mods'));
-  check('list_mods lists CraftMCP and Fabric API', mods.includes('craftmcp 0.') && mods.includes('fabric-api '), mods.split('\n')[0]);
+  check('list_mods lists the mods', mods.includes('craftmcp 0.') && (!FABRIC || mods.includes('fabric-api ')), mods.split('\n')[0]);
   check('list_players says nobody is online', text(await call('list_players')) === 'Nobody is online.');
+  const stats = text(await call('world_stats'));
+  check('world_stats counts each dimension', stats.includes('== minecraft:overworld ==') && stats.includes('== minecraft:the_nether ==')
+    && /Loaded chunks: \d+ \(ticking: \d+\)/.test(stats), stats.split('\n')[1]);
+  const settings = text(await call('world_settings', { world: 'overworld', rule: 'keep' }));
+  check('world_settings shows game rules', /keep_inventory = (true|false)/.test(settings) && /^Difficulty /m.test(settings), settings.split('\n')[1]);
+  const mine = text(await call('list_mods', { name: 'craftmcp' }));
+  check('list_mods shows one mod with its config', mine.includes('(id craftmcp)') && mine.includes('Config: config/craftmcp/'), mine.split('\n').pop());
+  const nobody = await call('player_info', { name: 'Nobody123' });
+  check('player_info knows who never played', nobody.isError && text(nobody).includes('Nobody123'), text(nobody));
+  const inv = await call('player_inventory', { name: 'Nobody123' });
+  check('player_inventory needs the player online', inv.isError && text(inv).includes('not online'));
+  const history = await call('block_history', { player: 'Steve' });
+  check('block_history reads the block log', !history.isError && text(history).startsWith('No records for Steve'), text(history));
+  const profile = text(await call('profile_server', { seconds: 5 }));
+  check('profile_server samples the server', profile.includes('Sampled the server thread') && profile.includes('Busy'), profile.split('\n')[1]);
+  const updates = await call('mod_updates');
+  check('mod_updates asks Modrinth about the mods', !updates.isError && /updates|Modrinth/i.test(text(updates)), text(updates).split('\n')[0]);
   const access = text(await call('access_lists'));
   check('access_lists shows the whitelist and operators', /^Whitelist: (on|off)/.test(access) && access.includes('Operators ('), access.split('\n')[0]);
   const backup = await call('backup_world');
@@ -115,9 +137,18 @@ try {
   const warn = await call('moderate_player', { player: 'Nobody123', action: 'warn', reason: 'test' });
   check('moderate_player warn needs the player online', warn.isError && text(warn).includes('not online'));
   serverLog = '';
-  const area = await call('restore_world', { backup: backupZip, x1: 0, z1: 0, x2: 10, z2: 10 });
-  check('an area restore is refused on Fabric, before asking anyone', area.isError && text(area).includes('whole world')
-    && !serverLog.includes('wants to run restore_world'), text(area));
+  const ban = await approveNext(call('moderate_player', { player: 'Notch', action: 'ban', reason: 'e2e', minutes: 5 }));
+  check('a ban can end after some minutes', !ban.isError && text(ban).includes('The ban ends in 5 minutes'), text(ban));
+  const banned = JSON.parse(fs.readFileSync(path.join(dir, 'banned-players.json'), 'utf8'));
+  check('the ban has its end in banned-players.json', banned.some((b) => b.name === 'Notch' && b.expires !== 'forever'), JSON.stringify(banned));
+  serverLog = '';
+  const nowhere = await call('restore_world', { backup: backupZip, x1: 0, z1: 0, x2: 10, z2: 10, dimension: 'nowhere' });
+  check('an unknown dimension is refused before asking anyone', nowhere.isError && text(nowhere).includes('No dimension')
+    && !serverLog.includes('wants to run restore_world'), text(nowhere));
+  serverLog = '';
+  const area = await approveNext(call('restore_world', { backup: backupZip, x1: 0, z1: 0, x2: 10, z2: 10, dimension: 'nether' }));
+  check('an area restore in one dimension is planned', !area.isError && text(area).includes('in minecraft:the_nether'), text(area));
+  check('cancel_world_restore cancels it', !(await call('cancel_world_restore')).isError);
   serverLog = '';
   const planned = await approveNext(call('restore_world', { backup: backupZip }));
   check('restore_world plans a restore after approval', !planned.isError && text(planned).startsWith('Planned: world from'), text(planned));

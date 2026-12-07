@@ -1,9 +1,11 @@
-package sh.aki.craftmcp.fabric.tools;
+package sh.aki.craftmcp.mod.tools;
 
 import com.google.gson.JsonObject;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.UserBanList;
+import net.minecraft.server.players.UserBanListEntry;
 import sh.aki.craftmcp.common.CallContext;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.Schema;
@@ -11,6 +13,7 @@ import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.ToolResult;
 import sh.aki.craftmcp.common.tools.SimpleTool;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -170,10 +173,11 @@ public final class GameTools {
     private final class Moderate extends SimpleTool {
         Moderate() {
             super("moderate_player", Level.COMMAND, "Warns, kicks, bans or unbans a player. A warning is a red"
-                    + " message to them; the others need approval. Bans on Fabric are for good.", Schema.object()
+                    + " message to them; the others need approval.", Schema.object()
                     .string("player", "The player's name.", true)
                     .string("action", "warn, kick, ban or unban.", true)
                     .string("reason", "Shown to the player and kept with the ban.", false)
+                    .integer("minutes", "For ban: how long (default: for good).", false)
                     .build());
         }
 
@@ -197,8 +201,9 @@ public final class GameTools {
             if (reason.length() > 200) {
                 return CompletableFuture.completedFuture(ToolResult.error("reason is longer than 200 characters"));
             }
-            if (args.has("minutes")) {
-                return CompletableFuture.completedFuture(ToolResult.error("Bans on Fabric are for good; leave out minutes."));
+            int minutes = Schema.integer(args, "minutes", 0);
+            if (minutes < 0) {
+                return CompletableFuture.completedFuture(ToolResult.error("minutes must be 0 or more"));
             }
             return switch (action(args)) {
                 case "warn" -> console.server().supply(() -> {
@@ -212,10 +217,26 @@ public final class GameTools {
                     return ToolResult.ok("Warned " + name + ".");
                 });
                 case "kick" -> run(("kick " + name + " " + reason).strip(), context);
-                case "ban" -> run(("ban " + name + " " + reason).strip(), context);
+                case "ban" -> minutes == 0 ? run(("ban " + name + " " + reason).strip(), context)
+                        : run(("ban " + name + " " + reason).strip(), context).thenCompose(r -> r.error() ? CompletableFuture.completedFuture(r)
+                        : console.server().supply(() -> until(name, minutes, r)));
                 default -> run("pardon " + name, context);
             };
         }
+    }
+
+    /** The vanilla ban command bans for good; this puts an end on the ban it just made. */
+    private ToolResult until(String name, int minutes, ToolResult banned) {
+        UserBanList bans = console.server().get().getPlayerList().getBans();
+        for (UserBanListEntry e : List.copyOf(bans.getEntries())) {
+            if (e.getUser() != null && name.equalsIgnoreCase(e.getUser().name())) {
+                Date end = new Date(System.currentTimeMillis() + minutes * 60_000L);
+                bans.add(new UserBanListEntry(e.getUser(), e.getCreated(), e.getSource(), end, e.getReason()));
+                return ToolResult.ok(banned.text() + "\nThe ban ends in " + minutes + " minutes ("
+                        + end.toInstant().toString().substring(0, 16).replace('T', ' ') + " UTC).");
+            }
+        }
+        return ToolResult.error(banned.text() + "\nCould not find the ban to set its end; it is for good. Unban by hand.");
     }
 
     private final class WorldRule extends SimpleTool {

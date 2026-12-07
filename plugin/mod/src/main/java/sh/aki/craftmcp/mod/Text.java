@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.fabric;
+package sh.aki.craftmcp.mod;
 
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;

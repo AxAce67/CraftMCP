@@ -1,4 +1,4 @@
-package sh.aki.craftmcp.fabric;
+package sh.aki.craftmcp.mod;
 
 import net.kyori.adventure.audience.Audience;
 import net.minecraft.commands.CommandSourceStack;

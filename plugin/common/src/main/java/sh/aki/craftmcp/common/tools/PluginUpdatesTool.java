@@ -30,21 +30,28 @@ public final class PluginUpdatesTool extends SimpleTool {
     private final List<String> loaders;
     private final String gameVersion;
     private final Modrinth modrinth;
+    private final String noun;
+
+    public PluginUpdatesTool(Path pluginsDir, List<String> loaders, String gameVersion, Modrinth modrinth) {
+        this(pluginsDir, loaders, gameVersion, modrinth, "plugin");
+    }
 
     /**
      * @param loaders     Modrinth loaders the jars run on, e.g. paper, spigot, bukkit
      * @param gameVersion the Minecraft version to find updates for, or null for any (a proxy)
+     * @param noun        "plugin" or "mod": what the jars are, in the tool's name and texts
      */
-    public PluginUpdatesTool(Path pluginsDir, List<String> loaders, String gameVersion, Modrinth modrinth) {
-        super("plugin_updates", Level.READ, "Checks Modrinth for newer versions of the installed plugins (for this"
-                + (gameVersion == null ? "" : " Minecraft version and") + " server software). Lists each plugin jar"
+    public PluginUpdatesTool(Path pluginsDir, List<String> loaders, String gameVersion, Modrinth modrinth, String noun) {
+        super(noun + "_updates", Level.READ, "Checks Modrinth for newer versions of the installed " + noun + "s (for this"
+                + (gameVersion == null ? "" : " Minecraft version and") + " server software). Lists each " + noun + " jar"
                 + " with its installed and latest version and a link, and the jars Modrinth does not know (from"
                 + " elsewhere, or built locally). Only the SHA-1 hashes of the jars are sent to Modrinth. Update"
-                + " with install_plugin.", Schema.object().build());
+                + " with install_" + noun + ".", Schema.object().build());
         this.pluginsDir = pluginsDir;
         this.loaders = List.copyOf(loaders);
         this.gameVersion = gameVersion;
         this.modrinth = modrinth;
+        this.noun = noun;
     }
 
     @Override
@@ -54,10 +61,10 @@ public final class PluginUpdatesTool extends SimpleTool {
             try {
                 jars = Modrinth.jars(pluginsDir);
             } catch (IOException e) {
-                return ToolResult.error("Could not read the plugins folder: " + e.getMessage());
+                return ToolResult.error("Could not read the " + noun + "s folder: " + e.getMessage());
             }
             if (jars.isEmpty()) {
-                return ToolResult.ok("There are no plugin jars in " + pluginsDir.getFileName() + "/.");
+                return ToolResult.ok("There are no " + noun + " jars in " + pluginsDir.getFileName() + "/.");
             }
             try {
                 return ToolResult.ok(check(jars));
@@ -115,7 +122,7 @@ public final class PluginUpdatesTool extends SimpleTool {
             if (newest != null && !newest.get("id").getAsString().equals(installed.get("id").getAsString())
                     && newest.get("date_published").getAsString().compareTo(installed.get("date_published").getAsString()) > 0) {
                 outdated.add(String.format(Locale.ROOT, "%s (%s, project %s): %s -> %s, released %s,"
-                                + " https://modrinth.com/plugin/%s/version/%s", name, file, slug, have,
+                                + " https://modrinth.com/" + noun + "/%s/version/%s", name, file, slug, have,
                         newest.get("version_number").getAsString(),
                         newest.get("date_published").getAsString().substring(0, 10), slug,
                         newest.get("version_number").getAsString()));

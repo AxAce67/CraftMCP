@@ -12,7 +12,7 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
                        int perMinute, List<String> allowedFiles, List<String> deniedFiles, int maxFileKb,
                        List<String> dangerousCommands, int outputTicks, int approvalSeconds, int keepBackups,
                        int keepWorldBackups, java.time.LocalTime dailyBackupAt, List<String> dailyBackupWorlds,
-                       ObjectStore.Config storage, int storageKeep, List<String> warnings) {
+                       ObjectStore.Config storage, int storageKeep, int blockLogDays, List<String> warnings) {
 
     /** The config file, whatever reads it: dotted paths such as {@code relay.url}. */
     public interface Source {
@@ -91,6 +91,9 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
             }
         }
         int keepWorlds = Math.max(1, c.getInt("world-backups.keep", 5));
+        // CraftMCP's own record of block changes, where CoreProtect is not installed; 0 days turns it off
+        int blockLogDays = "false".equalsIgnoreCase(c.getString("block-log.enabled", "true").trim()) ? 0
+                : Math.max(0, Math.min(365, c.getInt("block-log.keep-days", 30)));
         return new Settings(c.getString("language", "auto"), url, token, name, Set.copyOf(allowed),
                 Math.max(1, c.getInt("calls-per-minute", 60)),
                 c.getStringList("files.allowed"), c.getStringList("files.denied"),
@@ -98,6 +101,7 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
                 c.getStringList("commands.dangerous"), Math.max(1, c.getInt("commands.output-ticks", 10)),
                 Math.max(5, c.getInt("approval.timeout-seconds", 90)), Math.max(1, c.getInt("backups.keep", 100)),
                 keepWorlds, daily, c.getStringList("world-backups.worlds"),
-                storage, Math.max(1, c.getInt("world-backups.storage.keep", keepWorlds)), List.copyOf(warnings));
+                storage, Math.max(1, c.getInt("world-backups.storage.keep", keepWorlds)), blockLogDays,
+                List.copyOf(warnings));
     }
 }
