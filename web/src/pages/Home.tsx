@@ -81,7 +81,7 @@ function HeroDemo() {
   const [picked, setPicked] = useState(0);
   useEffect(() => {
     if (auto) return;
-    const id = setTimeout(() => setAuto(true), 20_000);
+    const id = setTimeout(() => setAuto(true), 10_000);
     return () => clearTimeout(id);
   }, [auto, picked]);
   const sc = SCENARIOS[i];
