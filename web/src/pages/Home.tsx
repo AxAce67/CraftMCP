@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Download, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -77,6 +77,13 @@ function HeroDemo() {
   const [paused, setPaused] = useState(false);
   // Moves on when the fill behind the current tab has grown across it (paused while the pointer is over the demo).
   const next = () => { if (auto) setI((n) => (n + 1) % SCENARIOS.length); };
+  // After a tab is picked, the demo waits a while, then starts moving on again from that tab.
+  const [picked, setPicked] = useState(0);
+  useEffect(() => {
+    if (auto) return;
+    const id = setTimeout(() => setAuto(true), 20_000);
+    return () => clearTimeout(id);
+  }, [auto, picked]);
   const sc = SCENARIOS[i];
   const step = 0.45;
   return (
@@ -87,7 +94,7 @@ function HeroDemo() {
             key={s.id}
             role="tab"
             aria-selected={n === i}
-            onClick={() => { setI(n); setAuto(false); }}
+            onClick={() => { setI(n); setAuto(false); setPicked((k) => k + 1); }}
             className={cx('relative shrink-0 overflow-hidden rounded-md px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors',
               n === i ? 'bg-card text-fg shadow-[0_0_0_1px_var(--line-strong)]' : 'text-muted hover:text-fg')}
           >
