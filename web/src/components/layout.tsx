@@ -112,13 +112,13 @@ export function SiteFooter() {
     <footer className="relative overflow-hidden border-t border-line bg-subtle">
       <div className="mx-auto grid max-w-[1120px] gap-10 px-5 pt-16 sm:px-8 md:grid-cols-[1fr_auto]">
         <div>
-          <div className="flex h-6 items-center"><Wordmark /></div>
+          <div className="h-5"><Wordmark /></div>
           <p className="mt-4 max-w-xs text-[13.5px] leading-6 text-muted">{t('footer.tagline')}</p>
         </div>
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16">
           {columns.map((c) => (
             <div key={c.title}>
-              <p className="flex h-6 items-center font-mono text-[11px] font-medium tracking-[0.08em] text-fg/50 uppercase">{c.title}</p>
+              <p className="h-5 pt-px font-mono text-[11px] leading-none font-medium tracking-[0.08em] text-fg/50 uppercase">{c.title}</p>
               <ul className="mt-4 space-y-2">
                 {c.links.map((l) => (
                   <li key={l.label}>
