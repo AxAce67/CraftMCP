@@ -5,7 +5,7 @@ import type { LegalText } from '../legal/types';
 import { GITHUB } from '../components/layout';
 import { cx } from '../components/ui';
 
-const UPDATED = '2026-12-06';
+const UPDATED = '2026-12-07';
 const ISSUES = `${GITHUB}/issues`;
 
 // Each language is loaded when its page is first shown.

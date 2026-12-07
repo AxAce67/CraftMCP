@@ -1,13 +1,14 @@
 import type { Pool } from 'pg';
 
 /** The date of the terms and privacy policy people agree to (web/src/pages/Legal.tsx shows the same date). */
-export const TERMS_VERSION = '2026-12-06';
+export const TERMS_VERSION = '2026-12-07';
 
 /**
  * Accounts made before the first-time setup existed agreed by signing in: the sign-in page said that continuing
- * meant agreeing to the terms of TERMS_VERSION. They are recorded as such instead of being asked again.
+ * meant agreeing to the terms of FIRST_VERSION. They are recorded as such (and asked again only for newer terms).
  */
 const SETUP_STARTED = '2026-12-06T17:00:00Z';
+const FIRST_VERSION = '2026-12-06';
 
 export interface Profile {
   termsAcceptedAt: Date | null;
@@ -31,7 +32,7 @@ export class ProfileStore {
       `insert into craftmcp_profile (owner_id, terms_version, terms_accepted_at, terms_how)
        select id, $1, "createdAt", 'signed in before the setup' from "user" where "createdAt" < $2
        on conflict (owner_id) do nothing`,
-      [TERMS_VERSION, SETUP_STARTED]);
+      [FIRST_VERSION, SETUP_STARTED]);
   }
 
   async get(owner: string): Promise<Profile> {

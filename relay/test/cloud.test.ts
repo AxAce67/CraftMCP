@@ -436,14 +436,15 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect(list.map((p: { name: string }) => p.name)).toEqual(['Survival']);
   });
 
-  it('counts accounts from before the setup as having agreed when they signed in', async () => {
+  it('counts accounts from before the setup as having agreed to the first terms', async () => {
     const cookie = await signIn('olivia@example.com');
     const me = await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie } })).json();
     await cloud.db.query(`update "user" set "createdAt" = '2026-12-01' where id = $1`, [me.id]);
     await cloud.db.query(`delete from craftmcp_profile where owner_id = $1`, [me.id]);
     await new ProfileStore(cloud.db).migrate();
     const after = await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie } })).json();
-    expect(after.onboarded).toBe(true);
+    // they agreed to the first terms, so they are asked about the newer ones
+    expect(after.onboarded).toBe(false);
     expect(new Date(after.termsAcceptedAt).toISOString()).toBe('2026-12-01T00:00:00.000Z');
   });
 

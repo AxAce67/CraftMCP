@@ -10,7 +10,7 @@ const en: LegalText = {
     lead: 'These terms govern your use of CraftMCP (the "service"), provided at craftmcp.aki.sh by AxAce67 (the "operator"). By using the service you agree to these terms.',
     sections: [
       { title: 'Your account', body: [
-        'You sign in with a code sent to your email address, or with Discord.',
+        'You sign in with a code sent to your email address, a passkey, or your Discord, GitHub or Google account.',
         'You are responsible for your account. The operator is not responsible for what happens when someone else uses it.',
       ] },
       { title: 'Price and preview', body: [
@@ -29,9 +29,14 @@ const en: LegalText = {
         'Pretend to be someone else',
         'Anything else that the operator finds disrupts the service',
       ]] },
-      { title: 'AI clients', body: [
+      { title: 'AI clients and other services', body: [
         'AI clients such as Claude and ChatGPT are third-party services, covered by their own terms and privacy policies.',
+        'Signing in with Discord, GitHub or Google, and notifications sent to Discord, are also covered by the terms of those services.',
         'The operator does not guarantee that what an AI says or does is correct.',
+      ] },
+      { title: 'Approvals and notifications', body: [
+        'Dangerous commands can be approved in game, in the console or on the dashboard. You are responsible for the results of what you approve.',
+        'Notifications (Discord, email) are not guaranteed to arrive, or to arrive on time. A waiting command does not run without an answer, but do not rely on notifications alone for important decisions.',
       ] },
       { title: 'Suspension and deletion', body: [
         'If you break these terms, the operator may suspend your use and delete your account without notice.',
@@ -61,20 +66,26 @@ const en: LegalText = {
     lead: 'This page explains what information the operator, AxAce67, keeps when you use CraftMCP (craftmcp.aki.sh, the "service"), why, and for how long.',
     sections: [
       { title: 'What we keep', body: [[
-        'Account: your email address and when you signed up. If you sign in with Discord: your Discord user ID, display name, avatar and email address',
+        'Account: your email address, display name and when you signed up',
+        'Other accounts: if you sign in with or connect Discord, GitHub or Google, your user ID, display name, avatar and email address there',
+        'Passkeys: the public key, its name and when it was added (fingerprints, faces and other biometrics never leave your device and are never sent to us)',
+        'Agreement to the terms: which version you agreed to, when, and from which IP address',
         'Sessions: a session cookie, and the IP address and browser (user agent) you signed in from',
         'Connected servers: name, server software and version, when it was last connected, the list of tools it offers, and its connection token (stored hashed)',
         'AI apps: the name of each AI client you allowed, the grant, and its access tokens',
         'Activity: when, on which server, which tool was called by which AI, whether it worked and how long it took',
+        'Notification settings: your Discord webhook URL, what to be told about, and the language',
       ]] },
       { title: 'What we do not keep', body: [
         'What passes between the AI and your server (log lines, config file contents, command output and so on) goes through the service but is never stored or logged.',
-        'There are no passwords. You sign in with a one-time code sent by email, or with Discord.',
+        'There are no passwords. You sign in with a one-time code sent by email, a passkey or another account.',
+        'What an AI asks you to approve (a command, for example) is only kept in memory while it waits, and is never stored. If notifications are on, it is included in them.',
       ] },
       { title: 'Why', body: [[
         'To provide the service and check that you are who signs in',
         'To show your servers and activity in the dashboard',
         'To prevent abuse and deal with failures',
+        'To send the notifications you turned on (waiting approvals, servers going offline)',
         'To tell you about important changes, such as new terms or the service shutting down',
       ]] },
       { title: 'How long', body: [
@@ -83,14 +94,14 @@ const en: LegalText = {
       ] },
       { title: 'Sharing', body: [
         'We do not give your information to anyone else without your consent, unless the law requires it.',
-        'The service runs on servers rented from a hosting provider. If you sign in with Discord, we receive the information above from Discord. Sign-in emails are sent from a mail server the operator runs.',
+        'The service runs on servers rented from a hosting provider. If you sign in with Discord, GitHub or Google, we receive the information above from that service. If you turn on Discord notifications, the server name, the AI app’s name and what it asks to do are sent to Discord through the webhook you gave. Sign-in and notification emails are sent from a mail server the operator runs.',
         'What reaches your AI client depends on what you allow on your server. Information that reaches an AI client is handled under that provider’s privacy policy.',
       ] },
       { title: 'Cookies', body: [
         'We only use a cookie that keeps you signed in, and your browser’s storage to remember your language. There are no ads and no analytics tools.',
       ] },
       { title: 'Security', body: [
-        'All traffic is encrypted with HTTPS. Connection tokens are stored hashed, and administrative access to the database is only allowed over restricted paths. The plugin hides secret values, such as passwords and tokens, before anything reaches the AI.',
+        'All traffic is encrypted with HTTPS. Connection tokens are stored hashed, and administrative access to the database is only allowed over restricted paths. The plugin hides secret values, such as passwords and tokens, before anything reaches the AI. For passkeys, only the public key is stored.',
       ] },
       { title: 'Your requests', body: [
         'You can see and delete most of this information in the dashboard. For anything else, such as access, correction or deletion requests, contact us as below.',

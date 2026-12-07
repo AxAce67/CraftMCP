@@ -10,7 +10,7 @@ const es: LegalText = {
     lead: 'Estos términos regulan el uso de CraftMCP (el «servicio»), que AxAce67 (el «operador») ofrece en craftmcp.aki.sh. Al usar el servicio aceptas estos términos.',
     sections: [
       { title: 'Tu cuenta', body: [
-        'Inicias sesión con un código enviado a tu dirección de correo o con Discord.',
+        'Inicias sesión con un código enviado a tu dirección de correo, con una llave de acceso o con tu cuenta de Discord, GitHub o Google.',
         'Eres responsable de tu cuenta. El operador no se hace responsable de lo que ocurra si otra persona la usa.',
       ] },
       { title: 'Precio y versión preliminar', body: [
@@ -29,9 +29,14 @@ const es: LegalText = {
         'Hacerte pasar por otra persona',
         'Cualquier otra cosa que el operador considere que perjudica el servicio',
       ]] },
-      { title: 'Clientes de IA', body: [
+      { title: 'Clientes de IA y otros servicios', body: [
         'Los clientes de IA como Claude y ChatGPT son servicios de terceros, sujetos a sus propios términos y políticas de privacidad.',
+        'El inicio de sesión con Discord, GitHub o Google y las notificaciones enviadas a Discord también están sujetos a los términos de esos servicios.',
         'El operador no garantiza que lo que una IA diga o haga sea correcto.',
+      ] },
+      { title: 'Aprobaciones y notificaciones', body: [
+        'Los comandos peligrosos pueden aprobarse en el juego, en la consola o en el panel. Eres responsable de los resultados de lo que apruebes.',
+        'No se garantiza que las notificaciones (Discord, correo) lleguen, ni que lleguen a tiempo. Un comando pendiente no se ejecuta sin respuesta, pero no dependas solo de las notificaciones para decisiones importantes.',
       ] },
       { title: 'Suspensión y eliminación', body: [
         'Si incumples estos términos, el operador puede suspender tu uso y eliminar tu cuenta sin previo aviso.',
@@ -61,20 +66,26 @@ const es: LegalText = {
     lead: 'Esta página explica qué información guarda el operador, AxAce67, cuando usas CraftMCP (craftmcp.aki.sh, el «servicio»), por qué y durante cuánto tiempo.',
     sections: [
       { title: 'Qué guardamos', body: [[
-        'Cuenta: tu dirección de correo y la fecha de registro. Si inicias sesión con Discord: tu ID de usuario de Discord, nombre visible, avatar y dirección de correo',
+        'Cuenta: tu dirección de correo, tu nombre visible y la fecha de registro',
+        'Otras cuentas: si inicias sesión con Discord, GitHub o Google, o las conectas, tu ID de usuario, nombre visible, avatar y dirección de correo en ese servicio',
+        'Llaves de acceso: la clave pública, su nombre y cuándo se añadió (las huellas, la cara y otros datos biométricos nunca salen de tu dispositivo ni se nos envían)',
+        'Aceptación de los términos: qué versión aceptaste, cuándo y desde qué dirección IP',
         'Sesiones: una cookie de sesión, y la dirección IP y el navegador (user agent) desde los que iniciaste sesión',
         'Servidores conectados: nombre, software del servidor y versión, cuándo se conectó por última vez, la lista de herramientas que ofrece y su token de conexión (guardado como hash)',
         'Apps de IA: el nombre de cada cliente de IA que autorizaste, la autorización y sus tokens de acceso',
         'Actividad: cuándo, en qué servidor, qué herramienta llamó qué IA, si funcionó y cuánto tardó',
+        'Configuración de notificaciones: la URL de tu webhook de Discord, de qué quieres enterarte y el idioma',
       ]] },
       { title: 'Qué no guardamos', body: [
         'Lo que pasa entre la IA y tu servidor (líneas de registro, contenido de archivos de configuración, salida de comandos, etc.) atraviesa el servicio, pero nunca se guarda ni se registra.',
-        'No hay contraseñas. Inicias sesión con un código de un solo uso enviado por correo o con Discord.',
+        'No hay contraseñas. Inicias sesión con un código de un solo uso enviado por correo, con una llave de acceso o con otra cuenta.',
+        'Lo que una IA te pide aprobar (un comando, por ejemplo) solo se mantiene en memoria mientras espera y nunca se guarda. Si tienes las notificaciones activadas, se incluye en ellas.',
       ] },
       { title: 'Para qué', body: [[
         'Para ofrecer el servicio y comprobar que eres tú quien inicia sesión',
         'Para mostrar tus servidores y tu actividad en el panel',
         'Para evitar abusos y resolver fallos',
+        'Para enviarte las notificaciones que activaste (aprobaciones pendientes, servidores desconectados)',
         'Para informarte de cambios importantes, como nuevos términos o el cierre del servicio',
       ]] },
       { title: 'Durante cuánto tiempo', body: [
@@ -83,14 +94,14 @@ const es: LegalText = {
       ] },
       { title: 'Cesión a terceros', body: [
         'No damos tu información a nadie sin tu consentimiento, salvo que la ley lo exija.',
-        'El servicio funciona en servidores alquilados a un proveedor de alojamiento. Si inicias sesión con Discord, recibimos de Discord la información indicada arriba. Los correos de inicio de sesión se envían desde un servidor de correo que gestiona el operador.',
+        'El servicio funciona en servidores alquilados a un proveedor de alojamiento. Si inicias sesión con Discord, GitHub o Google, recibimos de ese servicio la información indicada arriba. Si activas las notificaciones de Discord, el nombre del servidor, el nombre de la app de IA y lo que pide hacer se envían a Discord a través del webhook que indicaste. Los correos de inicio de sesión y de notificación se envían desde un servidor de correo que gestiona el operador.',
         'Lo que llega a tu cliente de IA depende de lo que permitas en tu servidor. La información que llega a un cliente de IA se trata según la política de privacidad de ese proveedor.',
       ] },
       { title: 'Cookies', body: [
         'Solo usamos una cookie que mantiene tu sesión iniciada y el almacenamiento de tu navegador para recordar tu idioma. No hay anuncios ni herramientas de analítica.',
       ] },
       { title: 'Seguridad', body: [
-        'Todo el tráfico se cifra con HTTPS. Los tokens de conexión se guardan como hash, y el acceso administrativo a la base de datos solo se permite por vías restringidas. El plugin oculta los valores secretos, como contraseñas y tokens, antes de que nada llegue a la IA.',
+        'Todo el tráfico se cifra con HTTPS. Los tokens de conexión se guardan como hash, y el acceso administrativo a la base de datos solo se permite por vías restringidas. El plugin oculta los valores secretos, como contraseñas y tokens, antes de que nada llegue a la IA. De las llaves de acceso solo se guarda la clave pública.',
       ] },
       { title: 'Tus solicitudes', body: [
         'Puedes ver y eliminar la mayor parte de esta información en el panel. Para cualquier otra cosa, como solicitudes de acceso, rectificación o supresión, contáctanos como se indica abajo.',

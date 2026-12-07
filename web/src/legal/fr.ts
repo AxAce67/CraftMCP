@@ -10,7 +10,7 @@ const fr: LegalText = {
     lead: 'Les présentes conditions régissent votre utilisation de CraftMCP (le « service »), fourni sur craftmcp.aki.sh par AxAce67 (l’« opérateur »). En utilisant le service, vous acceptez ces conditions.',
     sections: [
       { title: 'Votre compte', body: [
-        'Vous vous connectez avec un code envoyé à votre adresse e-mail, ou avec Discord.',
+        'Vous vous connectez avec un code envoyé à votre adresse e-mail, une clé d’accès, ou votre compte Discord, GitHub ou Google.',
         'Vous êtes responsable de votre compte. L’opérateur n’est pas responsable de ce qui se passe lorsqu’une autre personne l’utilise.',
       ] },
       { title: 'Prix et préversion', body: [
@@ -29,9 +29,14 @@ const fr: LegalText = {
         'Vous faire passer pour quelqu’un d’autre',
         'Tout autre comportement que l’opérateur juge nuisible au service',
       ]] },
-      { title: 'Clients IA', body: [
+      { title: 'Clients IA et autres services', body: [
         'Les clients IA tels que Claude et ChatGPT sont des services tiers, soumis à leurs propres conditions et politiques de confidentialité.',
+        'La connexion avec Discord, GitHub ou Google, ainsi que les notifications envoyées sur Discord, sont également soumises aux conditions de ces services.',
         'L’opérateur ne garantit pas que ce qu’une IA dit ou fait soit correct.',
+      ] },
+      { title: 'Approbations et notifications', body: [
+        'Les commandes dangereuses peuvent être approuvées en jeu, dans la console ou dans le tableau de bord. Vous êtes responsable des conséquences de ce que vous approuvez.',
+        'Il n’est pas garanti que les notifications (Discord, e-mail) arrivent, ni qu’elles arrivent à temps. Une commande en attente ne s’exécute pas sans réponse, mais ne vous fiez pas aux seules notifications pour les décisions importantes.',
       ] },
       { title: 'Suspension et suppression', body: [
         'Si vous enfreignez ces conditions, l’opérateur peut suspendre votre utilisation et supprimer votre compte sans préavis.',
@@ -61,20 +66,26 @@ const fr: LegalText = {
     lead: 'Cette page explique quelles informations l’opérateur, AxAce67, conserve lorsque vous utilisez CraftMCP (craftmcp.aki.sh, le « service »), pourquoi, et pendant combien de temps.',
     sections: [
       { title: 'Ce que nous conservons', body: [[
-        'Compte : votre adresse e-mail et la date de votre inscription. Si vous vous connectez avec Discord : votre identifiant Discord, votre nom affiché, votre avatar et votre adresse e-mail',
+        'Compte : votre adresse e-mail, votre nom affiché et la date de votre inscription',
+        'Autres comptes : si vous vous connectez avec Discord, GitHub ou Google, ou les associez, votre identifiant, votre nom affiché, votre avatar et votre adresse e-mail sur ce service',
+        'Clés d’accès : la clé publique, son nom et sa date d’ajout (les empreintes, le visage et les autres données biométriques ne quittent jamais votre appareil et ne nous sont jamais envoyés)',
+        'Acceptation des conditions : la version acceptée, la date et l’adresse IP',
         'Sessions : un cookie de session, ainsi que l’adresse IP et le navigateur (user agent) depuis lesquels vous vous êtes connecté',
         'Serveurs connectés : nom, logiciel serveur et version, date de la dernière connexion, liste des outils proposés et jeton de connexion (stocké sous forme de hachage)',
         'Applications IA : le nom de chaque client IA que vous avez autorisé, l’autorisation et ses jetons d’accès',
         'Activité : quand, sur quel serveur, quel outil a été appelé par quelle IA, si l’appel a réussi et combien de temps il a pris',
+        'Paramètres des notifications : l’URL de votre webhook Discord, ce dont vous voulez être averti et la langue',
       ]] },
       { title: 'Ce que nous ne conservons pas', body: [
         'Ce qui transite entre l’IA et votre serveur (lignes de journal, contenu des fichiers de configuration, sortie des commandes, etc.) passe par le service, mais n’est jamais stocké ni journalisé.',
-        'Il n’y a pas de mot de passe. Vous vous connectez avec un code à usage unique envoyé par e-mail, ou avec Discord.',
+        'Il n’y a pas de mot de passe. Vous vous connectez avec un code à usage unique envoyé par e-mail, une clé d’accès ou un autre compte.',
+        'Ce qu’une IA vous demande d’approuver (une commande, par exemple) n’est gardé en mémoire que pendant l’attente et n’est jamais stocké. Si les notifications sont activées, il y figure.',
       ] },
       { title: 'Pourquoi', body: [[
         'Pour fournir le service et vérifier que c’est bien vous qui vous connectez',
         'Pour afficher vos serveurs et votre activité dans le tableau de bord',
         'Pour prévenir les abus et traiter les pannes',
+        'Pour envoyer les notifications que vous avez activées (approbations en attente, serveurs hors ligne)',
         'Pour vous informer de changements importants, comme de nouvelles conditions ou l’arrêt du service',
       ]] },
       { title: 'Combien de temps', body: [
@@ -83,14 +94,14 @@ const fr: LegalText = {
       ] },
       { title: 'Partage', body: [
         'Nous ne communiquons vos informations à personne sans votre consentement, sauf obligation légale.',
-        'Le service fonctionne sur des serveurs loués à un hébergeur. Si vous vous connectez avec Discord, nous recevons de Discord les informations indiquées ci-dessus. Les e-mails de connexion sont envoyés depuis un serveur de messagerie géré par l’opérateur.',
+        'Le service fonctionne sur des serveurs loués à un hébergeur. Si vous vous connectez avec Discord, GitHub ou Google, nous recevons de ce service les informations indiquées ci-dessus. Si vous activez les notifications Discord, le nom du serveur, le nom de l’application IA et ce qu’elle demande sont envoyés à Discord via le webhook que vous avez indiqué. Les e-mails de connexion et de notification sont envoyés depuis un serveur de messagerie géré par l’opérateur.',
         'Ce qui parvient à votre client IA dépend de ce que vous autorisez sur votre serveur. Les informations qui parviennent à un client IA sont traitées selon la politique de confidentialité de ce fournisseur.',
       ] },
       { title: 'Cookies', body: [
         'Nous utilisons uniquement un cookie qui vous garde connecté, et le stockage de votre navigateur pour mémoriser votre langue. Il n’y a ni publicité ni outil d’analyse d’audience.',
       ] },
       { title: 'Sécurité', body: [
-        'Tout le trafic est chiffré en HTTPS. Les jetons de connexion sont stockés sous forme de hachage, et l’accès administratif à la base de données n’est autorisé que par des chemins restreints. Le plugin masque les valeurs secrètes, comme les mots de passe et les jetons, avant que quoi que ce soit n’atteigne l’IA.',
+        'Tout le trafic est chiffré en HTTPS. Les jetons de connexion sont stockés sous forme de hachage, et l’accès administratif à la base de données n’est autorisé que par des chemins restreints. Le plugin masque les valeurs secrètes, comme les mots de passe et les jetons, avant que quoi que ce soit n’atteigne l’IA. Pour les clés d’accès, seule la clé publique est conservée.',
       ] },
       { title: 'Vos demandes', body: [
         'Vous pouvez consulter et supprimer la plupart de ces informations dans le tableau de bord. Pour toute autre demande, comme une demande d’accès, de rectification ou de suppression, contactez-nous comme indiqué ci-dessous.',
