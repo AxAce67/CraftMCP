@@ -1,14 +1,14 @@
 # Bien démarrer
 
-CraftMCP relie votre serveur Paper, Purpur ou Velocity à des assistants IA comme Claude et ChatGPT. L’installation prend environ cinq minutes.
+CraftMCP relie votre serveur Paper, Purpur, Folia ou Velocity à des assistants IA comme Claude et ChatGPT. L’installation prend environ cinq minutes.
 
-> Il faut Paper ou Purpur 1.20.6 – 26.x, ou Velocity 3.4 ou plus récent, et Java 21 ou plus récent (Velocity 4.x nécessite Java 25).
+> Il faut Paper, Purpur ou Folia 1.20.6 – 26.x, ou Velocity 3.4 ou plus récent, et Java 21 ou plus récent (Velocity 4.x nécessite Java 25).
 
 ## 1. Installer le plugin {#install}
 
 Téléchargez le jar depuis la [page de téléchargement](/download), placez-le dans le dossier `plugins/` du serveur et redémarrez le serveur.
 
-- Paper et Purpur : `CraftMCP-Paper-<version>.jar`
+- Paper, Purpur et Folia : `CraftMCP-Paper-<version>.jar`
 - Velocity : `CraftMCP-Velocity-<version>.jar` (voir [Réseaux Velocity](/docs/velocity))
 
 Au premier démarrage, CraftMCP crée `plugins/CraftMCP/config.yml`. Inutile de modifier quoi que ce soit pour l’instant.

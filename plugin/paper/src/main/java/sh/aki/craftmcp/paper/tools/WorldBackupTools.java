@@ -137,7 +137,10 @@ public final class WorldBackupTools {
             Map<World, Boolean> autosave = new LinkedHashMap<>();
             for (World w : Bukkit.getWorlds()) {
                 if (only.isEmpty() || only.stream().anyMatch(n -> n.equalsIgnoreCase(w.getName()))) {
-                    w.save();
+                    if (!sh.aki.craftmcp.paper.Tasks.FOLIA) {
+                        // Folia saves region by region and cannot save a whole world on request
+                        w.save();
+                    }
                     autosave.put(w, w.isAutoSave());
                     w.setAutoSave(false);
                 }
@@ -163,8 +166,11 @@ public final class WorldBackupTools {
                         s.append("Could not back up ").append(w.getName()).append(": ").append(e.getMessage()).append('\n');
                     }
                 }
+                if (sh.aki.craftmcp.paper.Tasks.FOLIA) {
+                    s.append("(Folia can't save a world on request, so this holds what was last auto-saved.)");
+                }
                 return failed ? ToolResult.error(s.toString().strip()) : ToolResult.ok(s.toString().strip());
-            }).whenComplete((r, e) -> Bukkit.getScheduler().runTask(plugin, () -> autosave.forEach(World::setAutoSave)));
+            }).whenComplete((r, e) -> sh.aki.craftmcp.paper.Tasks.global(plugin, () -> autosave.forEach(World::setAutoSave)));
         }).whenComplete((r, e) -> running.set(false));
     }
 

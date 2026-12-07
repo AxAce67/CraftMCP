@@ -1,14 +1,14 @@
 # 시작하기
 
-CraftMCP는 Paper, Purpur, Velocity 서버를 Claude나 ChatGPT 같은 AI 어시스턴트에 연결합니다. 준비는 5분 정도면 끝납니다.
+CraftMCP는 Paper, Purpur, Folia, Velocity 서버를 Claude나 ChatGPT 같은 AI 어시스턴트에 연결합니다. 준비는 5분 정도면 끝납니다.
 
-> Paper 또는 Purpur 1.20.6 – 26.x, 또는 Velocity 3.4 이상과 Java 21 이상이 필요합니다(Velocity 4.x는 Java 25).
+> Paper, Purpur 또는 Folia 1.20.6 – 26.x, 또는 Velocity 3.4 이상과 Java 21 이상이 필요합니다(Velocity 4.x는 Java 25).
 
 ## 1. 플러그인 설치 {#install}
 
 [다운로드 페이지](/download)에서 jar를 받아 서버의 `plugins/` 폴더에 넣고 서버를 재시작합니다.
 
-- Paper, Purpur: `CraftMCP-Paper-<버전>.jar`
+- Paper, Purpur, Folia: `CraftMCP-Paper-<버전>.jar`
 - Velocity: `CraftMCP-Velocity-<버전>.jar` ([Velocity 네트워크](/docs/velocity) 참고)
 
 처음 시작하면 CraftMCP가 `plugins/CraftMCP/config.yml`을 만듭니다. 지금은 아무것도 바꾸지 않아도 됩니다.

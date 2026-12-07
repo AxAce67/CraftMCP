@@ -48,7 +48,7 @@ public final class CommandTool extends BaseTool {
         String command = stripSlash(Schema.string(args, "command", ""));
         List<String> output = Collections.synchronizedList(new ArrayList<>());
         CompletableFuture<ToolResult> result = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        sh.aki.craftmcp.paper.Tasks.global(plugin, () -> {
             CommandSender sender = Bukkit.createCommandSender(c -> output.add(PlainTextComponentSerializer.plainText().serialize(c)));
             boolean known;
             try {
@@ -58,7 +58,7 @@ public final class CommandTool extends BaseTool {
                 return;
             }
             plugin.getLogger().info("AI (" + context.client() + ") ran: " + command);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            sh.aki.craftmcp.paper.Tasks.later(plugin, () -> {
                 String text = String.join("\n", output);
                 if (!known && text.isBlank()) {
                     result.complete(ToolResult.error("Unknown command: " + command));

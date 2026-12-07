@@ -54,7 +54,7 @@ try {
   check('server_status', /TPS .*\d/.test(text(await call('server_status'))));
   check('read_logs finds the startup line', text(await call('read_logs', { contains: 'Done (' })).includes('Done'));
   const perf = text(await call('performance'));
-  check('performance shows tick times and GC', /median .* ms/.test(perf) && perf.includes('Garbage collection'), perf.split('\n')[1]);
+  check('performance shows tick times and GC', /median .* ms|TPS by region/.test(perf) && perf.includes('Garbage collection'), perf.split('\n')[1]);
   const worlds = text(await call('world_stats', { world: 'world' }));
   check('world_stats counts what is loaded', /Loaded chunks: \d+/.test(worlds) && worlds.includes('randomTickSpeed'));
   check('list_plugins lists CraftMCP', text(await call('list_plugins')).includes('CraftMCP'));

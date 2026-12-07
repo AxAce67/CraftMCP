@@ -1,9 +1,10 @@
-# Downloads Paper $V into $DIR/paper.jar (checked against its SHA-256) unless it is already there.
+# Downloads Paper (or PROJECT=folia) $V into $DIR/paper.jar (checked against its SHA-256) unless it is already there.
 # Expects ROOT, V and UA to be set.
-DIR="$ROOT/run/e2e/$V"
+PROJECT="${PROJECT:-paper}"
+if [ "$PROJECT" = paper ]; then DIR="$ROOT/run/e2e/$V"; else DIR="$ROOT/run/e2e/$PROJECT-$V"; fi
 mkdir -p "$DIR"
 if [ ! -f "$DIR/paper.jar" ]; then
-  meta="$(curl -fsSL -A "$UA" "https://fill.papermc.io/v3/projects/paper/versions/$V/builds/latest")"
+  meta="$(curl -fsSL -A "$UA" "https://fill.papermc.io/v3/projects/$PROJECT/versions/$V/builds/latest")"
   url="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["url"])' <<<"$meta")"
   sha="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["checksums"]["sha256"])' <<<"$meta")"
   curl -fsSL -A "$UA" -o "$DIR/paper.jar.part" "$url"

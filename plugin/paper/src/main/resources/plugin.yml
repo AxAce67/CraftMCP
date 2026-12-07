@@ -2,6 +2,7 @@ name: CraftMCP
 version: '${version}'
 main: sh.aki.craftmcp.paper.CraftMcpPlugin
 api-version: '1.20.6'
+folia-supported: true
 description: Lets AI assistants manage this server through MCP, safely.
 authors: [AxAce67]
 website: https://github.com/AxAce67/CraftMCP

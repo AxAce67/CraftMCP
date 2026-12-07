@@ -5,7 +5,7 @@
 ## 入れ方 {#install}
 
 1. プロキシの `plugins/` に `CraftMCP-Velocity-<バージョン>.jar` を入れて、プロキシを再起動します。
-2. AI に使わせたい裏のサーバー（Paper・Purpur）に、それぞれ `CraftMCP-Paper-<バージョン>.jar` を入れます。
+2. AI に使わせたい裏のサーバー（Paper・Purpur・Folia）に、それぞれ `CraftMCP-Paper-<バージョン>.jar` を入れます。
 3. プロキシと、裏のサーバーのそれぞれで `/craftmcp pair` を実行します。
 
 プロキシの設定は `plugins/craftmcp/config.yml` です（Paper と違って小文字です）。

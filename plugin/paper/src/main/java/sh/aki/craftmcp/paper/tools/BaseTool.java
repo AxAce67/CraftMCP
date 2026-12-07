@@ -1,7 +1,6 @@
 package sh.aki.craftmcp.paper.tools;
 
 import com.google.gson.JsonObject;
-import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.tools.SimpleTool;
@@ -15,16 +14,8 @@ abstract class BaseTool extends SimpleTool {
         super(name, level, description, schema);
     }
 
-    /** Runs on the server thread and completes with the result. */
+    /** Runs on the server thread (the global region on Folia) and completes with the result. */
     static <T> CompletableFuture<T> onMain(Plugin plugin, Supplier<T> work) {
-        CompletableFuture<T> f = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            try {
-                f.complete(work.get());
-            } catch (RuntimeException e) {
-                f.completeExceptionally(e);
-            }
-        });
-        return f;
+        return sh.aki.craftmcp.paper.Tasks.supply(plugin, work);
     }
 }

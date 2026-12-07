@@ -5,7 +5,7 @@ En una red, el proxy y cada servidor de detrás se conectan por separado. La IA 
 ## Instalación {#install}
 
 1. Pon `CraftMCP-Velocity-<versión>.jar` en la carpeta `plugins/` del proxy y reinícialo.
-2. Pon `CraftMCP-Paper-<versión>.jar` en cada servidor de detrás (Paper, Purpur) que quieras que use la IA.
+2. Pon `CraftMCP-Paper-<versión>.jar` en cada servidor de detrás (Paper, Purpur, Folia) que quieras que use la IA.
 3. Ejecuta `/craftmcp pair` en el proxy y en cada servidor de detrás.
 
 La configuración del proxy es `plugins/craftmcp/config.yml` (en minúsculas, a diferencia de Paper).

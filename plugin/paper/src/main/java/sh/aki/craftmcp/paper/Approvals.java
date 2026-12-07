@@ -26,7 +26,7 @@ public final class Approvals extends ApprovalQueue {
 
     @Override
     protected void later(Runnable task, long millis) {
-        Bukkit.getScheduler().runTaskLater(plugin, task, Math.max(1, millis / 50));
+        sh.aki.craftmcp.paper.Tasks.later(plugin, task, Math.max(1, millis / 50));
     }
 
     @Override
@@ -62,7 +62,7 @@ public final class Approvals extends ApprovalQueue {
         if (Bukkit.isPrimaryThread()) {
             task.run();
         } else if (plugin.isEnabled()) {
-            Bukkit.getScheduler().runTask(plugin, task);
+            sh.aki.craftmcp.paper.Tasks.global(plugin, task);
         }
     }
 

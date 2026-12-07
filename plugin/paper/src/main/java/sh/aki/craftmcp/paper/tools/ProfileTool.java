@@ -18,7 +18,7 @@ import java.util.function.Function;
 /** Finds what makes the server slow: samples the server thread for a while, like spark's profiler. */
 public final class ProfileTool extends BaseTool {
 
-    private record Target(Thread thread, Function<String, String> owner) {
+    private record Target(java.util.function.Supplier<java.util.List<Thread>> threads, Function<String, String> owner) {
     }
 
     private final Plugin plugin;
@@ -46,12 +46,18 @@ public final class ProfileTool extends BaseTool {
             for (Plugin p : Bukkit.getPluginManager().getPlugins()) {
                 mains.put(p.getClass().getName(), p.getName());
             }
-            return new Target(Thread.currentThread(), StackProfiler.byPackage(mains));
+            Thread here = Thread.currentThread();
+            // Folia ticks regions on a pool of threads; the global region's thread does little.
+            java.util.function.Supplier<java.util.List<Thread>> threads = sh.aki.craftmcp.paper.Tasks.FOLIA
+                    ? () -> Thread.getAllStackTraces().keySet().stream()
+                            .filter(t -> t.getName().contains("Region Scheduler Thread")).toList()
+                    : () -> java.util.List.of(here);
+            return new Target(threads, StackProfiler.byPackage(mains));
         }).thenCompose(target -> {
             CompletableFuture<ToolResult> f = new CompletableFuture<>();
             Thread sampler = new Thread(() -> {
                 try {
-                    f.complete(ToolResult.ok(StackProfiler.profile(target.thread(), seconds * 1000L, 5, target.owner())));
+                    f.complete(ToolResult.ok(StackProfiler.profile(target.threads(), seconds * 1000L, 5, target.owner())));
                 } catch (InterruptedException e) {
                     f.complete(ToolResult.error("Interrupted."));
                 } catch (RuntimeException e) {

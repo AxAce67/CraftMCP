@@ -5,7 +5,7 @@
 ## 安裝 {#install}
 
 1. 將 `CraftMCP-Velocity-<版本>.jar` 放進代理的 `plugins/` 資料夾並重新啟動代理。
-2. 在每台希望 AI 使用的後端伺服器（Paper、Purpur）放入 `CraftMCP-Paper-<版本>.jar`。
+2. 在每台希望 AI 使用的後端伺服器（Paper、Purpur、Folia）放入 `CraftMCP-Paper-<版本>.jar`。
 3. 在代理和每台後端伺服器上分別執行 `/craftmcp pair`。
 
 代理的設定是 `plugins/craftmcp/config.yml`（和 Paper 不同，為小寫）。

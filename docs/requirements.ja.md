@@ -18,7 +18,7 @@ AI（MCP に対応したクライアント）が、自然言語の指示で Mine
   つないだときに自分のツール（名前・説明・入力の JSON Schema・権限レベル）を送る。中継はツールの中身を知らずに AI へ渡す。
   通信の形式は [protocol.md](protocol.md)。
 - 段階 1 は中継を自分のサーバーや PC で動かし、段階 2 で同じ中継をクラウドで動かす。
-- 対応サーバー: Paper / Purpur 1.20.6〜26.x、Velocity 3.3 以降。Spigot、Folia は対象外。
+- 対応サーバー: Paper / Purpur / Folia 1.20.6〜26.x、Velocity 3.3 以降。Spigot は対象外。
 
 ## 機能（段階 1: Paper プラグイン単体）
 

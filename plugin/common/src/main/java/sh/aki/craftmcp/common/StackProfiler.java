@@ -49,7 +49,19 @@ public final class StackProfiler {
      */
     public static String profile(Thread thread, long millis, int intervalMs, Function<String, String> owner)
             throws InterruptedException {
+        return profile(() -> List.of(thread), millis, intervalMs, owner);
+    }
+
+    /**
+     * Samples the threads that tick the server, looked up again every second (Folia has several, one per busy
+     * region at a time); each thread's stack counts as a sample.
+     */
+    public static String profile(java.util.function.Supplier<List<Thread>> threads, long millis, int intervalMs,
+                                 Function<String, String> owner) throws InterruptedException {
         ThreadMXBean mx = ManagementFactory.getThreadMXBean();
+        long[] ids = new long[0];
+        long lookedUp = 0;
+        int most = 0;
         int samples = 0;
         int busy = 0;
         Map<String, Integer> byOwner = new HashMap<>();
@@ -58,9 +70,17 @@ public final class StackProfiler {
         Map<String, Map<String, Integer>> pluginMethods = new HashMap<>();
         long end = System.nanoTime() + millis * 1_000_000L;
         while (System.nanoTime() < end) {
-            ThreadInfo info = mx.getThreadInfo(thread.threadId(), Integer.MAX_VALUE);
-            if (info == null) {
+            if (System.nanoTime() - lookedUp > 1_000_000_000L) {
+                ids = threads.get().stream().filter(Thread::isAlive).mapToLong(Thread::threadId).toArray();
+                most = Math.max(most, ids.length);
+                lookedUp = System.nanoTime();
+            }
+            if (ids.length == 0) {
                 return "The server thread is gone.";
+            }
+            for (ThreadInfo info : mx.getThreadInfo(ids, Integer.MAX_VALUE)) {
+            if (info == null) {
+                continue;
             }
             StackTraceElement[] stack = info.getStackTrace();
             samples++;
@@ -88,9 +108,10 @@ public final class StackProfiler {
                     }
                 }
             }
+            }
             Thread.sleep(intervalMs);
         }
-        return report(millis, samples, busy, byOwner, byCategory, hot, pluginMethods);
+        return report(millis, most, samples, busy, byOwner, byCategory, hot, pluginMethods);
     }
 
     private static boolean isIdle(StackTraceElement[] stack) {
@@ -134,11 +155,14 @@ public final class StackProfiler {
         return c.substring(c.lastIndexOf('.') + 1) + "." + f.getMethodName();
     }
 
-    private static String report(long millis, int samples, int busy, Map<String, Integer> byOwner,
+    private static String report(long millis, int threads, int samples, int busy, Map<String, Integer> byOwner,
                                  Map<String, Integer> byCategory, Map<String, Integer> hot,
                                  Map<String, Map<String, Integer>> pluginMethods) {
         StringBuilder s = new StringBuilder();
-        s.append(String.format(Locale.ROOT, "Sampled the server thread for %d s (%d samples).%n", millis / 1000, samples));
+        s.append(threads <= 1
+                ? String.format(Locale.ROOT, "Sampled the server thread for %d s (%d samples).%n", millis / 1000, samples)
+                : String.format(Locale.ROOT, "Sampled the %d threads that tick the regions for %d s (%d samples;"
+                + " busy time is the average over them).%n", threads, millis / 1000, samples));
         if (samples == 0) {
             return s.toString().strip();
         }

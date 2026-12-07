@@ -32,18 +32,19 @@ public final class InventoryTool extends BaseTool {
     @Override
     public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
         String name = Schema.string(args, "name", "").trim();
-        return onMain(plugin, () -> {
-            Player p = Bukkit.getPlayerExact(name);
-            if (p == null) {
-                return ToolResult.error(name + " is not online. Inventories can only be read while the player is on.");
-            }
-            StringBuilder s = new StringBuilder();
-            s.append("Inventory of ").append(p.getName()).append(":\n");
-            list(s, p.getInventory().getContents());
-            s.append("Ender chest:\n");
-            list(s, p.getEnderChest().getContents());
-            return ToolResult.ok(s.toString().strip());
-        });
+        ToolResult offline = ToolResult.error(name + " is not online. Inventories can only be read while the player is on.");
+        return onMain(plugin, () -> Bukkit.getPlayerExact(name)).thenCompose(p -> p == null
+                ? CompletableFuture.completedFuture(offline)
+                : sh.aki.craftmcp.paper.Tasks.on(plugin, p, () -> read(p), () -> offline));
+    }
+
+    private static ToolResult read(Player p) {
+        StringBuilder s = new StringBuilder();
+        s.append("Inventory of ").append(p.getName()).append(":\n");
+        list(s, p.getInventory().getContents());
+        s.append("Ender chest:\n");
+        list(s, p.getEnderChest().getContents());
+        return ToolResult.ok(s.toString().strip());
     }
 
     private static void list(StringBuilder s, ItemStack[] items) {

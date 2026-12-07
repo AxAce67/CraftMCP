@@ -1,14 +1,14 @@
 # 快速開始
 
-CraftMCP 會將你的 Paper、Purpur 或 Velocity 伺服器連接到 Claude、ChatGPT 等 AI 助理。準備工作大約 5 分鐘就能完成。
+CraftMCP 會將你的 Paper、Purpur、Folia 或 Velocity 伺服器連接到 Claude、ChatGPT 等 AI 助理。準備工作大約 5 分鐘就能完成。
 
-> 需要 Paper 或 Purpur 1.20.6 – 26.x，或 Velocity 3.4 以上，以及 Java 21 以上（Velocity 4.x 需要 Java 25）。
+> 需要 Paper、Purpur 或 Folia 1.20.6 – 26.x，或 Velocity 3.4 以上，以及 Java 21 以上（Velocity 4.x 需要 Java 25）。
 
 ## 1. 安裝外掛 {#install}
 
 從[下載頁面](/download)取得 jar，放進伺服器的 `plugins/` 資料夾，然後重新啟動伺服器。
 
-- Paper 和 Purpur：`CraftMCP-Paper-<版本>.jar`
+- Paper、Purpur 和 Folia：`CraftMCP-Paper-<版本>.jar`
 - Velocity：`CraftMCP-Velocity-<版本>.jar`（請參閱 [Velocity 網路](/docs/velocity)）
 
 第一次啟動時，CraftMCP 會建立 `plugins/CraftMCP/config.yml`。現在不需要修改任何內容。

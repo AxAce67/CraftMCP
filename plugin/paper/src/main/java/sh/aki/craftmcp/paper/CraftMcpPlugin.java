@@ -154,7 +154,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         }
         CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks());
         tools.add(command);
-        schedule = new ScheduleTools(command, message -> Bukkit.getScheduler().runTask(this,
+        schedule = new ScheduleTools(command, message -> sh.aki.craftmcp.paper.Tasks.global(this,
                 () -> Bukkit.broadcast(Component.text(message))), getLogger(),
                 getDataFolder().toPath().resolve("scheduled.json"));
         tools.addAll(schedule.tools());
@@ -254,7 +254,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 }
                 messages.send(sender, "backup.start");
                 worlds.backupNow(args.length > 1 ? List.of(args[1]) : List.of()).whenComplete((r, e) ->
-                        Bukkit.getScheduler().runTask(this, () -> messages.send(sender,
+                        sh.aki.craftmcp.paper.Tasks.global(this, () -> messages.send(sender,
                                 e != null || r.error() ? "backup.failed" : "backup.done", e != null ? e.getMessage() : r.text())));
             }
             case "reload" -> {
@@ -282,13 +282,13 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
             @Override
             public void code(String code, String url, int expiresIn) {
                 Component link = messages.get(sender, "pair.link", url).clickEvent(ClickEvent.openUrl(url));
-                Bukkit.getScheduler().runTask(CraftMcpPlugin.this,
+                sh.aki.craftmcp.paper.Tasks.global(CraftMcpPlugin.this,
                         () -> messages.send(sender, "pair.code", code, link, Math.max(1, expiresIn / 60)));
             }
 
             @Override
             public void paired(String token, String name, String account) {
-                Bukkit.getScheduler().runTask(CraftMcpPlugin.this, () -> {
+                sh.aki.craftmcp.paper.Tasks.global(CraftMcpPlugin.this, () -> {
                     pairing = null;
                     getConfig().set("relay.token", token);
                     saveConfig();
@@ -301,7 +301,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
 
             @Override
             public void failed(String message) {
-                Bukkit.getScheduler().runTask(CraftMcpPlugin.this, () -> {
+                sh.aki.craftmcp.paper.Tasks.global(CraftMcpPlugin.this, () -> {
                     pairing = null;
                     messages.send(sender, "pair.failed", message);
                 });

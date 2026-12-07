@@ -55,11 +55,19 @@ public final class GameTools {
         return v;
     }
 
+    /** Runs where the player is ticked (their region on Folia). */
     private CompletableFuture<ToolResult> onOnline(String name, java.util.function.Function<Player, ToolResult> work) {
-        return BaseTool.onMain(plugin, () -> {
-            Player p = Bukkit.getPlayerExact(name);
-            return p == null ? ToolResult.error(name + " is not online.") : work.apply(p);
-        });
+        ToolResult gone = ToolResult.error(name + " is not online.");
+        return BaseTool.onMain(plugin, () -> Bukkit.getPlayerExact(name)).thenCompose(p -> p == null
+                ? CompletableFuture.completedFuture(gone)
+                : sh.aki.craftmcp.paper.Tasks.on(plugin, p, () -> work.apply(p), () -> gone));
+    }
+
+    private void kick(Player p, Component why) {
+        sh.aki.craftmcp.paper.Tasks.on(plugin, p, () -> {
+            p.kick(why);
+            return null;
+        }, () -> null);
     }
 
     private final class Message extends BaseTool {
@@ -179,7 +187,8 @@ public final class GameTools {
                 }
                 return onMain(plugin, () -> Bukkit.getPlayerExact(player)).thenCompose(p -> p == null
                         ? CompletableFuture.completedFuture(ToolResult.error(player + " is not online."))
-                        : p.teleportAsync(to).thenApply(ok -> {
+                        : sh.aki.craftmcp.paper.Tasks.on(plugin, p, () -> p.teleportAsync(to),
+                                () -> CompletableFuture.completedFuture(false)).thenCompose(f -> f).thenApply(ok -> {
                             plugin.getLogger().info(source(context) + " teleported " + p.getName() + " to " + where(to));
                             return ok ? ToolResult.ok("Teleported " + p.getName() + " to " + where(to) + ".")
                                     : ToolResult.error("The teleport was cancelled (by another plugin?).");
@@ -241,7 +250,7 @@ public final class GameTools {
                         if (online == null) {
                             return ToolResult.error(name + " is not online.");
                         }
-                        online.kick(Component.text(reason.isEmpty() ? "Kicked" : reason));
+                        kick(online, Component.text(reason.isEmpty() ? "Kicked" : reason));
                         plugin.getLogger().info(source(context) + " kicked " + online.getName() + ": " + reason);
                         return ToolResult.ok("Kicked " + online.getName() + ".");
                     }
@@ -261,7 +270,7 @@ public final class GameTools {
                         Duration d = minutes == 0 ? null : Duration.ofMinutes(minutes);
                         op.ban(reason.isEmpty() ? null : reason, d, source(context));
                         if (online != null) {
-                            online.kick(Component.text(reason.isEmpty() ? "Banned" : reason));
+                            kick(online, Component.text(reason.isEmpty() ? "Banned" : reason));
                         }
                         plugin.getLogger().info(source(context) + " banned " + op.getName()
                                 + (d == null ? "" : " for " + minutes + " min") + ": " + reason);

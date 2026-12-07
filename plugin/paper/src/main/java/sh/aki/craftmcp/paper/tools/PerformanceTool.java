@@ -21,7 +21,7 @@ public final class PerformanceTool extends BaseTool {
     private final Plugin plugin;
 
     public PerformanceTool(Plugin plugin) {
-        super("performance", Level.READ, "Tick time of the last 100 ticks (median, 95th percentile, worst), TPS, garbage"
+        super("performance", Level.READ, "Tick time of the last 100 ticks (median, 95th percentile, worst; on Folia the TPS of each region), TPS, garbage"
                 + " collection, CPU load and threads. A tick over 50 ms means lag. For where the time goes, use"
                 + " world_stats; if the spark plugin is installed and commands are allowed, `spark profiler start"
                 + " --timeout 60` gives a full profile.", Schema.object().build());
@@ -36,6 +36,9 @@ public final class PerformanceTool extends BaseTool {
             Arrays.sort(ticks);
             double[] tps = Bukkit.getTPS();
             s.append(String.format(Locale.ROOT, "TPS (1m/5m/15m): %.1f / %.1f / %.1f%n", tps[0], tps[1], tps[2]));
+            if (sh.aki.craftmcp.paper.Tasks.FOLIA) {
+                s.append(regions());
+            }
             if (ticks.length > 0) {
                 int over = (int) Arrays.stream(ticks).filter(t -> t > 50_000_000L).count();
                 s.append(String.format(Locale.ROOT,
@@ -70,6 +73,40 @@ public final class PerformanceTool extends BaseTool {
             s.append("spark installed: ").append(Bukkit.getPluginManager().getPlugin("spark") != null);
             return ToolResult.ok(s.toString());
         });
+    }
+
+    /** Folia: each region ticks on its own, so the TPS where the worlds' spawns and the players are. */
+    private static String regions() {
+        java.lang.reflect.Method m;
+        try {
+            m = Bukkit.getServer().getClass().getMethod("getRegionTPS", org.bukkit.Location.class);
+        } catch (NoSuchMethodException e) {
+            return "";
+        }
+        StringBuilder s = new StringBuilder("TPS by region (Folia; 5s / 1m / 5m):\n");
+        java.util.Map<String, org.bukkit.Location> where = new java.util.LinkedHashMap<>();
+        for (org.bukkit.World w : Bukkit.getWorlds()) {
+            where.put(w.getName() + " spawn", w.getSpawnLocation());
+        }
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
+            if (where.size() >= 20) {
+                break;
+            }
+            where.put("near " + p.getName(), p.getLocation());
+        }
+        int shown = 0;
+        for (java.util.Map.Entry<String, org.bukkit.Location> e : where.entrySet()) {
+            try {
+                double[] tps = (double[]) m.invoke(Bukkit.getServer(), e.getValue());
+                if (tps != null && tps.length >= 4) {
+                    s.append(String.format(Locale.ROOT, "  %s: %.1f / %.1f / %.1f%n", e.getKey(), tps[0], tps[2], tps[3]));
+                    shown++;
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // that region is not loaded
+            }
+        }
+        return shown == 0 ? "TPS by region (Folia): no region is ticking right now\n" : s.toString();
     }
 
     private static double ms(long nanos) {

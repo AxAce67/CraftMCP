@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds everything and runs the end-to-end test (e2e/paper.e2e.mjs) against a real Paper server.
-#   scripts/e2e.sh [paper-version]   (default 1.21.11; JAVA=/path/to/java to pick a JDK)
+#   scripts/e2e.sh [paper-version]   (default 1.21.11; JAVA=/path/to/java to pick a JDK; PROJECT=folia for Folia)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 V="${1:-1.21.11}"

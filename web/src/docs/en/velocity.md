@@ -5,7 +5,7 @@ On a network, the proxy and each backend server are connected separately. The AI
 ## Install {#install}
 
 1. Put `CraftMCP-Velocity-<version>.jar` into the proxy's `plugins/` folder and restart the proxy.
-2. Put `CraftMCP-Paper-<version>.jar` into each backend server (Paper, Purpur) you want the AI to use.
+2. Put `CraftMCP-Paper-<version>.jar` into each backend server (Paper, Purpur, Folia) you want the AI to use.
 3. Run `/craftmcp pair` on the proxy, and on each backend server.
 
 The proxy's config is `plugins/craftmcp/config.yml` (lower case, unlike Paper).

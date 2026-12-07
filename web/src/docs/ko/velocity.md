@@ -5,7 +5,7 @@
 ## 설치 {#install}
 
 1. 프록시의 `plugins/`에 `CraftMCP-Velocity-<버전>.jar`를 넣고 프록시를 재시작합니다.
-2. AI가 사용할 각 백엔드 서버(Paper, Purpur)에 `CraftMCP-Paper-<버전>.jar`를 넣습니다.
+2. AI가 사용할 각 백엔드 서버(Paper, Purpur, Folia)에 `CraftMCP-Paper-<버전>.jar`를 넣습니다.
 3. 프록시와 각 백엔드 서버에서 `/craftmcp pair`를 실행합니다.
 
 프록시 설정은 `plugins/craftmcp/config.yml`입니다(Paper와 달리 소문자).
