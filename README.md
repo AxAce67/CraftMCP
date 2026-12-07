@@ -75,8 +75,9 @@ The file, log and backup tools are the same, plus:
 - **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, CoreProtect rollbacks, ...) and plugin installs wait until someone with
   `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
   no. You can be told about waiting approvals on Discord or by email.
-- **Scope**: only config files in `plugins/`, `config/`, `server.properties` and similar. Never outside the
-  server folder, never through links, never jars or worlds, never CraftMCP's own settings.
+- **Scope**: the file tools only touch config files in `plugins/`, `config/`, `server.properties` and similar.
+  Never outside the server folder, never through links, never jars or worlds, never CraftMCP's own settings.
+  Worlds are only read by `backup_world`, and jars only change through `install_plugin`, with approval.
 - **Secrets**: passwords, tokens, keys and webhooks are shown as `<hidden:N>` and kept when the file is written.
 - **Backups** before every change, a **rate limit**, and an **audit log** of every call
   (`plugins/CraftMCP/audit.log`).

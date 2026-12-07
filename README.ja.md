@@ -75,8 +75,9 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 - **承認**: 危険なコマンド（op、stop、ban、fill、execute、権限プラグイン、CoreProtect の巻き戻しなど）とプラグインの導入は、`craftmcp.approve` を持つ人が
   ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
   承認待ちは Discord やメールで知らせることもできます。
-- **範囲**: `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。サーバーフォルダーの外、リンクの先、
-  jar、ワールド、CraftMCP 自身の設定には触れません。
+- **範囲**: ファイルのツールが触れるのは `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。
+  サーバーフォルダーの外、リンクの先、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドを読むのは
+  `backup_world` だけで、jar を変えるのは承認を得た `install_plugin` だけです。
 - **秘密の値**: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
 - 変更前の**バックアップ**、**回数制限**、すべての操作の**記録**（`plugins/CraftMCP/audit.log`）。
 

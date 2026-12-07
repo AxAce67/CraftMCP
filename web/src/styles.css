@@ -86,8 +86,15 @@ a { text-underline-offset: 3px; }
   background-size: 16px 16px;
 }
 
+/* Parts of the home page demo appear one after another. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.demo-progress { animation: grow 9s linear both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .marquee, .flow, .flow-rev { animation: none; }
+  .marquee, .flow, .flow-rev, .rise { animation: none; }
+  .demo-progress { display: none; }
 }
 
 /* Dropdowns: the browser's arrow replaced with the same thin chevron as the icons. */

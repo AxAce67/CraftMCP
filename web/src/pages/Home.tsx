@@ -1,9 +1,9 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Check, FileArchive, Folder, Lock, X } from 'lucide-react';
+import { ArrowRight, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Lock, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { type BrandName } from '../components/brands';
-import { buttonClass, cx, LevelBadge, lift, Logo, Mark, Rich, Status } from '../components/ui';
+import { buttonClass, cx, LevelBadge, lift, Logo, Mark, Rich } from '../components/ui';
 
 const wrap = 'mx-auto max-w-[1120px] px-5 sm:px-8';
 
@@ -36,59 +36,148 @@ function ClientMarquee() {
   );
 }
 
-/** A still of the console, so people see what they get. */
-function ConsolePreview() {
+type Scenario = 'lag' | 'plugins' | 'grief' | 'restart';
+interface Call { tool: string; args: string; out: string; ms: number; approved?: boolean }
+
+/** What the AI calls for each request in the demo. Tool output stays in English, as the plugin writes it. */
+const SCENARIOS: { id: Scenario; calls: Call[] }[] = [
+  { id: 'lag', calls: [
+    { tool: 'performance', args: '', out: 'TPS 14.6 · median 52 ms · worst 181 ms', ms: 12 },
+    { tool: 'profile_server', args: 'seconds=15', out: 'Busy 97% · Entities 61% · MobStacker 22%', ms: 15012 },
+    { tool: 'world_stats', args: 'world', out: 'x 1024, z -512: 1,840 entities (item 1,792)', ms: 38 },
+  ] },
+  { id: 'plugins', calls: [
+    { tool: 'plugin_updates', args: '', out: 'LuckPerms 5.4.141 → 5.5.71 · CoreProtect 23.1 → 24.1', ms: 820 },
+    { tool: 'install_plugin', args: 'luckperms', out: 'Updated LuckPerms v5.5.71', ms: 2140, approved: true },
+    { tool: 'install_plugin', args: 'coreprotect', out: 'Updated CoreProtect 24.1', ms: 1630, approved: true },
+  ] },
+  { id: 'grief', calls: [
+    { tool: 'block_history', args: '220 64 -130 · radius 15 · 24 h', out: '312 records · Griefer123 297, Alex 15', ms: 64 },
+    { tool: 'player_info', args: 'Griefer123', out: 'Last seen 03:12 UTC · not banned', ms: 9 },
+    { tool: 'run_command', args: 'co rollback u:Griefer123 t:12h r:15', out: 'Rollback completed: 297 blocks changed', ms: 3410, approved: true },
+  ] },
+  { id: 'restart', calls: [
+    { tool: 'backup_world', args: 'world', out: 'world-20261207-0412.zip (2.4 GB)', ms: 48210 },
+    { tool: 'schedule_command', args: 'stop · 05:00 · announce', out: 'Scheduled #1, players are warned before it', ms: 3 },
+  ] },
+];
+
+const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+
+/** A conversation with the AI, one request at a time; it moves on by itself until someone picks a tab. */
+function HeroDemo() {
   const { t } = useI18n();
-  const rows = [
-    { name: 'survival', version: 'Paper 1.21.11', online: true, allowed: ['read', 'modify'], plugin: '0.2.0', seen: '—' },
-    { name: 'lobby', version: 'Purpur 1.21.11', online: true, allowed: ['read', 'modify', 'command'], plugin: '0.2.0', seen: '—' },
-    { name: 'creative', version: 'Paper 1.21.4', online: false, allowed: [], plugin: '0.2.0', seen: '2 h' },
-  ];
-  const th = 'h-9 border-b border-line px-4 text-left text-xs font-medium text-muted first:pl-5';
-  const td = 'border-b border-line px-4 py-3 first:pl-5';
+  const [i, setI] = useState(0);
+  const [auto, setAuto] = useState(true);
+  useEffect(() => {
+    if (!auto || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setTimeout(() => setI((n) => (n + 1) % SCENARIOS.length), 9000);
+    return () => clearTimeout(id);
+  }, [i, auto]);
+  const sc = SCENARIOS[i];
+  const step = 0.45;
   return (
-    <div className="overflow-hidden rounded-lg border border-line-strong bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_32px_-24px_rgba(0,0,0,0.14)]">
-      <div className="flex h-11 items-center gap-2.5 border-b border-line px-5 text-[13px]">
-        <Logo size={18} />
-        <span className="text-line-strong">/</span>
-        <span className="font-medium">steve</span>
+    <div className={cx('overflow-hidden rounded-xl border border-line-strong bg-card', lift)}>
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line bg-subtle px-2 py-2">
+        {SCENARIOS.map((s, n) => (
+          <button
+            key={s.id}
+            role="tab"
+            aria-selected={n === i}
+            onClick={() => { setI(n); setAuto(false); }}
+            className={cx('relative shrink-0 rounded-md px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors',
+              n === i ? 'bg-card text-fg shadow-[0_0_0_1px_var(--line-strong)]' : 'text-muted hover:text-fg')}
+          >
+            {t(`home.demo.${s.id}.tab`)}
+            {n === i && auto && <span key={i} aria-hidden className="demo-progress absolute inset-x-3 bottom-0.5 h-px origin-left bg-fg/40" />}
+          </button>
+        ))}
       </div>
-      <div className="flex gap-5 border-b border-line px-5 text-[13px]">
-        <span className="relative py-2.5 font-medium after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-fg">{t('dash.servers')}</span>
-        <span className="py-2.5 text-muted">{t('dash.activity')}</span>
-        <span className="py-2.5 text-muted">{t('dash.apps')}</span>
-        <span className="py-2.5 text-muted">{t('dash.settings')}</span>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr>
-              <th className={th}>{t('server.name')}</th>
-              <th className={th}>{t('server.status')}</th>
-              <th className={th}>{t('server.allowedShort')}</th>
-              <th className={cx(th, 'hidden md:table-cell')}>{t('server.plugin')}</th>
-              <th className={cx(th, 'hidden md:table-cell')}>{t('server.lastSeen')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.name} className="last:[&>td]:border-b-0">
-                <td className={td}>
-                  <p className="font-medium">{r.name}</p>
-                  <p className="text-xs text-muted">{r.version}</p>
-                </td>
-                <td className={td}><Status online={r.online} label={r.online ? t('server.online') : t('server.offline')} /></td>
-                <td className={td}>
-                  {r.allowed.length ? <span className="flex gap-1">{r.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span> : <span className="text-muted">—</span>}
-                </td>
-                <td className={cx(td, 'hidden text-muted md:table-cell')}>{r.plugin}</td>
-                <td className={cx(td, 'hidden text-muted md:table-cell')}>{r.seen}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div key={sc.id} className="flex min-h-[400px] flex-col gap-3 p-4 sm:p-5">
+        <div className="rise ml-auto max-w-[85%] rounded-lg rounded-br-sm bg-fg px-3.5 py-2.5 text-[13px] leading-relaxed text-bg">
+          {t(`home.demo.${sc.id}.ask`)}
+        </div>
+        <div className="space-y-1.5">
+          {sc.calls.map((c, n) => (
+            <div key={n} className="rise rounded-md border border-line bg-subtle/60 px-3 py-2" style={{ animationDelay: `${(n + 1) * step}s` }}>
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="rounded border border-line bg-card px-1.5 py-px font-mono font-medium">{c.tool}</span>
+                <span className="min-w-0 truncate font-mono text-muted">{c.args}</span>
+                <span className="ml-auto flex shrink-0 items-center gap-2">
+                  {c.approved && <span className="flex items-center gap-1 rounded border border-warn/30 bg-warn-soft px-1.5 py-px font-medium text-warn"><Check className="size-3" />{t('home.demo.approved')}</span>}
+                  <span className="font-mono text-muted tabular-nums">{duration(c.ms)}</span>
+                </span>
+              </div>
+              <p className="mt-1 truncate font-mono text-[11.5px] text-fg/80">{c.out}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rise mt-auto flex gap-3" style={{ animationDelay: `${(sc.calls.length + 1) * step}s` }}>
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#f6ece6] text-[#c96442]"><Mark name="claude" className="size-4" /></span>
+          <p className="text-[13px] leading-relaxed">{t(`home.demo.${sc.id}.answer`)}</p>
+        </div>
       </div>
     </div>
+  );
+}
+
+type Area = 'lag' | 'logs' | 'files' | 'plugins' | 'players' | 'grief' | 'perms' | 'maint' | 'world';
+const LEVEL_OF: Record<string, Level> = { write_file: 'modify', restore_backup: 'modify', backup_world: 'modify',
+  install_plugin: 'dangerous', run_command: 'command', schedule_command: 'command', cancel_scheduled: 'command' };
+
+/** Every area the AI can help with, an example of asking, and the tools it uses there. */
+const AREAS: { id: Area; icon: LucideIcon; tools: string[]; needs?: string }[] = [
+  { id: 'lag', icon: Gauge, tools: ['performance', 'profile_server', 'world_stats'] },
+  { id: 'logs', icon: ScrollText, tools: ['server_status', 'read_logs', 'search_logs'] },
+  { id: 'files', icon: FileCog, tools: ['list_files', 'read_file', 'write_file', 'list_backups', 'restore_backup'] },
+  { id: 'plugins', icon: Puzzle, tools: ['list_plugins', 'plugin_updates', 'install_plugin'] },
+  { id: 'players', icon: Users, tools: ['list_players', 'player_info', 'access_lists', 'player_inventory'] },
+  { id: 'grief', icon: ShieldAlert, tools: ['block_history'], needs: 'CoreProtect' },
+  { id: 'perms', icon: KeyRound, tools: ['permissions'], needs: 'LuckPerms' },
+  { id: 'maint', icon: CalendarClock, tools: ['backup_world', 'list_world_backups', 'schedule_command', 'list_scheduled', 'cancel_scheduled'] },
+  { id: 'world', icon: Mountain, tools: ['world_settings', 'run_command'] },
+];
+
+function Capabilities() {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        {AREAS.map(({ id, icon: Icon, tools, needs }) => (
+          <div key={id} className="flex flex-col bg-card p-6">
+            <div className="flex items-center gap-3">
+              <span className="flex size-8 items-center justify-center rounded-md border border-line bg-subtle"><Icon className="size-4" /></span>
+              <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t(`home.can.${id}.title`)}</h3>
+              {needs && <span className="ml-auto rounded border border-line px-1.5 py-px text-[11px] whitespace-nowrap text-muted">{t('home.can.needs', { plugin: needs })}</span>}
+            </div>
+            <p className="mt-3 text-[13px] leading-relaxed text-muted">{t(`home.can.${id}.body`)}</p>
+            <p className="mt-4 border-l-2 border-accent/60 pl-3 text-[13px] leading-relaxed">{t('home.can.quote', { text: t(`home.can.${id}.ask`) })}</p>
+            <div className="mt-auto flex flex-wrap gap-1 pt-5">
+              {tools.map((tool) => {
+                const l = LEVEL_OF[tool] ?? 'read';
+                return (
+                  <span key={tool} title={l} className="flex items-center gap-1.5 rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-fg/80">
+                    <span className={cx('size-1.5 rounded-full', l === 'dangerous' ? 'bg-danger' : l === 'command' ? 'bg-warn' : l === 'modify' ? 'bg-fg/50' : 'bg-fg/20')} />
+                    {tool}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-[12.5px] text-muted">
+        <p className="max-w-3xl">{t('home.can.velocity')}</p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {LEVELS.map((l) => (
+            <span key={l} className="flex items-center gap-1.5">
+              <span className={cx('size-1.5 rounded-full', l === 'dangerous' ? 'bg-danger' : l === 'command' ? 'bg-warn' : l === 'modify' ? 'bg-fg/50' : 'bg-fg/20')} />
+              {t(`level.${l}`)}
+            </span>
+          ))}
+        </p>
+      </div>
+    </>
   );
 }
 
@@ -113,38 +202,6 @@ function ToolPanel({ tool, target, ms, children }: { tool: string; target: strin
       </div>
       {children}
     </div>
-  );
-}
-
-function StatusVisual() {
-  const { t } = useI18n();
-  const stats = [['TPS', '14.2', 'text-warn'], ['MSPT', '70.4 ms', 'text-warn'], ['Memory', '5.1 / 8 GB', ''], ['Players', '23', '']];
-  return (
-    <Stage>
-      <ToolPanel tool="server_status" target="survival" ms={41}>
-        <div className="grid grid-cols-2 sm:grid-cols-4">
-          {stats.map(([k, v, tone]) => (
-            <div key={k} className="border-line px-4 py-3 not-last:border-r max-sm:nth-2:border-r-0 max-sm:nth-[-n+2]:border-b">
-              <p className="text-[11px] text-muted">{k}</p>
-              <p className={cx('mt-0.5 font-mono text-[15px] font-medium tabular-nums', tone)}>{v}</p>
-            </div>
-          ))}
-        </div>
-      </ToolPanel>
-      <div className="mt-3 sm:ml-10">
-        <ToolPanel tool="read_logs" target="level=WARN" ms={18}>
-          <div className="px-4 py-3 font-mono text-[11.5px] leading-[1.75]">
-            <p className="text-danger">[09:41:12 ERROR] [ClearLag] Could not load config.yml</p>
-            <p className="pl-4 text-danger/75">while scanning a simple key, line 14, column 3</p>
-            <p className="text-warn">[09:41:30 WARN] Can't keep up! Is the server overloaded?</p>
-          </div>
-        </ToolPanel>
-      </div>
-      <div className={cx('relative mt-3 flex gap-3 rounded-lg border border-line-strong bg-card p-3.5 sm:mr-14', lift)}>
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#f6ece6] text-[#c96442]"><Mark name="claude" className="size-4" /></span>
-        <p className="text-[13px] leading-relaxed">{t('home.x.status.note')}</p>
-      </div>
-    </Stage>
   );
 }
 
@@ -359,8 +416,9 @@ function Steps() {
 type Level = 'read' | 'modify' | 'command' | 'dangerous';
 const LEVELS: Level[] = ['read', 'modify', 'command', 'dangerous'];
 const TOOLS: [string, Level][] = [
-  ['server_status', 'read'], ['read_logs', 'read'], ['list_players', 'read'], ['read_file', 'read'],
-  ['write_file', 'modify'], ['restore_backup', 'modify'], ['run_command', 'command'], ['run_command  op / stop / ban', 'dangerous'],
+  ['server_status', 'read'], ['profile_server', 'read'], ['player_info', 'read'], ['read_file', 'read'],
+  ['write_file', 'modify'], ['backup_world', 'modify'], ['run_command', 'command'], ['schedule_command', 'command'],
+  ['install_plugin', 'dangerous'], ['run_command  op / stop / ban', 'dangerous'],
 ];
 
 /** Try the levels: switch them on and off and see what the AI may use. */
@@ -481,28 +539,35 @@ export default function Home() {
   return (
     <>
       <div className="relative overflow-hidden">
-        <div aria-hidden className="bg-blocks pointer-events-none absolute inset-0" />
-        <section className={cx(wrap, 'relative pt-20 pb-14 sm:pt-24')}>
-          <h1 className="max-w-[860px] text-[36px] leading-[1.2] font-semibold tracking-[-0.025em] sm:text-[50px]">
-            <Lines text={t('home.title')} />
-          </h1>
-          <p className="mt-6 max-w-[620px] text-[16px] leading-relaxed text-muted">{t('home.lead')}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/docs" className={buttonClass('primary', 'lg')}>{t('home.start')} <ArrowRight className="size-4" /></Link>
-            <Link to="/docs" className={buttonClass('secondary', 'lg')}>{t('home.readDocs')}</Link>
-            <span className="ml-1 text-[13px] text-muted">{t('home.free')}</span>
+        <div aria-hidden className="bg-blocks pointer-events-none absolute inset-0 [mask-image:linear-gradient(180deg,#000_40%,transparent)]" />
+        <section className={cx(wrap, 'relative grid items-center gap-12 pt-16 pb-20 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:gap-14')}>
+          <div>
+            <h1 className="text-[34px] leading-[1.18] font-semibold tracking-[-0.03em] [word-break:auto-phrase] sm:text-[44px] lg:text-[40px] xl:text-[44px]">
+              <Lines text={t('home.title')} />
+            </h1>
+            <p className="mt-6 max-w-[560px] text-[16px] leading-relaxed text-muted">{t('home.lead')}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to="/docs" className={buttonClass('primary', 'lg')}>{t('home.start')} <ArrowRight className="size-4" /></Link>
+              <Link to="/docs" className={buttonClass('secondary', 'lg')}>{t('home.readDocs')}</Link>
+            </div>
+            <p className="mt-4 text-[13px] text-muted">{t('home.free')}</p>
           </div>
-        </section>
-        <section className={cx(wrap, 'relative pb-16')}>
-          <ConsolePreview />
+          <HeroDemo />
         </section>
       </div>
 
       <ClientMarquee />
 
+      <section id="features">
+        <div className={cx(wrap, 'pt-24')}>
+          <Heading title={t('home.can.title')} lead={t('home.can.lead')} />
+          <div className="mt-10"><Capabilities /></div>
+        </div>
+      </section>
+
       <section>
-        <div className={cx(wrap, 'space-y-28 py-24')}>
-          <Showcase title={t('home.x.status.title')} body={t('home.x.status.body')} visual={<StatusVisual />} />
+        <div className={cx(wrap, 'space-y-24 py-24')}>
+          <Heading title={t('home.safe.title')} lead={t('home.safe.lead')} />
           <Showcase flip title={t('home.x.files.title')} body={t('home.x.files.body')} visual={<DiffVisual />} />
           <Showcase title={t('home.x.approve.title')} body={t('home.x.approve.body')} visual={<ChatVisual />} />
         </div>
