@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Download, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -36,7 +36,7 @@ function ClientMarquee() {
   );
 }
 
-type Scenario = 'lag' | 'plugins' | 'grief' | 'restart';
+type Scenario = 'lag' | 'errors' | 'plugins' | 'grief' | 'restart';
 interface Call { tool: string; args: string; out: string; ms: number; approved?: boolean }
 
 /** What the AI calls for each request in the demo. Tool output stays in English, as the plugin writes it. */
@@ -45,6 +45,11 @@ const SCENARIOS: { id: Scenario; calls: Call[] }[] = [
     { tool: 'performance', args: '', out: 'TPS 14.6 · median 52 ms · worst 181 ms', ms: 12 },
     { tool: 'profile_server', args: 'seconds=15', out: 'Busy 97% · Entities 61% · MobStacker 22%', ms: 15012 },
     { tool: 'world_stats', args: 'world', out: 'x 1024, z -512: 1,840 entities (item 1,792)', ms: 38 },
+  ] },
+  { id: 'errors', calls: [
+    { tool: 'read_logs', args: 'level=error', out: '[Essentials] config.yml line 212: found character \'\\t\' that cannot start any token', ms: 21 },
+    { tool: 'read_file', args: 'plugins/Essentials/config.yml', out: 'line 212: a tab before "starter:" (YAML needs spaces)', ms: 6 },
+    { tool: 'write_file', args: 'plugins/Essentials/config.yml', out: 'Saved · backup config.yml.20261207-0921 · YAML valid', ms: 14 },
   ] },
   { id: 'plugins', calls: [
     { tool: 'plugin_updates', args: '', out: 'LuckPerms 5.4.141 → 5.5.71 · CoreProtect 23.1 → 24.1', ms: 820 },
@@ -69,15 +74,13 @@ function HeroDemo() {
   const { t } = useI18n();
   const [i, setI] = useState(0);
   const [auto, setAuto] = useState(true);
-  useEffect(() => {
-    if (!auto || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setTimeout(() => setI((n) => (n + 1) % SCENARIOS.length), 9000);
-    return () => clearTimeout(id);
-  }, [i, auto]);
+  const [paused, setPaused] = useState(false);
+  // Moves on when the fill behind the current tab has grown across it (paused while the pointer is over the demo).
+  const next = () => { if (auto) setI((n) => (n + 1) % SCENARIOS.length); };
   const sc = SCENARIOS[i];
   const step = 0.45;
   return (
-    <div className={cx('overflow-hidden rounded-xl border border-line-strong bg-card', lift)}>
+    <div className={cx('overflow-hidden rounded-xl border border-line-strong bg-card', lift)} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line bg-subtle px-2 py-2">
         {SCENARIOS.map((s, n) => (
           <button
@@ -85,11 +88,14 @@ function HeroDemo() {
             role="tab"
             aria-selected={n === i}
             onClick={() => { setI(n); setAuto(false); }}
-            className={cx('relative shrink-0 rounded-md px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors',
+            className={cx('relative shrink-0 overflow-hidden rounded-md px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors',
               n === i ? 'bg-card text-fg shadow-[0_0_0_1px_var(--line-strong)]' : 'text-muted hover:text-fg')}
           >
-            {t(`home.demo.${s.id}.tab`)}
-            {n === i && auto && <span key={i} aria-hidden className="demo-progress absolute inset-x-3 bottom-0.5 h-px origin-left bg-fg/40" />}
+            {n === i && auto && (
+              <span key={i} aria-hidden onAnimationEnd={next} style={{ animationPlayState: paused ? 'paused' : 'running' }}
+                className="demo-progress absolute inset-0 origin-left bg-fg/[0.07]" />
+            )}
+            <span className="relative">{t(`home.demo.${s.id}.tab`)}</span>
           </button>
         ))}
       </div>

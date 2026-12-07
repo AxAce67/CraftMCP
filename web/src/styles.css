@@ -89,6 +89,7 @@ a { text-underline-offset: 3px; }
 .rise { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .demo-progress { animation: grow 9s linear both; }
+.demo-progress { transform-origin: left; }
 
 @media (prefers-reduced-motion: reduce) {
   .marquee, .flow, .flow-rev, .rise { animation: none; }
