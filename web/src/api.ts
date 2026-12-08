@@ -196,6 +196,8 @@ export interface Project {
 
 export const api = {
   me: () => request<Me>('/api/v1/me'),
+  /** Until when full access can be turned on without signing in again (null: sign in again first). */
+  sessionFresh: () => request<{ until: string | null }>('/api/v1/session/fresh'),
   status: () => request<StatusReport>('/api/v1/status'),
   adminOverview: (days: number) => request<AdminOverview>(`/api/v1/admin/overview?days=${days}`),
   servers: () => request<Server[]>('/api/v1/servers'),

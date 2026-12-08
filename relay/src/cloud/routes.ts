@@ -141,6 +141,12 @@ export function cloudRoutes(deps: Deps) {
 
     api.use(requireSession);
 
+    // Until when full access can be turned on without signing in again.
+    api.get('/session/fresh', (req, res) => {
+      const until = new Date((req as Authed).session.session.createdAt).getTime() + FRESH_MS;
+      res.json({ until: until > Date.now() ? new Date(until).toISOString() : null });
+    });
+
     api.get('/me', wrap(async (req, res) => {
       const accounts = await db.query(`select "providerId" from account where "userId" = $1`, [user(req).id]);
       const profile = await profiles.get(user(req).id);
@@ -439,7 +445,7 @@ export function cloudRoutes(deps: Deps) {
           registry.emit('change', ownerId);
         }
         log(`mode of ${before.name} set to ${mode ?? 'the server setting'} by ${ownerId}`);
-        if (turningFull) void notifier.fullAccess(ownerId, before.name);
+        if (turningFull) notifier.fullAccess(ownerId, before.name);
         res.json(serverJson(updated ?? before, ownerId));
         return;
       }

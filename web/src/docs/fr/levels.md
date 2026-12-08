@@ -17,7 +17,7 @@ Les serveurs commencent en Demander d’abord.
 
 ### Le mode le plus élevé {#max-mode}
 
-Le tableau de bord peut choisir jusqu’à `max-mode` dans `plugins/CraftMCP/config.yml`, qui vaut `full` au départ : les quatre modes peuvent être choisis. Choisir Accès complet demande une confirmation et de prouver à nouveau que c’est vous, avec une clé d’accès ou un code par e-mail ; un e-mail est envoyé à l’adresse de votre compte quand il est activé. Une session volée ne suffit pas à l’activer, et il ne peut pas changer à votre insu. Pour que le tableau de bord ne puisse pas du tout choisir Accès complet, mettez `max-mode` à `auto`.
+Le tableau de bord peut choisir jusqu’à `max-mode` dans `plugins/CraftMCP/config.yml`, qui vaut `full` au départ : les quatre modes peuvent être choisis. Choisir Accès complet demande une confirmation et de prouver à nouveau que c’est vous, avec une clé d’accès ou un code par e-mail ; un e-mail est envoyé à l’adresse de votre compte quand il est activé. Pendant cinq minutes après avoir prouvé que c’est vous, une simple confirmation suffit, et les changements à la suite sont regroupés en un seul e-mail. Une session volée ne suffit pas à l’activer, et il ne peut pas changer à votre insu. Pour que le tableau de bord ne puisse pas du tout choisir Accès complet, mettez `max-mode` à `auto`.
 
 ```yaml title="plugins/CraftMCP/config.yml"
 mode: ask        # utilisé jusqu’à ce que vous choisissiez sur le tableau de bord

@@ -107,14 +107,27 @@ function FullAccessDialog({ server, onClose, onDone }: { server: Server; onClose
   const { t } = useI18n();
   const { me } = useMe();
   const [passkeys, setPasskeys] = useState<boolean>(false);
-  const [busy, setBusy] = useState<'passkey' | 'send' | 'code' | null>(null);
+  // Signed in again within the last few minutes: confirming is enough. undefined while asking.
+  const [fresh, setFresh] = useState<boolean>();
+  const [busy, setBusy] = useState<'enable' | 'passkey' | 'send' | 'code' | null>(null);
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
+    api.sessionFresh().then((r) => setFresh(!!r.until && new Date(r.until).getTime() > Date.now() + 5000), () => setFresh(false));
     if (!browserSupportsWebAuthn()) return;
     api.auth.passkeys().then((list) => setPasskeys(list.length > 0), () => {});
   }, []);
+  const confirmFresh = () => {
+    setBusy('enable');
+    setError('');
+    enable().catch((e: unknown) => {
+      setBusy(null);
+      // The few minutes ran out meanwhile: sign in again after all.
+      if (e instanceof ApiError && e.status === 403) setFresh(false);
+      else setError(t('common.error'));
+    });
+  };
   const enable = () => api.setServerMode(server.id, 'full').then(onDone);
   const fail = (e: unknown) => {
     setBusy(null);
@@ -154,6 +167,9 @@ function FullAccessDialog({ server, onClose, onDone }: { server: Server; onClose
         <p className="flex gap-2 rounded-md border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" />{t('mode.fullWarn')}
         </p>
+        {fresh === undefined ? <Spinner /> : fresh ? (
+          <Button variant="danger" busy={busy === 'enable'} disabled={!!busy} onClick={confirmFresh}>{t('mode.enable')}</Button>
+        ) : <>
         <p>{t('mode.fullVerify')}</p>
         {!sent ? (
           <div className="flex flex-wrap gap-2">
@@ -174,6 +190,7 @@ function FullAccessDialog({ server, onClose, onDone }: { server: Server; onClose
             <Button type="submit" variant="danger" busy={busy === 'code'} disabled={!!busy || code.length !== 6}>{t('mode.verifyAndEnable')}</Button>
           </form>
         )}
+        </>}
         <p className="text-[12.5px]">{t('mode.fullNotify')}</p>
         <ErrorText>{error}</ErrorText>
       </div>

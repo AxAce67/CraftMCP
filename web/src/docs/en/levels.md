@@ -17,7 +17,7 @@ Servers start in Ask first.
 
 ### The highest mode {#max-mode}
 
-The dashboard can choose up to `max-mode` in `plugins/CraftMCP/config.yml`, which is `full` at first, so all four modes can be chosen. Choosing Full access asks you to confirm and to prove it is you again, with a passkey or an email code, and an email goes to your account's address when it is turned on. A stolen session alone cannot turn it on, and it cannot change without you noticing. To keep the dashboard from choosing Full access at all, set `max-mode` to `auto`.
+The dashboard can choose up to `max-mode` in `plugins/CraftMCP/config.yml`, which is `full` at first, so all four modes can be chosen. Choosing Full access asks you to confirm and to prove it is you again, with a passkey or an email code, and an email goes to your account's address when it is turned on. For five minutes after proving it is you, confirming is enough, and changes in a row are told in one email. A stolen session alone cannot turn it on, and it cannot change without you noticing. To keep the dashboard from choosing Full access at all, set `max-mode` to `auto`.
 
 ```yaml title="plugins/CraftMCP/config.yml"
 mode: ask        # used until you choose on the dashboard

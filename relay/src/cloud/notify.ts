@@ -17,6 +17,8 @@ export const DISCORD_WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\
 
 /** A server that stays disconnected this long is reported. Restarts are shorter. */
 export const OFFLINE_AFTER_MS = 3 * 60_000;
+/** Full access turned on for several servers within this long is told in one email. */
+export const FULL_BATCH_MS = 60_000;
 const PER_WINDOW = 20;
 const WINDOW_MS = 10 * 60_000;
 
@@ -160,13 +162,16 @@ const COLORS = { approvals: 0xd97706, offline: 0xdc2626, online: 0x16a34a, test:
 /** Tells account owners about waiting approvals and servers that went offline, on Discord and by email. */
 export class Notifier {
   private readonly offlineTimers = new Map<string, NodeJS.Timeout>();
+  /** Servers given full access lately, by account: told in one email when FULL_BATCH_MS have passed. */
+  private readonly fullBatches = new Map<string, { servers: string[]; timer: NodeJS.Timeout }>();
   /** Servers reported offline, so their return is reported too. */
   private readonly reportedDown = new Set<string>();
   private readonly sent = new Map<string, number[]>();
 
   constructor(private readonly db: Pool, private readonly publicUrl: string,
               private readonly mail: (to: string, m: Mail) => Promise<void>,
-              private readonly log: (m: string) => void, private readonly offlineAfterMs = OFFLINE_AFTER_MS) {}
+              private readonly log: (m: string) => void, private readonly offlineAfterMs = OFFLINE_AFTER_MS,
+              private readonly fullBatchMs = FULL_BATCH_MS) {}
 
   async migrate(): Promise<void> {
     await this.db.query(`
@@ -213,11 +218,28 @@ export class Notifier {
   /**
    * A server was given full access on the dashboard. This is about the account's safety, so it goes to the account's
    * address whatever the other notification choices are. Not to Discord: a webhook posts in a channel others read.
+   * Servers changed one after another are told in one email, sent FULL_BATCH_MS after the first.
    */
-  async fullAccess(owner: string, server: string): Promise<void> {
+  fullAccess(owner: string, server: string): void {
+    const batch = this.fullBatches.get(owner);
+    if (batch) {
+      if (!batch.servers.includes(server)) batch.servers.push(server);
+      return;
+    }
+    const servers = [server];
+    this.fullBatches.set(owner, {
+      servers,
+      timer: setTimeout(() => {
+        this.fullBatches.delete(owner);
+        void this.sendFullAccess(owner, servers);
+      }, this.fullBatchMs).unref(),
+    });
+  }
+
+  private async sendFullAccess(owner: string, servers: string[]): Promise<void> {
     try {
       const s = await this.get(owner);
-      const m = text[s.lang].fullAccess(server);
+      const m = text[s.lang].fullAccess(servers.join(s.lang === 'ja' || s.lang.startsWith('zh') ? '、' : ', '));
       const to = await this.email(owner);
       if (to && this.allow(`${owner}:email`)) {
         await this.mail(to, this.mailFor(m, '/dashboard', s.lang))
