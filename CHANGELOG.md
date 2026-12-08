@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+Update CraftMCP from the dashboard or by asking the AI.
+
+- New tool `update_craftmcp`: CraftMCP updates itself from its GitHub releases, on Paper, Velocity, Fabric and NeoForge. It picks the jar for the server (and, for the mods, its Minecraft version), checks it against the release's SHA-256 sums, and moves the old jar to `old-jars`. It needs approval like installing a plugin, and takes effect on the next restart.
+- The dashboard shows when a newer CraftMCP is out, on the server list and on the server's page, with a button to update.
+
 ## 0.4.0
 
 Choose how freely the AI may act, per server, on the dashboard.

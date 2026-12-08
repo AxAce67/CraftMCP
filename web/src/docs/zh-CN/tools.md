@@ -60,6 +60,7 @@ AI 可以使用的工具，以及每个工具需要的级别。工具由 AI 自�
 | `list_plugins` | 已安装的插件；单个插件的详情、命令和权限 | read |
 | `plugin_updates` | 已安装插件在 Modrinth 上的新版本。只发送 jar 的哈希值 | read |
 | `install_plugin` | 从 Modrinth 安装或更新插件。下载会用哈希校验，旧 jar 移到 `plugins/CraftMCP/old-jars`，下次重启后生效 | dangerous |
+| `update_craftmcp` | 从 GitHub 发布更新 CraftMCP 本身（Paper、Velocity、Fabric、NeoForge）。jar 会与发布的 SHA-256 核对，旧 jar 移到 `old-jars`，下次重启时生效。加上 `check` 时只回答是否有新版本 | dangerous（`check` 时为 read） |
 
 ## 命令 {#commands}
 

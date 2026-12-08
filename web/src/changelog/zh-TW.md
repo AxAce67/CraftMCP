@@ -1,3 +1,10 @@
+## 0.4.1
+
+現在可以從控制台或讓 AI 更新 CraftMCP。
+
+- 新工具 `update_craftmcp`：從 GitHub 發布更新 CraftMCP 本身（Paper、Velocity、Fabric、NeoForge）。會選擇適合伺服器的 jar（模組還會看 Minecraft 版本），與發布的 SHA-256 核對，並把舊 jar 移到 `old-jars`。與安裝外掛一樣需要核准，下次重新啟動時生效。
+- 有新版 CraftMCP 時，控制台的伺服器列表和伺服器頁面會顯示，並可用按鈕更新。
+
 ## 0.4.0
 
 現在可以在控制台上，為每台伺服器選擇交給 AI 多少。

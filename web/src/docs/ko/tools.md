@@ -60,6 +60,7 @@ AI가 사용할 수 있는 도구와 각각에 필요한 단계입니다. 도구
 | `list_plugins` | 설치된 플러그인. 하나에 대해서는 상세 정보, 명령어, 권한 | read |
 | `plugin_updates` | 설치된 플러그인의 Modrinth 새 버전. jar의 해시만 보냅니다 | read |
 | `install_plugin` | Modrinth에서 플러그인 설치 또는 업데이트. 다운로드를 해시로 확인하고, 예전 jar는 `plugins/CraftMCP/old-jars`로 옮기며, 다음 재시작 때 적용됩니다 | dangerous |
+| `update_craftmcp` | CraftMCP 자체를 GitHub 릴리스에서 업데이트(Paper, Velocity, Fabric, NeoForge). jar는 릴리스의 SHA-256과 대조하고, 예전 jar는 `old-jars`로 옮기며, 다음 재시작 때 적용됩니다. `check`를 붙이면 새 버전이 있는지만 답합니다 | dangerous(`check`면 read) |
 
 ## 명령어 {#commands}
 

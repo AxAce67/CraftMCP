@@ -1,3 +1,10 @@
+## 0.4.1
+
+CraftMCP를 대시보드나 AI로 업데이트할 수 있게 되었습니다.
+
+- 새 도구 `update_craftmcp`: CraftMCP 자체를 GitHub 릴리스에서 업데이트합니다(Paper, Velocity, Fabric, NeoForge). 서버에 맞는 jar(모드는 Minecraft 버전도)를 골라 릴리스의 SHA-256과 대조하고, 예전 jar는 `old-jars`로 옮깁니다. 플러그인 설치처럼 승인이 필요하며, 다음 재시작 때 적용됩니다.
+- 새 CraftMCP가 나오면 대시보드의 서버 목록과 서버 페이지에 표시되고, 버튼으로 업데이트할 수 있습니다.
+
 ## 0.4.0
 
 AI에게 얼마나 맡길지를 대시보드에서 서버마다 고를 수 있게 되었습니다.

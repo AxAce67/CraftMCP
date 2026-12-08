@@ -123,6 +123,9 @@ export interface Server {
   mode: Mode | null;
   maxMode: Mode | null;
   chosenMode: Mode | null;
+  /** A newer CraftMCP release, and whether the plugin can install it itself. */
+  update: string | null;
+  canUpdate: boolean;
   tools: number | null;
   createdAt: string;
   lastSeen: string | null;
@@ -216,7 +219,7 @@ export const api = {
   approvals: () => request<Approval[]>('/api/v1/approvals'),
   answerApproval: (server: string, id: string, approve: boolean) => request('/api/v1/approvals/answer', json('POST', { server, id, approve })),
   /** World backup tools of one server, run the same way the AI runs them (levels and approvals apply). */
-  worlds: (serverId: string, tool: 'list_world_backups' | 'backup_world' | 'restore_world' | 'cancel_world_restore', args: Record<string, string | number> = {}) =>
+  worlds: (serverId: string, tool: 'list_world_backups' | 'backup_world' | 'restore_world' | 'cancel_world_restore' | 'update_craftmcp', args: Record<string, string | number> = {}) =>
     request<{ ok: boolean; text: string }>(`/api/v1/servers/${encodeURIComponent(serverId)}/worlds`, json('POST', { tool, args })),
   notifications: () => request<Notifications>('/api/v1/notifications'),
   saveNotifications: (n: Partial<Omit<Notifications, 'discordWebhook' | 'discordWebhookHint'>> & { discordWebhook?: string | null }) =>

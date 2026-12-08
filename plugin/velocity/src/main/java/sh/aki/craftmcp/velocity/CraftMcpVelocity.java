@@ -190,6 +190,8 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.add(new PluginUpdatesTool(root.resolve("plugins"), List.of("velocity"), null, modrinth));
         tools.add(new InstallPluginTool(root.resolve("plugins"), dataDir.resolve("old-jars"), List.of("velocity"), null,
                 modrinth, List.of("https://cdn.modrinth.com/")));
+        tools.add(new sh.aki.craftmcp.common.tools.UpdateCraftMcpTool(root.resolve("plugins"), dataDir.resolve("old-jars"),
+                "Velocity", BuildInfo.VERSION, null));
         if (proxy.getPluginManager().isLoaded("luckperms")) {
             tools.add(new PermissionsTool());
         }

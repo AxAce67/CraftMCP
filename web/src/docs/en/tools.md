@@ -60,6 +60,7 @@ A world in use can't be swapped, so `restore_world` plans the restore and it hap
 | `list_plugins` | Installed plugins; for one plugin its details, commands and permissions | read |
 | `plugin_updates` | Newer versions of the installed plugins on Modrinth. Only the jars' hashes are sent | read |
 | `install_plugin` | Install or update a plugin from Modrinth. The download is checked against its hash, the old jar is moved to `plugins/CraftMCP/old-jars`, and it takes effect on the next restart | dangerous |
+| `update_craftmcp` | Update CraftMCP itself from its GitHub releases, on Paper, Velocity, Fabric and NeoForge. The jar is checked against the release's SHA-256 sums, the old jar is moved to `old-jars`, and it takes effect on the next restart. With `check`, it only says whether there is a newer version | dangerous (read with `check`) |
 
 ## Commands {#commands}
 

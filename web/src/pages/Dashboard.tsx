@@ -90,6 +90,40 @@ function ModePicker({ server, onChange }: { server: Server; onChange: (s: Server
   );
 }
 
+/** A newer CraftMCP is out: update it from here, or say how to by hand. */
+function UpdateCard({ server }: { server: Server }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!server.update || !server.online) return null;
+  const update = () => {
+    setBusy(true);
+    setResult(null);
+    api.worlds(server.id, 'update_craftmcp', { version: server.update! }).then((r) => {
+      setBusy(false);
+      setResult({ ok: r.ok, text: r.ok ? t('update.done') : r.text.startsWith('An admin did not approve') ? t('worlds.denied') : r.text });
+    }, () => {
+      setBusy(false);
+      setResult({ ok: false, text: t('common.error') });
+    });
+  };
+  return (
+    <Card className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-accent/30 px-5 py-4">
+      <Download className="size-4 shrink-0 text-accent" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] font-medium">{t('update.available', { version: server.update })}</p>
+        <p className="mt-0.5 text-[12.5px] text-muted">
+          {result ? <span className={result.ok ? 'text-ok' : 'text-danger'}>{result.text}</span>
+            : server.canUpdate ? t('update.how') : t('update.manual', { plugin: server.plugin ?? '' })}
+        </p>
+      </div>
+      {server.canUpdate
+        ? !result?.ok && <Button variant="primary" busy={busy} onClick={update}>{t('update.button')}</Button>
+        : <Link to="/download" className={buttonClass('secondary')}>{t('update.download')}</Link>}
+    </Card>
+  );
+}
+
 /** Calls `refresh` every so often while the tab is shown, so servers coming and going show without reloading. */
 function useEvery(refresh: () => void, ms: number) {
   const latest = useRef(refresh);
@@ -311,7 +345,8 @@ export function Overview() {
                         ? <Badge tone={s.mode === 'full' ? 'red' : s.mode === 'auto' ? 'amber' : 'neutral'}>{t(`mode.${s.mode}`)}</Badge>
                         : <span className="flex flex-wrap gap-1">{s.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span>}
                     </td>
-                    <td className={cx(table.td, 'hidden text-muted md:table-cell')}>{s.plugin ?? '—'}</td>
+                    <td className={cx(table.td, 'hidden whitespace-nowrap text-muted md:table-cell')}>{s.plugin ?? '—'}
+                      {s.update && <span className="ml-2 text-xs text-accent" title={t('update.available', { version: s.update })}>→ {s.update}</span>}</td>
                     <td className={cx(table.td, 'hidden whitespace-nowrap text-muted md:table-cell')}>{s.online ? '—' : ago(s.lastSeen)}</td>
                     <td className={cx(table.td, 'w-8 text-muted')}><ChevronRight className="size-4" /></td>
                   </tr>
@@ -441,6 +476,7 @@ export function ServerPage() {
 
       {tab === 'overview' && (
         <>
+          <UpdateCard server={server} />
           <Card>
             <dl className="grid sm:grid-cols-2 lg:grid-cols-3">
               {facts.map(([k, v]) => (

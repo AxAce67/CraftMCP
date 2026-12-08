@@ -1,3 +1,10 @@
+## 0.4.1
+
+Atualize o CraftMCP pelo painel ou pedindo à IA.
+
+- Nova ferramenta `update_craftmcp`: o CraftMCP se atualiza a partir das versões no GitHub, no Paper, Velocity, Fabric e NeoForge. Escolhe o jar do servidor (e, nos mods, a versão do Minecraft), confere com os SHA-256 da versão e move o jar antigo para `old-jars`. Precisa de aprovação como instalar um plugin e vale no próximo reinício.
+- O painel avisa quando sai um CraftMCP mais novo, na lista de servidores e na página do servidor, com um botão para atualizar.
+
 ## 0.4.0
 
 Escolha no painel, para cada servidor, com quanta liberdade a IA age.

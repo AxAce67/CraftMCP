@@ -14,7 +14,7 @@ import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
 import { projectName, type ProjectStore } from './projects.js';
-import { KINDS, type Kind, type Releases } from './releases.js';
+import { compareVersions, KINDS, type Kind, type Releases } from './releases.js';
 import type { Downloads } from './downloads.js';
 import { AdminStats } from './admin.js';
 import { StatusSource } from './status.js';
@@ -307,7 +307,12 @@ export function cloudRoutes(deps: Deps) {
 
     const serverJson = (s: Awaited<ReturnType<ServerStore['list']>>[number], ownerId: string) => {
       const agent = registry.get(ownerId, s.name);
+      const newest = releases.newest();
+      const plugin = agent?.info.plugin ?? null;
       return {
+        // A newer CraftMCP release, and whether the plugin can install it itself (update_craftmcp, from 0.4.1).
+        update: newest && plugin && compareVersions(newest, plugin) > 0 ? newest : null,
+        canUpdate: !!agent?.tools.some((t) => t.name === 'update_craftmcp'),
         id: s.id, projectId: s.projectId, name: s.name, platform: s.platform, version: agent?.info.version ?? s.version,
         plugin: agent?.info.plugin ?? null, online: !!agent, allowed: agent?.info.allowed ?? [],
         // The mode in effect (plugins from 0.4.0 tell it), the highest the dashboard may choose, and the one chosen.
@@ -354,6 +359,7 @@ export function cloudRoutes(deps: Deps) {
         backup_world: ['world'],
         restore_world: ['backup', 'world', 'x1', 'z1', 'x2', 'z2'],
         cancel_world_restore: ['world'],
+        update_craftmcp: ['version'],
       };
       if (!Object.hasOwn(allowed, tool) || !agent.tools.some((t) => t.name === tool)) {
         res.status(400).json({ error: 'this server does not offer that' });

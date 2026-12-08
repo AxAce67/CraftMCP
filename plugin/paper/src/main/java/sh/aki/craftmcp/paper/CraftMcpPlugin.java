@@ -148,6 +148,8 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.add(new PluginUpdatesTool(pluginsDir, loaders, Bukkit.getMinecraftVersion(), modrinth));
         tools.add(new InstallPluginTool(pluginsDir, getDataFolder().toPath().resolve("old-jars"), loaders,
                 Bukkit.getMinecraftVersion(), modrinth, List.of("https://cdn.modrinth.com/")));
+        tools.add(new sh.aki.craftmcp.common.tools.UpdateCraftMcpTool(pluginsDir, getDataFolder().toPath().resolve("old-jars"),
+                "Paper", getPluginMeta().getVersion(), null));
         tools.add(new ProfileTool(this));
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));

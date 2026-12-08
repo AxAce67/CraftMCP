@@ -225,6 +225,8 @@ public final class ModCore {
         tools.add(new PluginUpdatesTool(platform.modsDir(), List.of(platform.id()), gameVersion, modrinth, "mod"));
         tools.add(new InstallPluginTool(platform.modsDir(), dataDir.resolve("old-jars"), List.of(platform.id()),
                 gameVersion, modrinth, List.of("https://cdn.modrinth.com/"), "mod"));
+        tools.add(new sh.aki.craftmcp.common.tools.UpdateCraftMcpTool(platform.modsDir(), dataDir.resolve("old-jars"),
+                platform.id().equals("neoforge") ? "NeoForge" : "Fabric", version, gameVersion));
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));
         if (platform.isLoaded("luckperms")) {

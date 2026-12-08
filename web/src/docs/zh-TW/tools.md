@@ -60,6 +60,7 @@ AI 可以使用的工具，以及每個工具需要的等級。工具由 AI 自�
 | `list_plugins` | 已安裝的外掛；單一外掛的詳細資訊、指令和權限 | read |
 | `plugin_updates` | 已安裝外掛在 Modrinth 上的新版本。只傳送 jar 的雜湊值 | read |
 | `install_plugin` | 從 Modrinth 安裝或更新外掛。下載會用雜湊值驗證，舊 jar 會移到 `plugins/CraftMCP/old-jars`，下次重新啟動後生效 | dangerous |
+| `update_craftmcp` | 從 GitHub 發布更新 CraftMCP 本身（Paper、Velocity、Fabric、NeoForge）。jar 會與發布的 SHA-256 核對，舊 jar 移到 `old-jars`，下次重新啟動時生效。加上 `check` 時只回答是否有新版本 | dangerous（`check` 時為 read） |
 
 ## 指令 {#commands}
 

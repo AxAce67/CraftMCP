@@ -60,6 +60,7 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | `list_plugins` | 入っているプラグイン。1 つについては詳細、コマンド、権限 | read |
 | `plugin_updates` | 入っているプラグインの Modrinth 上の新しい版。送るのは jar のハッシュだけです | read |
 | `install_plugin` | Modrinth からプラグインを導入・更新する。ダウンロードはハッシュで確かめ、古い jar は `plugins/CraftMCP/old-jars` に移し、次の再起動で読み込まれます | dangerous |
+| `update_craftmcp` | CraftMCP 自身を GitHub のリリースから更新する（Paper・Velocity・Fabric・NeoForge）。jar はリリースの SHA-256 と照らし合わせ、古い jar は `old-jars` に移し、次の再起動で読み込まれます。`check` を付けると、新しい版があるかだけを答えます | dangerous（`check` なら read） |
 
 ## コマンド {#commands}
 

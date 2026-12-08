@@ -78,10 +78,6 @@ export class Releases {
     return this.pending;
   }
 
-  /**
-   * The newest full release that has a jar of this kind; for the mods, for that Minecraft version, or the
-   * newest Minecraft the release is built for.
-   */
   /** A jar of any listed release, by its file name. */
   async file(name: string): Promise<ReleaseFile | null> {
     for (const r of await this.list()) {
@@ -91,6 +87,19 @@ export class Releases {
     return null;
   }
 
+  /**
+   * The newest full release's version from what is already known, without waiting (null until the first list).
+   * Asks GitHub again in the background when the list is old.
+   */
+  newest(): string | null {
+    if (!this.cached || Date.now() - this.fetchedAt >= this.ttlMs) this.list().catch(() => {});
+    return this.cached?.find((r) => !r.prerelease)?.version ?? null;
+  }
+
+  /**
+   * The newest full release that has a jar of this kind; for the mods, for that Minecraft version, or the
+   * newest Minecraft the release is built for.
+   */
   async latest(kind: Kind, minecraft?: string): Promise<ReleaseFile | null> {
     for (const r of await this.list()) {
       if (r.prerelease) continue;
