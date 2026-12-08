@@ -583,13 +583,13 @@ export function ServerPage() {
         )}
       />
 
-      <nav className="-mt-2 mb-8 flex gap-1 overflow-x-auto border-b border-line text-[13px]" aria-label={server.name}>
+      <nav className="-mt-2 mb-8 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line text-[13px] [scrollbar-width:none]" aria-label={server.name}>
         {tabs.map((x) => (
           <Link
             key={x} to={x === 'overview' ? base : `${base}/${x}`}
             aria-current={tab === x ? 'page' : undefined}
             className={cx('relative shrink-0 px-3 pt-1 pb-2.5 whitespace-nowrap',
-              tab === x ? 'font-medium text-fg after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-fg' : 'text-muted hover:text-fg')}
+              tab === x ? 'font-medium text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-fg' : 'text-muted hover:text-fg')}
           >{t(`server.tab.${x}`)}</Link>
         ))}
       </nav>
@@ -1506,13 +1506,13 @@ export function SettingsPage() {
   return (
     <>
       <PageTitle title={t('settings.title')} description={t('settings.lead')} />
-      <nav className="-mt-2 mb-8 flex max-w-3xl gap-1 overflow-x-auto border-b border-line text-[13px]" aria-label={t('settings.title')}>
+      <nav className="-mt-2 mb-8 flex max-w-3xl gap-1 overflow-x-auto overflow-y-hidden border-b border-line text-[13px] [scrollbar-width:none]" aria-label={t('settings.title')}>
         {SETTINGS_TABS.map((id) => (
           <Link
             key={id} to={id === 'general' ? '/dashboard/settings' : `/dashboard/settings/${id}`}
             aria-current={tab === id ? 'page' : undefined}
             className={cx('relative shrink-0 px-3 pt-1 pb-2.5 whitespace-nowrap',
-              tab === id ? 'font-medium text-fg after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-fg' : 'text-muted hover:text-fg')}
+              tab === id ? 'font-medium text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-fg' : 'text-muted hover:text-fg')}
           >{t(`settings.tab.${id}`)}</Link>
         ))}
       </nav>
