@@ -34,7 +34,7 @@ commands:
   # Commands that count as dangerous and need approval. Namespaces (minecraft:op) are covered too.
   # "co rollback" means the co command with rollback as its first argument.
   dangerous: [op, deop, stop, restart, reload, rl, ban, ban-ip, pardon, pardon-ip, kick, whitelist, save-off,
-              kill, clear, fill, clone, setblock, execute, lp, luckperms, pex, permissions, plugman, worldedit,
+              kill, clear, fill, clone, setblock, execute, function, schedule, sudo, esudo, lp, luckperms, pex, permissions, plugman, worldedit,
               we, mv, multiverse-core, difficulty, gamerule, transfer, "co rollback", "co rb", "co restore",
               "co rs", "co purge", "co undo", "core rollback", "core rb", "core restore", "core rs", "core purge",
               "core undo", "coreprotect rollback", "coreprotect rb", "coreprotect restore", "coreprotect rs",

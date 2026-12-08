@@ -48,7 +48,7 @@ public abstract class ApprovalQueue implements Guard.Approver {
         do {
             id = Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
         } while (pending.containsKey(id));
-        String summary = tool.name() + " " + (args.has("command") ? args.get("command").getAsString() : args.toString());
+        String summary = tool.name() + " " + summary(args);
         int timeout = timeoutSeconds();
         Pending p = new Pending(id, ctx.client(), tool.name(), summary, System.currentTimeMillis() + timeout * 1000L,
                 new CompletableFuture<>());
@@ -67,6 +67,19 @@ public abstract class ApprovalQueue implements Guard.Approver {
             }
         }, timeout * 1000L);
         return p.answer();
+    }
+
+    /** What the call does, short enough for chat: the command, or the arguments without a file's whole content. */
+    static String summary(JsonObject args) {
+        if (args.has("command")) {
+            return args.get("command").getAsString();
+        }
+        JsonObject shown = args.deepCopy();
+        if (shown.has("content") && shown.get("content").isJsonPrimitive()) {
+            shown.addProperty("content", "<" + shown.get("content").getAsString().length() + " characters>");
+        }
+        String s = shown.toString();
+        return s.length() > 300 ? s.substring(0, 300) + "…" : s;
     }
 
     /**

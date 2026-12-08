@@ -9,7 +9,7 @@ AI 能在每台服务器上做什么，由你决定。AI 自己无法更改。
 | `read` | 查看状态、日志、玩家、插件和配置文件 |
 | `modify` | 编辑配置文件（先备份）、从备份恢复、备份世界 |
 | `command` | 运行和预约控制台命令 |
-| `dangerous` | `op`、`stop`、`ban` 等命令以及安装插件。始终等待批准 |
+| `dangerous` | `op`、`stop`、`ban` 等命令、安装插件，以及修改决定权限和访问的配置文件。始终等待批准 |
 
 在 `plugins/CraftMCP/config.yml` 的 `allowed-levels` 中设置：
 
@@ -19,13 +19,19 @@ allowed-levels: [read, modify, command]
 
 然后运行 `/craftmcp reload`。默认值是 `[read, modify]`。
 
-> `dangerous` 只有和 `command` 一起才会生效，因为危险命令也是控制台命令。
+> 危险命令还需要 `command`，因为它们也是控制台命令。
 
 ## 哪些命令是危险的 {#dangerous}
 
 列表在配置的 `commands.dangerous` 中。默认包含难以撤销、或会改变权限的命令：`op`、`deop`、`stop`、`restart`、`ban`、`kick`、`whitelist`、`fill`、`execute`、`gamerule`、权限插件（`lp`、`luckperms`）、WorldEdit、Multiverse、CoreProtect 的回滚等。完整列表见[配置](/docs/config#commands)。
 
 `minecraft:op` 这样带命名空间的形式也算。像 `co rollback` 这样由两个词组成的条目，只在该命令的第一个参数相同时才匹配，所以 `co lookup` 不受影响。
+
+## 需要批准的文件 {#sensitive-files}
+
+决定谁能做什么、服务器如何被访问的文件，仅有 `modify` 无法修改。需要允许 `dangerous`，并且每次都等待批准：`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml`，以及 LuckPerms、Essentials、GroupManager、Geyser、Floodgate 等插件的文件夹。从备份恢复这些文件也一样。
+
+危险命令中的 `op`、`deop`、`stop`、`execute`、`function`、`sudo`、`lp`、`lpv` 等，即使不在配置的列表中，也一定会等待批准。
 
 ## 如何批准 {#approve}
 

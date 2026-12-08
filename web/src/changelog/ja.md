@@ -1,3 +1,12 @@
+## 0.3.1
+
+セキュリティの修正です。早めに更新してください。
+
+- 権限やアクセスを決めるファイルの書き換えは、`modify` を許可していても、`dangerous` の段階と毎回の承認が必要になりました。`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml` と、LuckPerms・Essentials・GroupManager・Geyser・Floodgate などのフォルダーです。これまでは `modify` だけで書き換えられ、たとえば誰でも `op` を使えるようにできました。
+- `op`、`deop`、`stop`、`execute`、`function`、`schedule`、`sudo`、`lp`、`lpv`、`lpb`、`shutdown`、`end`、`velocity reload` などは、古い `config.yml` の `commands.dangerous` になくても、必ず承認が必要になりました。
+- まだないフォルダーの中のファイルを、サーバーのフォルダーの外を指すシンボリックリンク越しに書けないようにしました。
+- ファイルの書き換えの承認依頼には、ファイルの中身全体ではなく、パスと大きさを表示します。
+
 ## 0.3.0
 
 どのサーバーでも同じツールが使えるようになりました。

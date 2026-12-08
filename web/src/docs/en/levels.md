@@ -9,7 +9,7 @@ You decide what the AI may do on each server. The AI cannot change this itself.
 | `read` | Look at the status, logs, players, plugins and config files |
 | `modify` | Edit config files (a backup is made first), restore backups, back up worlds |
 | `command` | Run console commands and schedule them |
-| `dangerous` | Commands such as `op`, `stop` and `ban`, and installing plugins. Always waits for approval |
+| `dangerous` | Commands such as `op`, `stop` and `ban`, installing plugins, and changing the config files that decide permissions and access. Always waits for approval |
 
 Set them with `allowed-levels` in `plugins/CraftMCP/config.yml`:
 
@@ -19,13 +19,19 @@ allowed-levels: [read, modify, command]
 
 Then run `/craftmcp reload`. The default is `[read, modify]`.
 
-> `dangerous` only works together with `command`: the dangerous commands are console commands.
+> Dangerous commands need `command` as well: they are console commands too.
 
 ## Which commands are dangerous {#dangerous}
 
 The list is `commands.dangerous` in the config. It starts with commands that are hard to undo or that change who may do what: `op`, `deop`, `stop`, `restart`, `ban`, `kick`, `whitelist`, `fill`, `execute`, `gamerule`, permission plugins (`lp`, `luckperms`), WorldEdit, Multiverse, CoreProtect rollbacks and more. See [Configuration](/docs/config#commands) for the whole list.
 
 Namespaced forms such as `minecraft:op` count too. An entry with two words, such as `co rollback`, matches that command with that first argument only, so `co lookup` is not affected.
+
+## Files that need approval {#sensitive-files}
+
+The files that decide who may do what, and how the server can be reached, cannot be changed with `modify` alone. They need `dangerous` and wait for approval every time: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml`, and the folders of LuckPerms, Essentials, GroupManager, Geyser, Floodgate and similar plugins. Restoring a backup of these files is the same.
+
+Of the dangerous commands, `op`, `deop`, `stop`, `execute`, `function`, `sudo`, `lp`, `lpv` and a few more always wait for approval, even when the config's list leaves them out.
 
 ## Approving {#approve}
 

@@ -1,6 +1,7 @@
 package sh.aki.craftmcp.common;
 
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,18 @@ public final class PathPolicy {
 
     /** The plugin's (Paper, Velocity) or the mod's (Fabric) own folder. */
     private static final List<String> OWN = List.of("plugins/craftmcp/", "config/craftmcp/");
+
+    /**
+     * Files that decide who may do what, or where the server's doors are: changing them can hand out op or
+     * permissions, rename a dangerous command, or open RCON. Writing them always needs a person's approval.
+     */
+    private static final List<String> SENSITIVE = List.of("server.properties", "permissions.yml", "commands.yml",
+            "bukkit.yml", "ops.json", "whitelist.json", "banned-players.json", "banned-ips.json", "velocity.toml",
+            "plugins/luckperms/", "config/luckperms/", "plugins/permissionsex/", "plugins/groupmanager/",
+            "plugins/ultrapermissions/", "plugins/essentials/", "plugins/authme/", "plugins/floodgate/",
+            "plugins/geyser-spigot/", "plugins/geyser-velocity/", "config/geyser/", "config/floodgate/",
+            "config/fabric-permissions-api/", "config/ftbranks/", "config/ftbessentials/", "plugins/vulcan/",
+            "plugins/grimac/", "plugins/viaversion/", "plugins/litebans/", "plugins/advancedban/");
 
     private final Path root;
     private final List<String> allowed;
@@ -55,20 +68,39 @@ public final class PathPolicy {
         if (!isAllowed(rel) || !EXTENSIONS.stream().anyMatch(rel::endsWith)) {
             return Optional.empty();
         }
-        // Symbolic links could point anywhere; the real location must pass too.
+        // Symbolic links could point anywhere; the real location must pass too. For a file in folders that do not
+        // exist yet, the nearest folder that does is resolved, so a link above them cannot lead outside.
         try {
-            Path real = Files.exists(p) ? p.toRealPath() : p.getParent().toRealPath().resolve(p.getFileName());
+            Path existing = p;
+            while (!Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
+                existing = existing.getParent();
+            }
+            Path real = existing.toRealPath().resolve(existing.relativize(p)).normalize();
             Path realRoot = root.toRealPath();
-            if (!real.startsWith(realRoot) || !isAllowed(clean(realRoot.relativize(real).toString()))) {
+            if (!real.startsWith(realRoot) || real.equals(realRoot)
+                    || !isAllowed(clean(realRoot.relativize(real).toString()))) {
                 return Optional.empty();
             }
         } catch (Exception e) {
-            if (!Files.exists(p.getParent())) {
-                return Optional.of(p);
-            }
             return Optional.empty();
         }
         return Optional.of(p);
+    }
+
+    /**
+     * Whether writing this file needs a person's approval: it is one of the files that decide permissions,
+     * commands or how the server can be reached (see {@link #SENSITIVE}).
+     */
+    public boolean needsApproval(String relative) {
+        if (relative == null) {
+            return false;
+        }
+        Path p = root.resolve(relative.replace('\\', '/')).normalize();
+        if (!p.startsWith(root)) {
+            return false;
+        }
+        String r = clean(root.relativize(p).toString());
+        return SENSITIVE.stream().anyMatch(d -> d.endsWith("/") ? r.startsWith(d) : r.equals(d));
     }
 
     /** Folders may be listed when they are allowed or lead to an allowed place. */

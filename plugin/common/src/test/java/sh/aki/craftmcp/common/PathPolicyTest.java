@@ -60,4 +60,27 @@ class PathPolicyTest {
         assertFalse(p.mayList("plugins/CraftMCP"));
         assertFalse(p.mayList("../"));
     }
+
+    @Test
+    void refusesNewFoldersUnderALinkThatLeadsOutside(@TempDir Path outside) throws Exception {
+        Files.createDirectories(root.resolve("plugins"));
+        Files.createSymbolicLink(root.resolve("plugins/link"), outside);
+        PathPolicy p = policy();
+        assertTrue(p.resolve("plugins/link/new/deeper/a.yml").isEmpty());
+        assertTrue(p.resolve("plugins/link/a.yml").isEmpty());
+        assertTrue(p.resolve("plugins/new/deeper/a.yml").isPresent());
+    }
+
+    @Test
+    void filesThatDecidePermissionsNeedApproval() {
+        PathPolicy p = policy();
+        for (String s : new String[]{"server.properties", "./permissions.yml", "commands.yml", "plugins/LuckPerms/config.yml",
+                "plugins/luckperms/yaml-storage/users/x.yml", "plugins/Essentials/userdata/x.yml", "config/luckperms/a.conf",
+                "plugins/x/../LuckPerms/a.yml"}) {
+            assertTrue(p.needsApproval(s), s);
+        }
+        for (String s : new String[]{"plugins/Essentials2/config.yml", "plugins/dynmap/configuration.txt", "config/paper-global.yml"}) {
+            assertFalse(p.needsApproval(s), s);
+        }
+    }
 }

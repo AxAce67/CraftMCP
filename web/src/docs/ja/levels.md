@@ -9,7 +9,7 @@ AI に何をさせるかは、サーバーごとにあなたが決めます。AI
 | `read` | 状態・ログ・プレイヤー・プラグイン・設定ファイルを見る |
 | `modify` | 設定ファイルの書き換え（先にバックアップ）、バックアップからの復元、ワールドのバックアップ |
 | `command` | コンソールコマンドの実行と予約 |
-| `dangerous` | `op`・`stop`・`ban` などのコマンドと、プラグインの導入。必ず承認を待ちます |
+| `dangerous` | `op`・`stop`・`ban` などのコマンドと、プラグインの導入、権限やアクセスを決める設定ファイルの書き換え。必ず承認を待ちます |
 
 `plugins/CraftMCP/config.yml` の `allowed-levels` で決めます。
 
@@ -19,13 +19,19 @@ allowed-levels: [read, modify, command]
 
 変えたら `/craftmcp reload` を実行します。最初の設定は `[read, modify]` です。
 
-> `dangerous` は `command` と一緒のときだけ働きます。危険なコマンドもコンソールコマンドだからです。
+> 危険なコマンドを使うには `command` も必要です。危険なコマンドもコンソールコマンドだからです。
 
 ## 危険なコマンド {#dangerous}
 
 一覧は設定の `commands.dangerous` です。元に戻しにくいコマンドや、誰が何をできるかを変えるコマンドが最初から入っています。`op`、`deop`、`stop`、`restart`、`ban`、`kick`、`whitelist`、`fill`、`execute`、`gamerule`、権限プラグイン（`lp`、`luckperms`）、WorldEdit、Multiverse、CoreProtect の巻き戻しなどです。全体は[設定](/docs/config#commands)を見てください。
 
 `minecraft:op` のような名前空間付きの形も対象です。`co rollback` のように 2 語の項目は、そのコマンドの最初の引数がそれのときだけ当てはまります。`co lookup` は対象外です。
+
+## 承認が必要なファイル {#sensitive-files}
+
+誰が何をできるか、サーバーにどう入れるかを決めるファイルは、`modify` でも書き換えられません。`dangerous` を許可したうえで、毎回承認を待ちます。`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml` と、LuckPerms・Essentials・GroupManager・Geyser・Floodgate などのフォルダーです。書き換えたファイルのバックアップからの復元も同じです。
+
+危険なコマンドのうち、`op`、`deop`、`stop`、`execute`、`function`、`sudo`、`lp`、`lpv` などは、設定の一覧になくても必ず承認を待ちます。
 
 ## 承認のしかた {#approve}
 

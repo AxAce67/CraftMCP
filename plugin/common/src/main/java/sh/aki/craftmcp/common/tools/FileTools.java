@@ -124,7 +124,9 @@ public final class FileTools {
         WriteFile(PathPolicy policy, Backups backups, int maxKb, Function<String, String> yaml) {
             super("write_file", Level.MODIFY, "Writes a whole config file. The old version is backed up first. YAML,"
                     + " JSON and properties files are checked and refused when invalid. Most plugins need a reload or"
-                    + " restart to pick up changes.", Schema.object()
+                    + " restart to pick up changes. Files that decide permissions, commands or access (server.properties,"
+                    + " permissions.yml, commands.yml, permission plugins' folders, …) need an admin's approval.",
+                    Schema.object()
                     .string("path", "File relative to the server folder.", true)
                     .string("content", "The complete new content of the file.", true)
                     .build());
@@ -132,6 +134,11 @@ public final class FileTools {
             this.backups = backups;
             this.maxKb = maxKb;
             this.yaml = yaml;
+        }
+
+        @Override
+        public Level level(JsonObject args) {
+            return policy.needsApproval(Schema.string(args, "path", "")) ? Level.DANGEROUS : Level.MODIFY;
         }
 
         @Override
@@ -243,12 +250,18 @@ public final class FileTools {
 
         RestoreBackup(PathPolicy policy, Backups backups) {
             super("restore_backup", Level.MODIFY, "Puts a backed-up file back. The current version is backed up first,"
-                    + " so a restore can be undone too.", Schema.object()
+                    + " so a restore can be undone too. Files that decide permissions, commands or access need an"
+                    + " admin's approval.", Schema.object()
                     .string("id", "Backup id from list_backups, e.g. 20261202-213000-123.", true)
                     .string("path", "File path as shown by list_backups.", true)
                     .build());
             this.policy = policy;
             this.backups = backups;
+        }
+
+        @Override
+        public Level level(JsonObject args) {
+            return policy.needsApproval(Schema.string(args, "path", "")) ? Level.DANGEROUS : Level.MODIFY;
         }
 
         @Override

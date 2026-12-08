@@ -483,7 +483,22 @@ export function cloudRoutes(deps: Deps) {
       res.status(204).end();
     }));
 
+    // Pairing codes are looked up a few times per pairing; many wrong codes from one account is guessing.
+    const lookups = new Map<string, number[]>();
+    const tooManyLookups = (owner: string) => {
+      const now = Date.now();
+      const recent = (lookups.get(owner) ?? []).filter((t) => now - t < 10 * 60_000);
+      recent.push(now);
+      lookups.set(owner, recent);
+      if (lookups.size > 10_000) lookups.clear();
+      return recent.length > 30;
+    };
+
     api.get('/pair/:code', wrap(async (req, res) => {
+      if (tooManyLookups(user(req).id)) {
+        res.status(429).json({ error: 'too many tries; wait a few minutes' });
+        return;
+      }
       const pending = pairings.get(String(req.params.code));
       if (!pending) {
         res.status(404).json({ error: 'unknown or expired code' });
@@ -494,6 +509,10 @@ export function cloudRoutes(deps: Deps) {
     }));
 
     api.post('/pair', wrap(async (req, res) => {
+      if (tooManyLookups(user(req).id)) {
+        res.status(429).json({ error: 'too many tries; wait a few minutes' });
+        return;
+      }
       const code = normaliseCode(String(req.body?.code ?? ''));
       const pending = code ? pairings.get(code) : undefined;
       if (!pending) {

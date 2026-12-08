@@ -1,3 +1,12 @@
+## 0.3.1
+
+安全修复。请尽快更新。
+
+- 修改决定权限和访问的文件，现在即使允许了 `modify`，也需要 `dangerous` 级别，并且每次都需要管理员批准：`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml`，以及 LuckPerms、Essentials、GroupManager、Geyser、Floodgate 等插件的文件夹。以前仅凭 `modify` 就能修改，例如让所有人都能使用 `op`。
+- `op`、`deop`、`stop`、`execute`、`function`、`schedule`、`sudo`、`lp`、`lpv`、`lpb`、`shutdown`、`end`、`velocity reload` 等，即使旧 `config.yml` 的 `commands.dangerous` 中没有，也一定需要批准。
+- 不再能通过指向服务器文件夹之外的符号链接，写入尚不存在的文件夹中的文件。
+- 修改文件的批准请求显示路径和大小，而不是整个文件。
+
 ## 0.3.0
 
 所有服务器上的工具都一样了。

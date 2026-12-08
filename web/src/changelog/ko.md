@@ -1,3 +1,12 @@
+## 0.3.1
+
+보안 수정입니다. 가능한 한 빨리 업데이트하세요.
+
+- 권한과 접근을 정하는 파일을 수정하려면, `modify`를 허용했더라도 `dangerous` 단계와 매번 관리자의 승인이 필요합니다: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml`, 그리고 LuckPerms, Essentials, GroupManager, Geyser, Floodgate 같은 플러그인의 폴더. 이전에는 `modify`만으로 수정할 수 있어서, 예를 들어 누구나 `op`를 쓰게 만들 수 있었습니다.
+- `op`, `deop`, `stop`, `execute`, `function`, `schedule`, `sudo`, `lp`, `lpv`, `lpb`, `shutdown`, `end`, `velocity reload` 등은 예전 `config.yml`의 `commands.dangerous`에 없어도 반드시 승인이 필요합니다.
+- 아직 없는 폴더 안의 파일을, 서버 폴더 밖을 가리키는 심볼릭 링크를 통해 쓸 수 없게 했습니다.
+- 파일 수정의 승인 요청에는 파일 전체 대신 경로와 크기를 표시합니다.
+
 ## 0.3.0
 
 어느 서버에서나 같은 도구를 쓸 수 있습니다.

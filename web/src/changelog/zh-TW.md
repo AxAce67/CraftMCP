@@ -1,3 +1,12 @@
+## 0.3.1
+
+安全修正。請盡快更新。
+
+- 修改決定權限和存取的檔案，現在即使允許了 `modify`，也需要 `dangerous` 等級，並且每次都需要管理員核准：`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml`，以及 LuckPerms、Essentials、GroupManager、Geyser、Floodgate 等外掛的資料夾。以前僅憑 `modify` 就能修改，例如讓所有人都能使用 `op`。
+- `op`、`deop`、`stop`、`execute`、`function`、`schedule`、`sudo`、`lp`、`lpv`、`lpb`、`shutdown`、`end`、`velocity reload` 等，即使舊 `config.yml` 的 `commands.dangerous` 中沒有，也一定需要核准。
+- 不再能透過指向伺服器資料夾之外的符號連結，寫入尚不存在的資料夾中的檔案。
+- 修改檔案的核准請求顯示路徑和大小，而不是整個檔案。
+
 ## 0.3.0
 
 所有伺服器上的工具都一樣了。

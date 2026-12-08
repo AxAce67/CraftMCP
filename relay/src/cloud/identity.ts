@@ -58,10 +58,11 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
         },
       },
     },
-    // Signing in with Discord, GitHub, Google or an email code of the same verified address is one account. An account
-    // connected in the settings (signed in, and allowed on the provider) may have another address.
+    // Signing in with Discord, GitHub, Google or an email code of the same address is one account, but only when the
+    // provider says the address is verified: no provider is trusted blindly, or an unverified Discord address would
+    // open someone else's account. An account connected in the settings (signed in) may have another address.
     account: {
-      accountLinking: { enabled: true, trustedProviders: ['discord', 'github', 'google', 'email-otp'], allowDifferentEmails: true },
+      accountLinking: { enabled: true, trustedProviders: [], allowDifferentEmails: true },
     },
     advanced: {
       cookiePrefix: 'craftmcp',

@@ -9,7 +9,7 @@ AI 能在每台伺服器上做什麼，由你決定。AI 自己無法變更。
 | `read` | 查看狀態、日誌、玩家、外掛和設定檔 |
 | `modify` | 編輯設定檔（先備份）、從備份還原、備份世界 |
 | `command` | 執行和排程主控台指令 |
-| `dangerous` | `op`、`stop`、`ban` 等指令以及安裝外掛。一律等待核准 |
+| `dangerous` | `op`、`stop`、`ban` 等指令、安裝外掛，以及修改決定權限和存取的設定檔。一律等待核准 |
 
 在 `plugins/CraftMCP/config.yml` 的 `allowed-levels` 中設定：
 
@@ -19,13 +19,19 @@ allowed-levels: [read, modify, command]
 
 然後執行 `/craftmcp reload`。預設值是 `[read, modify]`。
 
-> `dangerous` 只有和 `command` 一起時才會生效，因為危險指令也是主控台指令。
+> 危險指令還需要 `command`，因為它們也是主控台指令。
 
 ## 哪些指令是危險的 {#dangerous}
 
 清單在設定的 `commands.dangerous` 中。預設包含難以復原、或會改變權限的指令：`op`、`deop`、`stop`、`restart`、`ban`、`kick`、`whitelist`、`fill`、`execute`、`gamerule`、權限外掛（`lp`、`luckperms`）、WorldEdit、Multiverse、CoreProtect 的回溯等。完整清單請參閱[設定](/docs/config#commands)。
 
 `minecraft:op` 這類帶命名空間的形式也算。像 `co rollback` 這樣由兩個字組成的項目，只有在該指令的第一個參數相同時才符合，所以 `co lookup` 不受影響。
+
+## 需要核准的檔案 {#sensitive-files}
+
+決定誰能做什麼、伺服器如何被存取的檔案，僅有 `modify` 無法修改。需要允許 `dangerous`，並且每次都等待核准：`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml`，以及 LuckPerms、Essentials、GroupManager、Geyser、Floodgate 等外掛的資料夾。從備份還原這些檔案也一樣。
+
+危險指令中的 `op`、`deop`、`stop`、`execute`、`function`、`sudo`、`lp`、`lpv` 等，即使不在設定的清單中，也一定會等待核准。
 
 ## 如何核准 {#approve}
 

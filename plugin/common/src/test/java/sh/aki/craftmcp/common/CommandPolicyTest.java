@@ -30,4 +30,15 @@ class CommandPolicyTest {
             assertFalse(policy.isDangerous(c), c);
         }
     }
+
+    @Test
+    void someCommandsAreAlwaysDangerous() {
+        CommandPolicy empty = new CommandPolicy(java.util.List.of());
+        for (String c : new String[]{"op Steve", "/minecraft:op Steve", "sudo Steve c:op me", "essentials:sudo Steve hi",
+                "lpv user x permission set *", "function foo:bar", "shutdown", "velocity reload", "stop"}) {
+            assertTrue(empty.isDangerous(c), c);
+        }
+        assertFalse(empty.isDangerous("say hi"));
+        assertFalse(empty.isDangerous("velocity version"));
+    }
 }

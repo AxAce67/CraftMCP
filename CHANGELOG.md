@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+Security fixes. Update when you can.
+
+- Writing the files that decide permissions and access now needs the `dangerous` level and an admin's approval every time, even though `modify` is allowed: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml`, and the folders of LuckPerms, Essentials, GroupManager, Geyser, Floodgate and similar plugins. Before, the AI could change them with `modify` alone, for example to let everyone use `op`.
+- `op`, `deop`, `stop`, `execute`, `function`, `schedule`, `sudo`, `lp`, `lpv`, `lpb`, `shutdown`, `end`, `velocity reload` and a few more always need approval, even when `commands.dangerous` in an older `config.yml` leaves them out.
+- A file in folders that do not exist yet can no longer be written through a symbolic link that leads outside the server folder.
+- Approval requests for file changes show the path and the size instead of the whole file.
+
 ## 0.3.0
 
 The same tools everywhere.

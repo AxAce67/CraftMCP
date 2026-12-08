@@ -9,7 +9,7 @@ C’est vous qui décidez de ce que l’IA peut faire sur chaque serveur. L’IA
 | `read` | Consulter l’état, les journaux, les joueurs, les plugins et les fichiers de configuration |
 | `modify` | Modifier les fichiers de configuration (avec sauvegarde préalable), restaurer des sauvegardes, sauvegarder des mondes |
 | `command` | Exécuter et planifier des commandes console |
-| `dangerous` | Des commandes comme `op`, `stop` et `ban`, et l’installation de plugins. Attend toujours une approbation |
+| `dangerous` | Des commandes comme `op`, `stop` et `ban`, l’installation de plugins et la modification des fichiers de configuration qui décident des permissions et de l’accès. Attend toujours une approbation |
 
 Définissez-les avec `allowed-levels` dans `plugins/CraftMCP/config.yml` :
 
@@ -19,13 +19,19 @@ allowed-levels: [read, modify, command]
 
 Puis exécutez `/craftmcp reload`. La valeur par défaut est `[read, modify]`.
 
-> `dangerous` ne fonctionne qu’avec `command` : les commandes dangereuses sont elles aussi des commandes console.
+> Les commandes dangereuses ont aussi besoin de `command` : ce sont des commandes console.
 
 ## Quelles commandes sont dangereuses {#dangerous}
 
 La liste se trouve dans `commands.dangerous` de la configuration. Elle contient d’emblée les commandes difficiles à annuler ou qui changent qui peut faire quoi : `op`, `deop`, `stop`, `restart`, `ban`, `kick`, `whitelist`, `fill`, `execute`, `gamerule`, les plugins de permissions (`lp`, `luckperms`), WorldEdit, Multiverse, les retours en arrière de CoreProtect, etc. Voir [Configuration](/docs/config#commands) pour la liste complète.
 
 Les formes avec espace de noms comme `minecraft:op` comptent aussi. Une entrée de deux mots comme `co rollback` ne vise cette commande que lorsque son premier argument est celui-ci : `co lookup` n’est donc pas concerné.
+
+## Fichiers qui demandent une approbation {#sensitive-files}
+
+Les fichiers qui décident qui peut faire quoi et comment on accède au serveur ne peuvent pas être modifiés avec `modify` seul. Ils demandent `dangerous` et attendent une approbation à chaque fois : `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml`, et les dossiers de LuckPerms, Essentials, GroupManager, Geyser, Floodgate et plugins semblables. Restaurer une sauvegarde de ces fichiers aussi.
+
+Parmi les commandes dangereuses, `op`, `deop`, `stop`, `execute`, `function`, `sudo`, `lp`, `lpv` et quelques autres attendent toujours une approbation, même si la liste de la configuration les omet.
 
 ## Approuver {#approve}
 

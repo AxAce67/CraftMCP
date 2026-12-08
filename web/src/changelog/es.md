@@ -1,3 +1,12 @@
+## 0.3.1
+
+Correcciones de seguridad. Actualiza cuando puedas.
+
+- Escribir los archivos que deciden permisos y acceso ahora necesita el nivel `dangerous` y la aprobación de un admin cada vez, aunque `modify` esté permitido: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml` y las carpetas de LuckPerms, Essentials, GroupManager, Geyser, Floodgate y plugins parecidos. Antes la IA podía cambiarlos solo con `modify`, por ejemplo para que cualquiera pudiera usar `op`.
+- `op`, `deop`, `stop`, `execute`, `function`, `schedule`, `sudo`, `lp`, `lpv`, `lpb`, `shutdown`, `end`, `velocity reload` y algunos más siempre necesitan aprobación, aunque `commands.dangerous` de un `config.yml` antiguo no los incluya.
+- Ya no se puede escribir un archivo en carpetas que aún no existen a través de un enlace simbólico que lleve fuera de la carpeta del servidor.
+- Las solicitudes de aprobación de cambios en archivos muestran la ruta y el tamaño en lugar del archivo entero.
+
 ## 0.3.0
 
 Las mismas herramientas en todas partes.
