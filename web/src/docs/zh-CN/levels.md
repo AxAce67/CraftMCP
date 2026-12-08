@@ -17,11 +17,11 @@ AI 能在每台服务器上做什么，由你决定。AI 自己无法更改。
 
 ### 可选的最高模式 {#max-mode}
 
-控制台最多只能选到 `plugins/CraftMCP/config.yml` 中的 `max-mode`，默认是 `auto`。只有你在服务器上把它调高后，才能选择完全访问。这样即使有人盗用了你的 CraftMCP 账号，也无法让 AI 为所欲为。
+控制台最多只能选到 `plugins/CraftMCP/config.yml` 中的 `max-mode`，默认是 `full`，四种模式都可以选择。选择完全访问时会弹出确认窗口，并要求用通行密钥或邮件验证码再次确认身份；开启后会通过 Discord 和邮件发送通知。仅凭被盗的会话无法开启，也不会在你不知情的情况下被更改。如果不想在控制台选择完全访问，请把 `max-mode` 设为 `auto`。
 
 ```yaml title="plugins/CraftMCP/config.yml"
 mode: ask        # 在控制台选择之前使用的模式
-max-mode: full   # 允许在控制台选择完全访问
+max-mode: auto   # 不允许在控制台选择完全访问
 ```
 
 然后运行 `/craftmcp reload`。0.4.0 之前的配置仍可使用：`allowed-levels: [read]` 对应“仅查看”，`[read, modify]` 对应“先询问”，包含 `command` 的对应“自动”。

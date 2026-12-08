@@ -41,6 +41,8 @@ type Session = NonNullable<Awaited<ReturnType<Identity['auth']['api']['getSessio
 type Authed = ExRequest & { session: Session };
 
 const NAME = /^[A-Za-z0-9_.-]{1,32}$/;
+/** How recently someone must have signed in to turn on full access. */
+const FRESH_MS = 5 * 60_000;
 /** Paths the website (single-page app) answers. Anything else that asks for HTML gets its 404 page. */
 const PAGES = /^\/(|login|pair|consent|welcome|docs(\/[a-z-]+)?|download|status|terms|privacy|dashboard(\/.*)?)$/;
 
@@ -417,6 +419,13 @@ export function cloudRoutes(deps: Deps) {
           res.status(400).json({ error: 'unknown mode' });
           return;
         }
+        // Full access only right after signing in again (a passkey or an email code), so a stolen session alone
+        // cannot hand it out.
+        const turningFull = mode === 'full' && before.mode !== 'full';
+        if (turningFull && Date.now() - new Date((req as Authed).session.session.createdAt).getTime() > FRESH_MS) {
+          res.status(403).json({ error: 'sign in again' });
+          return;
+        }
         const agent = registry.get(ownerId, before.name);
         if (mode && agent?.info.maxMode && isMode(agent.info.maxMode) && atMost(mode, agent.info.maxMode) !== mode) {
           res.status(400).json({ error: 'above the server\'s max-mode' });
@@ -430,6 +439,7 @@ export function cloudRoutes(deps: Deps) {
           registry.emit('change', ownerId);
         }
         log(`mode of ${before.name} set to ${mode ?? 'the server setting'} by ${ownerId}`);
+        if (turningFull) void notifier.fullAccess(ownerId, before.name);
         res.json(serverJson(updated ?? before, ownerId));
         return;
       }

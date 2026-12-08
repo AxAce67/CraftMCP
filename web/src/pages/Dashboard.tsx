@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Bell, Check, CheckCircle2, ChevronRight, Download, FolderClosed, KeyRound, Mail, Monitor, Plus, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
-import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
+import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { api, ApiError, MODES, type Mode, type Activity, type App, type Approval, type Notifications, type Passkey, type Project, type Server, type Social } from '../api';
 import { LANGS, useI18n, useRelativeTime, type Lang } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
@@ -47,9 +47,14 @@ function ModePicker({ server, onChange }: { server: Server; onChange: (s: Server
   const { t } = useI18n();
   const [busy, setBusy] = useState<Mode | null>(null);
   const [error, setError] = useState('');
+  const [confirmFull, setConfirmFull] = useState(false);
   const supported = server.online && !!server.mode && !!server.maxMode;
   const choose = (mode: Mode) => {
     if (mode === server.mode || busy) return;
+    if (mode === 'full') {
+      setConfirmFull(true);
+      return;
+    }
     setBusy(mode);
     setError('');
     api.setServerMode(server.id, mode).then((s) => {
@@ -86,7 +91,93 @@ function ModePicker({ server, onChange }: { server: Server; onChange: (s: Server
       </div>
       {!supported && <p className="mt-3 text-[13px] text-muted">{server.online ? t('mode.oldPlugin') : t('mode.offline')}</p>}
       <ErrorText>{error}</ErrorText>
+      {confirmFull && <FullAccessDialog server={server} onClose={() => setConfirmFull(false)} onDone={(s) => {
+        setConfirmFull(false);
+        onChange(s);
+      }} />}
     </div>
+  );
+}
+
+/**
+ * Full access is chosen only after signing in again, with a passkey or a code sent to the account's address, so
+ * someone holding a stolen session cannot turn it on. The relay checks this as well and sends a notification.
+ */
+function FullAccessDialog({ server, onClose, onDone }: { server: Server; onClose: () => void; onDone: (s: Server) => void }) {
+  const { t } = useI18n();
+  const { me } = useMe();
+  const [passkeys, setPasskeys] = useState<boolean>(false);
+  const [busy, setBusy] = useState<'passkey' | 'send' | 'code' | null>(null);
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!browserSupportsWebAuthn()) return;
+    api.auth.passkeys().then((list) => setPasskeys(list.length > 0), () => {});
+  }, []);
+  const enable = () => api.setServerMode(server.id, 'full').then(onDone);
+  const fail = (e: unknown) => {
+    setBusy(null);
+    // Closing the browser's passkey window is not an error worth showing.
+    if (e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return;
+    setError(e instanceof ApiError && (e.status === 400 || e.status === 401 || e.status === 403) ? t('mode.verifyFailed') : t('common.error'));
+  };
+  const withPasskey = async () => {
+    setBusy('passkey');
+    setError('');
+    try {
+      const optionsJSON = await api.auth.passkeyAuthOptions();
+      const response = await startAuthentication({ optionsJSON: optionsJSON as never });
+      await api.auth.passkeySignIn(response);
+      await enable();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const sendCode = () => {
+    setBusy('send');
+    setError('');
+    api.auth.sendCode(me.email).then(() => {
+      setSent(true);
+      setBusy(null);
+    }, fail);
+  };
+  const withCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy('code');
+    setError('');
+    api.auth.signInWithCode(me.email, code.trim()).then(enable).catch(fail);
+  };
+  return (
+    <Dialog open title={t('mode.fullTitle', { server: server.name })} onClose={onClose}>
+      <div className="space-y-3">
+        <p className="flex gap-2 rounded-md border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0" />{t('mode.fullWarn')}
+        </p>
+        <p>{t('mode.fullVerify')}</p>
+        {!sent ? (
+          <div className="flex flex-wrap gap-2">
+            {passkeys && <Button variant="primary" busy={busy === 'passkey'} disabled={!!busy} onClick={() => void withPasskey()}><KeyRound className="size-4" />{t('mode.verifyPasskey')}</Button>}
+            <Button variant={passkeys ? undefined : 'primary'} busy={busy === 'send'} disabled={!!busy} onClick={sendCode}><Mail className="size-4" />{t('mode.verifyEmail')}</Button>
+          </div>
+        ) : (
+          <form onSubmit={withCode} className="space-y-2.5">
+            <p>{t('login.codeSent', { email: me.email })}</p>
+            <label className="block text-[13px] font-medium text-fg">
+              {t('login.code')}
+              <Input
+                autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                className="mt-1.5 text-center font-mono text-lg tracking-[0.5em]"
+              />
+            </label>
+            <Button type="submit" variant="danger" busy={busy === 'code'} disabled={!!busy || code.length !== 6}>{t('mode.verifyAndEnable')}</Button>
+          </form>
+        )}
+        <p className="text-[12.5px]">{t('mode.fullNotify')}</p>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </Dialog>
   );
 }
 

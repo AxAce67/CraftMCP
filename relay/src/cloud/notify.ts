@@ -28,6 +28,7 @@ interface NotifyWords {
   approval: (server: string, client: string, summary: string, seconds: number) => Message;
   offline: (server: string) => Message;
   online: (server: string) => Message;
+  fullAccess: (server: string) => Message;
   test: Message;
   /** Link to the dashboard, and to the approvals page. */
   link: string;
@@ -46,6 +47,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} がオフラインです`, `${s} が 3 分以上 CraftMCP につながっていません。サーバーが止まっていないか確かめてください。`),
     online: (s) => msg(`${s} がオンラインに戻りました`, `${s} がまた CraftMCP につながりました。`),
+    fullAccess: (s) => msg(`フルアクセスになりました: ${s}`, `ダッシュボードで ${s} の AI のモードがフルアクセスに変わりました。AI はすべての操作を承認なしで実行できます。心当たりがなければ、すぐにモードを戻し、CraftMCP のサインイン中の端末とパスキーを確かめてください。`),
     test: msg('CraftMCP のテスト通知', 'この通知が届けば、設定はできています。'),
     link: 'ダッシュボードで開く',
     approve: '承認待ちを開く',
@@ -59,6 +61,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} is offline`, `${s} has not been connected to CraftMCP for more than 3 minutes. Check whether the server is running.`),
     online: (s) => msg(`${s} is back online`, `${s} is connected to CraftMCP again.`),
+    fullAccess: (s) => msg(`Full access turned on: ${s}`, `The AI mode of ${s} was set to Full access on the dashboard. The AI can now do anything without approval. If this was not you, change the mode back at once and check your CraftMCP sessions and passkeys.`),
     test: msg('CraftMCP test notification', 'If you can read this, notifications are set up.'),
     link: 'Open the dashboard',
     approve: 'Open approvals',
@@ -72,6 +75,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} 已离线`, `${s} 已超过 3 分钟没有连接到 CraftMCP。请检查服务器是否正在运行。`),
     online: (s) => msg(`${s} 已恢复在线`, `${s} 已重新连接到 CraftMCP。`),
+    fullAccess: (s) => msg(`已开启完全访问：${s}`, `${s} 的 AI 模式已在控制台中设为“完全访问”。AI 现在无需批准即可执行任何操作。如果这不是你本人操作，请立即改回模式，并检查 CraftMCP 的登录设备和通行密钥。`),
     test: msg('CraftMCP 测试通知', '如果你收到了这条通知，说明设置已经完成。'),
     link: '在控制台中打开',
     approve: '打开待批准',
@@ -85,6 +89,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} 已離線`, `${s} 已超過 3 分鐘沒有連線到 CraftMCP。請確認伺服器是否正在運作。`),
     online: (s) => msg(`${s} 已恢復上線`, `${s} 已重新連線到 CraftMCP。`),
+    fullAccess: (s) => msg(`已開啟完全存取：${s}`, `${s} 的 AI 模式已在控制台中設為「完全存取」。AI 現在不需核准就能執行任何操作。如果這不是你本人操作，請立即改回模式，並檢查 CraftMCP 的登入裝置和密碼金鑰。`),
     test: msg('CraftMCP 測試通知', '如果你收到了這則通知，表示設定已經完成。'),
     link: '在控制台中開啟',
     approve: '開啟待核准',
@@ -98,6 +103,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s}이(가) 오프라인입니다`, `${s}이(가) 3분 넘게 CraftMCP에 연결되지 않았습니다. 서버가 실행 중인지 확인하세요.`),
     online: (s) => msg(`${s}이(가) 다시 온라인입니다`, `${s}이(가) CraftMCP에 다시 연결되었습니다.`),
+    fullAccess: (s) => msg(`전체 권한이 켜졌습니다: ${s}`, `대시보드에서 ${s}의 AI 모드가 전체 권한으로 바뀌었습니다. 이제 AI는 승인 없이 모든 작업을 할 수 있습니다. 본인이 한 것이 아니라면 바로 모드를 되돌리고 CraftMCP의 로그인 기기와 패스키를 확인하세요.`),
     test: msg('CraftMCP 테스트 알림', '이 알림이 보이면 설정이 완료된 것입니다.'),
     link: '대시보드에서 열기',
     approve: '승인 대기 열기',
@@ -111,6 +117,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} está desconectado`, `${s} lleva más de 3 minutos sin conectarse a CraftMCP. Comprueba si el servidor está en marcha.`),
     online: (s) => msg(`${s} vuelve a estar conectado`, `${s} se ha vuelto a conectar a CraftMCP.`),
+    fullAccess: (s) => msg(`Acceso total activado: ${s}`, `El modo de IA de ${s} se cambió a Acceso total en el panel. La IA puede hacer cualquier cosa sin aprobación. Si no fuiste tú, vuelve a cambiar el modo enseguida y revisa tus sesiones y llaves de acceso de CraftMCP.`),
     test: msg('Notificación de prueba de CraftMCP', 'Si puedes leer esto, las notificaciones están configuradas.'),
     link: 'Abrir el panel',
     approve: 'Abrir aprobaciones',
@@ -124,6 +131,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} est hors ligne`, `${s} n’est plus connecté à CraftMCP depuis plus de 3 minutes. Vérifiez que le serveur tourne.`),
     online: (s) => msg(`${s} est de nouveau en ligne`, `${s} est de nouveau connecté à CraftMCP.`),
+    fullAccess: (s) => msg(`Accès complet activé : ${s}`, `Le mode IA de ${s} a été passé en Accès complet depuis le tableau de bord. L’IA peut désormais tout faire sans approbation. Si ce n’était pas vous, rétablissez le mode tout de suite et vérifiez vos sessions et clés d’accès CraftMCP.`),
     test: msg('Notification de test CraftMCP', 'Si vous lisez ceci, les notifications sont configurées.'),
     link: 'Ouvrir le tableau de bord',
     approve: 'Ouvrir les approbations',
@@ -137,6 +145,7 @@ const text: Record<Lang, NotifyWords> = {
     }),
     offline: (s) => msg(`${s} está offline`, `${s} está há mais de 3 minutos sem se conectar ao CraftMCP. Verifique se o servidor está rodando.`),
     online: (s) => msg(`${s} voltou a ficar online`, `${s} se conectou ao CraftMCP novamente.`),
+    fullAccess: (s) => msg(`Acesso total ativado: ${s}`, `O modo de IA de ${s} foi alterado para Acesso total no painel. A IA agora pode fazer qualquer coisa sem aprovação. Se não foi você, volte o modo imediatamente e verifique suas sessões e chaves de acesso do CraftMCP.`),
     test: msg('Notificação de teste do CraftMCP', 'Se você está lendo isto, as notificações estão configuradas.'),
     link: 'Abrir o painel',
     approve: 'Abrir aprovações',
@@ -146,7 +155,7 @@ const text: Record<Lang, NotifyWords> = {
 /** short replaces body in emails, where the details are shown in a box. */
 interface Message { title: string; body: string; details?: [string, string][]; short?: string }
 
-const COLORS = { approvals: 0xd97706, offline: 0xdc2626, online: 0x16a34a, test: 0x2563eb };
+const COLORS = { full: 0xdc2626, approvals: 0xd97706, offline: 0xdc2626, online: 0x16a34a, test: 0x2563eb };
 
 /** Tells account owners about waiting approvals and servers that went offline, on Discord and by email. */
 export class Notifier {
@@ -199,6 +208,28 @@ export class Notifier {
         void this.send(agent.owner, 'offline', (l) => text[l].online(agent.info.name), COLORS.online, '/dashboard');
       }
     });
+  }
+
+  /**
+   * A server was given full access on the dashboard. This is about the account's safety, so it goes to the Discord
+   * webhook and the account's address whatever the other notification choices are.
+   */
+  async fullAccess(owner: string, server: string): Promise<void> {
+    try {
+      const s = await this.get(owner);
+      const m = text[s.lang].fullAccess(server);
+      if (s.discordWebhook && this.allow(`${owner}:discord`)) {
+        await this.discord(s.discordWebhook, m.title, m.body, COLORS.full, '/dashboard', s.lang)
+          .catch((e) => this.log(`discord notification for ${owner} failed: ${(e as Error).message}`));
+      }
+      const to = await this.email(owner);
+      if (to && this.allow(`${owner}:email`)) {
+        await this.mail(to, this.mailFor(m, '/dashboard', s.lang))
+          .catch((e) => this.log(`email notification for ${owner} failed: ${(e as Error).message}`));
+      }
+    } catch (e) {
+      this.log(`notification for ${owner} failed: ${(e as Error).message}`);
+    }
   }
 
   async get(owner: string): Promise<NotifySettings> {

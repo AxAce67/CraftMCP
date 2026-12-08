@@ -21,9 +21,9 @@ server-name: ""
 #   full  - everything runs without asking
 mode: ask
 
-# The highest mode the dashboard may choose. Raise it to full only if you want that to be possible: it keeps
-# someone who takes over your CraftMCP account from giving the AI full access.
-max-mode: auto
+# The highest mode the dashboard may choose. Full access there needs signing in again and is announced by
+# notification; set this to auto to keep it from being chosen on the dashboard at all.
+max-mode: full
 
 # At most this many AI actions per minute.
 calls-per-minute: 60

@@ -17,11 +17,11 @@ Les serveurs commencent en Demander d’abord.
 
 ### Le mode le plus élevé {#max-mode}
 
-Le tableau de bord peut choisir jusqu’à `max-mode` dans `plugins/CraftMCP/config.yml`, qui vaut `auto` au départ. L’accès complet ne peut être choisi qu’après l’avoir augmenté vous-même sur le serveur : quelqu’un qui prendrait votre compte CraftMCP ne pourrait pas laisser le champ libre à l’IA.
+Le tableau de bord peut choisir jusqu’à `max-mode` dans `plugins/CraftMCP/config.yml`, qui vaut `full` au départ : les quatre modes peuvent être choisis. Choisir Accès complet demande une confirmation et de prouver à nouveau que c’est vous, avec une clé d’accès ou un code par e-mail ; une notification est envoyée sur Discord et par e-mail quand il est activé. Une session volée ne suffit pas à l’activer, et il ne peut pas changer à votre insu. Pour que le tableau de bord ne puisse pas du tout choisir Accès complet, mettez `max-mode` à `auto`.
 
 ```yaml title="plugins/CraftMCP/config.yml"
 mode: ask        # utilisé jusqu’à ce que vous choisissiez sur le tableau de bord
-max-mode: full   # permet de choisir Accès complet sur le tableau de bord
+max-mode: auto   # empêche de choisir Accès complet sur le tableau de bord
 ```
 
 Lancez ensuite `/craftmcp reload`. Les configurations d’avant 0.4.0 fonctionnent toujours : `allowed-levels: [read]` devient Regarder seulement, `[read, modify]` Demander d’abord, et une liste avec `command` Automatique.

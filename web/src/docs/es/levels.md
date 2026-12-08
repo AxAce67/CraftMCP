@@ -17,11 +17,11 @@ Los servidores empiezan en Preguntar antes.
 
 ### El modo más alto {#max-mode}
 
-El panel puede elegir hasta `max-mode` en `plugins/CraftMCP/config.yml`, que al principio es `auto`. El acceso total solo se puede elegir después de subirlo tú mismo en el servidor, así que quien se haga con tu cuenta de CraftMCP no puede dar vía libre a la IA.
+El panel puede elegir hasta `max-mode` en `plugins/CraftMCP/config.yml`, que al principio es `full`, así que se pueden elegir los cuatro modos. Al elegir Acceso total se pide una confirmación y volver a demostrar que eres tú, con una llave de acceso o un código por correo, y al activarlo se envía una notificación a Discord y por correo. Una sesión robada no basta para activarlo, y no puede cambiar sin que te enteres. Para que el panel no pueda elegir Acceso total, pon `max-mode` en `auto`.
 
 ```yaml title="plugins/CraftMCP/config.yml"
 mode: ask        # se usa hasta que elijas en el panel
-max-mode: full   # permite elegir Acceso total en el panel
+max-mode: auto   # impide elegir Acceso total en el panel
 ```
 
 Después ejecuta `/craftmcp reload`. Las configuraciones anteriores a 0.4.0 siguen funcionando: `allowed-levels: [read]` pasa a Solo mirar, `[read, modify]` a Preguntar antes, y una lista con `command` a Automático.

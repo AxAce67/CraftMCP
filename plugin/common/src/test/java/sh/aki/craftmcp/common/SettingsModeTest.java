@@ -28,10 +28,11 @@ class SettingsModeTest {
     }
 
     @Test
-    void askUpToAutoByDefault() {
+    void askUpToFullByDefault() {
         Settings s = parse(Map.of());
         assertEquals(Mode.ASK, s.mode());
-        assertEquals(Mode.AUTO, s.maxMode());
+        assertEquals(Mode.FULL, s.maxMode());
+        assertEquals(Mode.AUTO, parse(Map.of("max-mode", "auto")).maxMode());
     }
 
     @Test
@@ -48,7 +49,7 @@ class SettingsModeTest {
     void theMaxIsAtLeastTheMode() {
         Settings s = parse(Map.of("mode", "full"));
         assertEquals(Mode.FULL, s.maxMode());
-        assertEquals(Mode.FULL, parse(Map.of("max-mode", "full")).maxMode());
+        assertEquals(Mode.FULL, parse(Map.of("mode", "full", "max-mode", "read")).maxMode());
         Settings bad = parse(Map.of("mode", "yolo"));
         assertEquals(Mode.ASK, bad.mode());
         assertTrue(bad.warnings().stream().anyMatch(w -> w.startsWith("mode:")));

@@ -1,3 +1,12 @@
+## 0.4.2
+
+L’Accès complet peut être choisi directement sur le tableau de bord.
+
+- `max-mode` vaut désormais `full` par défaut. Choisir Accès complet demande une confirmation et de prouver à nouveau que c’est vous, avec une clé d’accès ou un code par e-mail.
+- Activer l’Accès complet envoie une notification sur Discord (si un webhook est défini) et par e-mail, quels que soient les autres choix de notification.
+- Les serveurs existants ont `max-mode: auto` dans leur `config.yml`. Pour choisir Accès complet sur le tableau de bord, passez-le à `full` et lancez `/craftmcp reload`.
+- Le tableau de bord affiche tout de suite, sans recharger, les serveurs qui se connectent ou se déconnectent, les changements de mode et les approbations. Les durées comme « il y a 5 secondes » continuent d’avancer.
+
 ## 0.4.1
 
 Mettez à jour CraftMCP depuis le tableau de bord ou en le demandant à l’IA.

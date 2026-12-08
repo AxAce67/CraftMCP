@@ -21,7 +21,7 @@ server-name: ""
 
 ```yaml
 mode: ask
-max-mode: auto
+max-mode: full
 calls-per-minute: 60
 ```
 

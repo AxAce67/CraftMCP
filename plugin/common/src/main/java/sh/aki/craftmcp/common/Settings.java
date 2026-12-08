@@ -56,14 +56,14 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
             }
             mode = Mode.fromLevels(levels);
         }
-        // The highest mode the dashboard may choose, so a stolen CraftMCP account cannot hand out full access.
-        Mode maxMode = Mode.AUTO;
+        // The highest mode the dashboard may choose. Full by default: the dashboard asks to sign in again for it.
+        Mode maxMode = Mode.FULL;
         String max = c.getString("max-mode", "").trim();
         if (!max.isEmpty()) {
             try {
                 maxMode = Mode.parse(max);
             } catch (IllegalArgumentException e) {
-                warnings.add("max-mode: unknown mode " + max + " (read, ask, auto or full); using auto");
+                warnings.add("max-mode: unknown mode " + max + " (read, ask, auto or full); using full");
             }
         }
         if (mode.compareTo(maxMode) > 0) {

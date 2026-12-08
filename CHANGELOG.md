@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+
+Full access can be chosen right on the dashboard.
+
+- `max-mode` is now `full` by default. Choosing Full access asks you to confirm and to prove it is you again, with a passkey or an email code.
+- Turning on Full access sends a notification to Discord (when a webhook is set) and by email, whatever the other notification choices are.
+- Existing servers have `max-mode: auto` in their `config.yml`. To choose Full access on the dashboard, change it to `full` and run `/craftmcp reload`.
+- The dashboard shows servers going online or offline, mode changes and approvals at once, without reloading. Times like "5 seconds ago" keep counting.
+
 ## 0.4.1
 
 Update CraftMCP from the dashboard or by asking the AI.

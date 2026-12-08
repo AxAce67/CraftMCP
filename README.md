@@ -81,7 +81,7 @@ mods, `block_history` reads CraftMCP's own block log. See [Fabric and NeoForge s
 ## Safety
 
 - **Modes**: look only, ask first (the default), auto, full access. Chosen per server on the dashboard, up to the
-  `max-mode` set on the server (`auto` by default), so full access needs a change on the server itself.
+  `max-mode` set on the server (`full` by default). Full access asks you to sign in again and sends a notification.
 - **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, CoreProtect rollbacks, ...) and plugin installs wait until someone with
   `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
   no. You can be told about waiting approvals on Discord or by email.

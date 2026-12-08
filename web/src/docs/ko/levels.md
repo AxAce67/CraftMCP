@@ -17,11 +17,11 @@ AI가 각 서버에서 무엇을 할 수 있는지는 여러분이 정합니다.
 
 ### 고를 수 있는 가장 높은 모드 {#max-mode}
 
-대시보드에서는 `plugins/CraftMCP/config.yml`의 `max-mode`까지만 고를 수 있습니다. 처음 값은 `auto`입니다. 전체 권한은 서버에서 직접 이 값을 올린 뒤에만 고를 수 있으므로, 누군가 CraftMCP 계정을 빼앗아도 AI에게 무엇이든 시킬 수는 없습니다.
+대시보드에서는 `plugins/CraftMCP/config.yml`의 `max-mode`까지 고를 수 있습니다. 처음 값은 `full`이라 네 가지 모두 고를 수 있습니다. 전체 권한을 고르면 확인 창이 뜨고, 패스키나 이메일 코드로 본인 확인을 한 번 더 합니다. 전체 권한을 켜면 Discord와 이메일로 알림이 갑니다. 빼앗긴 세션만으로는 켤 수 없고, 모르는 사이에 바뀌지도 않습니다. 대시보드에서 전체 권한을 아예 고르지 못하게 하려면 `max-mode`를 `auto`로 하세요.
 
 ```yaml title="plugins/CraftMCP/config.yml"
 mode: ask        # 대시보드에서 고르기 전까지의 모드
-max-mode: full   # 대시보드에서 전체 권한을 고를 수 있게 함
+max-mode: auto   # 대시보드에서 전체 권한을 고르지 못하게 함
 ```
 
 그다음 `/craftmcp reload`를 실행합니다. 0.4.0 이전 설정도 그대로 쓸 수 있습니다. `allowed-levels: [read]`는 '보기만', `[read, modify]`는 '먼저 확인', `command`가 들어 있으면 '자동'이 됩니다.
