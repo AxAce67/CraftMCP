@@ -220,7 +220,7 @@ export class Notifier {
    * address whatever the other notification choices are. Not to Discord: a webhook posts in a channel others read.
    * Servers changed one after another are told in one email, sent FULL_BATCH_MS after the first.
    */
-  fullAccess(owner: string, server: string): void {
+  fullAccess(owner: string, server: string, lang: Lang): void {
     const batch = this.fullBatches.get(owner);
     if (batch) {
       if (!batch.servers.includes(server)) batch.servers.push(server);
@@ -231,18 +231,18 @@ export class Notifier {
       servers,
       timer: setTimeout(() => {
         this.fullBatches.delete(owner);
-        void this.sendFullAccess(owner, servers);
+        void this.sendFullAccess(owner, servers, lang);
       }, this.fullBatchMs).unref(),
     });
   }
 
-  private async sendFullAccess(owner: string, servers: string[]): Promise<void> {
+  /** In the language the dashboard was shown in when it was turned on. */
+  private async sendFullAccess(owner: string, servers: string[], lang: Lang): Promise<void> {
     try {
-      const s = await this.get(owner);
-      const m = text[s.lang].fullAccess(servers.join(s.lang === 'ja' || s.lang.startsWith('zh') ? '、' : ', '));
+      const m = text[lang].fullAccess(servers.join(lang === 'ja' || lang.startsWith('zh') ? '、' : ', '));
       const to = await this.email(owner);
       if (to && this.allow(`${owner}:email`)) {
-        await this.mail(to, this.mailFor(m, '/dashboard', s.lang))
+        await this.mail(to, this.mailFor(m, '/dashboard', lang))
           .catch((e) => this.log(`email notification for ${owner} failed: ${(e as Error).message}`));
       }
     } catch (e) {

@@ -202,7 +202,10 @@ export const api = {
   adminOverview: (days: number) => request<AdminOverview>(`/api/v1/admin/overview?days=${days}`),
   servers: () => request<Server[]>('/api/v1/servers'),
   server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),
-  setServerMode: (id: string, mode: Mode | null) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { mode })),
+  // The email about full access is written in the language the site is shown in.
+  setServerMode: (id: string, mode: Mode | null) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, {
+    ...json('PATCH', { mode }), headers: { 'x-craftmcp-lang': document.documentElement.lang || 'en' },
+  }),
   renameServer: (id: string, name: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { name })),
   moveServer: (id: string, projectId: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { projectId })),
   removeServer: (id: string) => request<void>(`/api/v1/servers/${encodeURIComponent(id)}`, { method: 'DELETE' }),

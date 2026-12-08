@@ -9,7 +9,7 @@ import type { ActivityLog } from './activity.js';
 import type { LiveFeed } from './live.js';
 import { randomUUID } from 'node:crypto';
 import type { Identity } from './identity.js';
-import { isLang } from './lang.js';
+import { isLang, requestLang } from './lang.js';
 import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
@@ -445,7 +445,7 @@ export function cloudRoutes(deps: Deps) {
           registry.emit('change', ownerId);
         }
         log(`mode of ${before.name} set to ${mode ?? 'the server setting'} by ${ownerId}`);
-        if (turningFull) notifier.fullAccess(ownerId, before.name);
+        if (turningFull) notifier.fullAccess(ownerId, before.name, requestLang(fromNodeHeaders(req.headers)));
         res.json(serverJson(updated ?? before, ownerId));
         return;
       }
