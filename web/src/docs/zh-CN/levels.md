@@ -46,7 +46,7 @@ allowed-levels: [read, modify, command]
 
 - **游戏内**：点击 [Approve] 或 [Deny]。
 - **服务器控制台**：`/craftmcp approve 3` 或 `/craftmcp deny 3`。
-- **网页控制台**：在“待批准”中。
+- **网页控制台**：在“待批准”中。修改配置文件时，还会显示变化的行（差异），密码等仍保持隐藏。
 
 如果在 `approval.timeout-seconds`（默认 90 秒）内没有回答，就不会执行。你也可以通过 Discord 或邮件接收待批准的通知，参见[通知](/docs/notifications)。
 

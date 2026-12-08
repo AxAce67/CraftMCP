@@ -1,3 +1,10 @@
+## 0.3.2
+
+Voyez ce que change un fichier avant de l’approuver.
+
+- Quand l’IA veut modifier un fichier de configuration qui demande une approbation, la page Approbations du tableau de bord affiche les lignes modifiées (un diff) : retirées en rouge, ajoutées en vert. Les mots de passe et autres valeurs secrètes restent masqués, comme pour l’IA.
+- En jeu et dans la console, la demande indique le fichier et le nombre de lignes modifiées, par exemple `write_file server.properties (+2 -2 lines)`.
+
 ## 0.3.1
 
 Corrections de sécurité. Mettez à jour dès que possible.

@@ -241,6 +241,9 @@ public final class RelayClient implements WebSocket.Listener {
         o.addProperty("tool", p.tool());
         o.addProperty("summary", p.summary());
         o.addProperty("expiresAt", p.expiresAt());
+        if (p.preview() != null && !p.preview().isEmpty()) {
+            o.addProperty("preview", p.preview());
+        }
         send(o);
     }
 

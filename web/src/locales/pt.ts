@@ -432,6 +432,8 @@ const pt: Dictionary = {
   'approvals.left': 'faltam {n} s',
   'approvals.approve': 'Aprovar',
   'approvals.deny': 'Recusar',
+  'approvals.changes': 'Alterações',
+  'approvals.secretsHidden': 'Senhas e outros valores secretos continuam ocultos',
   'approvals.gone': 'Já foi respondido ou expirou.',
   'approvals.sent': 'Enviado ao servidor.',
   'settings.nav.notify': 'Notificações',

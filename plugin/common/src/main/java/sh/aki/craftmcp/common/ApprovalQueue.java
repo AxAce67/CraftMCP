@@ -17,7 +17,7 @@ public abstract class ApprovalQueue implements Guard.Approver {
 
     /** One waiting request. */
     public record Pending(String id, String client, String tool, String summary, long expiresAt,
-                          CompletableFuture<Boolean> answer) {
+                          CompletableFuture<Boolean> answer, String preview) {
     }
 
     private final Map<String, Pending> pending = new ConcurrentHashMap<>();
@@ -48,10 +48,19 @@ public abstract class ApprovalQueue implements Guard.Approver {
         do {
             id = Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
         } while (pending.containsKey(id));
-        String summary = tool.name() + " " + summary(args);
+        String preview = null;
+        try {
+            preview = tool.preview(args);
+        } catch (RuntimeException e) {
+            log("could not prepare the preview of " + tool.name() + ": " + e.getMessage());
+        }
+        if (preview != null && preview.length() > MAX_PREVIEW) {
+            preview = preview.substring(0, MAX_PREVIEW) + "\n…";
+        }
+        String summary = tool.name() + " " + summary(args) + changes(preview);
         int timeout = timeoutSeconds();
         Pending p = new Pending(id, ctx.client(), tool.name(), summary, System.currentTimeMillis() + timeout * 1000L,
-                new CompletableFuture<>());
+                new CompletableFuture<>(), preview);
         pending.put(id, p);
         announce(id, ctx.client(), summary, timeout);
         RelayClient r = relay;
@@ -69,10 +78,27 @@ public abstract class ApprovalQueue implements Guard.Approver {
         return p.answer();
     }
 
+    /** Previews longer than this are cut (a 512 KB file changed everywhere would be twice that). */
+    static final int MAX_PREVIEW = 64 * 1024;
+
+    /** " (+3 -1 lines)" for a diff, or nothing. */
+    static String changes(String preview) {
+        if (preview == null || preview.isEmpty()) {
+            return "";
+        }
+        long added = preview.lines().filter(l -> l.startsWith("+")).count();
+        long removed = preview.lines().filter(l -> l.startsWith("-")).count();
+        return " (+" + added + " -" + removed + " lines)";
+    }
+
     /** What the call does, short enough for chat: the command, or the arguments without a file's whole content. */
     static String summary(JsonObject args) {
         if (args.has("command")) {
             return args.get("command").getAsString();
+        }
+        if (args.has("path") && args.get("path").isJsonPrimitive()) {
+            String path = args.get("path").getAsString();
+            return args.has("id") && args.get("id").isJsonPrimitive() ? path + " <- backup " + args.get("id").getAsString() : path;
         }
         JsonObject shown = args.deepCopy();
         if (shown.has("content") && shown.get("content").isJsonPrimitive()) {

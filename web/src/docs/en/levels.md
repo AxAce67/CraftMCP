@@ -46,7 +46,7 @@ You can answer in three places:
 
 - **In game**: click [Approve] or [Deny].
 - **In the console**: `/craftmcp approve 3` or `/craftmcp deny 3`.
-- **On the dashboard**: under Approvals.
+- **On the dashboard**: under Approvals. For a config file change, it also shows the lines that change (a diff), with passwords and other secrets still hidden.
 
 No answer within `approval.timeout-seconds` (90 by default) means no. You can also be told about waiting approvals on Discord or by email: see [Notifications](/docs/notifications).
 

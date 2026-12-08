@@ -46,7 +46,7 @@ Você pode responder em três lugares:
 
 - **No jogo**: clique em [Approve] ou [Deny].
 - **No console**: `/craftmcp approve 3` ou `/craftmcp deny 3`.
-- **No painel**: em Aprovações.
+- **No painel**: em Aprovações. Em uma alteração de arquivo de configuração, também mostra as linhas que mudam (um diff), com senhas e outros segredos ainda ocultos.
 
 Sem resposta dentro de `approval.timeout-seconds` (90 por padrão), nada é executado. Você também pode ser avisado de aprovações pendentes no Discord ou por e-mail: veja [Notificações](/docs/notifications).
 

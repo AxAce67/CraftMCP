@@ -33,6 +33,8 @@ export interface ApprovalRequest {
   summary: string;
   expiresAt: number;
   openedAt: number;
+  /** What it would change (a diff of a config file, secrets hidden), when the server sends one. */
+  preview?: string;
 }
 
 interface Pending {
@@ -184,6 +186,7 @@ export class AgentRegistry extends EventEmitter {
           summary: String(msg.summary ?? '').slice(0, 500),
           expiresAt: Math.min(Number(msg.expiresAt) || 0, Date.now() + 3_600_000),
           openedAt: Date.now(),
+          ...(typeof msg.preview === 'string' && msg.preview ? { preview: msg.preview.slice(0, 70_000) } : {}),
         };
         agent.approvals.set(request.id, request);
         this.emit('approval', agent, request);

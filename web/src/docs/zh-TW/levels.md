@@ -46,7 +46,7 @@ allowed-levels: [read, modify, command]
 
 - **遊戲內**：點擊 [Approve] 或 [Deny]。
 - **主控台**：`/craftmcp approve 3` 或 `/craftmcp deny 3`。
-- **控制台**：在「待核准」中。
+- **控制台**：在「待核准」中。修改設定檔時，還會顯示變化的行（差異），密碼等仍保持隱藏。
 
 如果在 `approval.timeout-seconds`（預設 90 秒）內沒有回答，就不會執行。你也可以透過 Discord 或電子郵件接收待核准的通知，請參閱[通知](/docs/notifications)。
 

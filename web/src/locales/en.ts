@@ -430,6 +430,8 @@ const en = {
   'approvals.left': '{n} s left',
   'approvals.approve': 'Approve',
   'approvals.deny': 'Deny',
+  'approvals.changes': 'Changes',
+  'approvals.secretsHidden': 'Passwords and other secret values stay hidden',
   'approvals.gone': 'It was already answered or has expired.',
   'approvals.sent': 'Sent to the server.',
   'settings.nav.notify': 'Notifications',

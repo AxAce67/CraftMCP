@@ -431,6 +431,8 @@ const ko: Dictionary = {
   'approvals.left': '{n}초 남음',
   'approvals.approve': '승인',
   'approvals.deny': '거부',
+  'approvals.changes': '변경 사항',
+  'approvals.secretsHidden': '비밀번호 등 비밀 값은 숨긴 채로 비교합니다',
   'approvals.gone': '이미 응답했거나 만료되었습니다.',
   'approvals.sent': '서버로 보냈습니다.',
   'settings.nav.notify': '알림',

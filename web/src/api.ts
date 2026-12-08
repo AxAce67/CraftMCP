@@ -165,6 +165,8 @@ export interface Approval {
   summary: string;
   expiresAt: number;
   openedAt: number;
+  /** A diff of the file it would change (secrets hidden). */
+  preview?: string;
 }
 
 export interface Notifications {

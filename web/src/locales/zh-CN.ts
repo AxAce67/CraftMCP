@@ -431,6 +431,8 @@ const zhCN: Dictionary = {
   'approvals.left': '剩余 {n} 秒',
   'approvals.approve': '批准',
   'approvals.deny': '拒绝',
+  'approvals.changes': '更改',
+  'approvals.secretsHidden': '密码等机密值保持隐藏',
   'approvals.gone': '该请求已被处理或已过期。',
   'approvals.sent': '已发送到服务器。',
   'settings.nav.notify': '通知',

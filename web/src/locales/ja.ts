@@ -431,6 +431,8 @@ const ja: Dictionary = {
   'approvals.left': 'あと {n} 秒',
   'approvals.approve': '許可する',
   'approvals.deny': '拒否する',
+  'approvals.changes': '変更点',
+  'approvals.secretsHidden': 'パスワードなどの秘密の値は隠したまま比べています',
   'approvals.gone': 'すでに答えが出たか、時間切れになりました。',
   'approvals.sent': 'サーバーに伝えました。',
   'settings.nav.notify': '通知',

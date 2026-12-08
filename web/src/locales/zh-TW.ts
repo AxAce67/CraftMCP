@@ -431,6 +431,8 @@ const zhTW: Dictionary = {
   'approvals.left': '剩餘 {n} 秒',
   'approvals.approve': '核准',
   'approvals.deny': '拒絕',
+  'approvals.changes': '變更',
+  'approvals.secretsHidden': '密碼等機密值保持隱藏',
   'approvals.gone': '這個請求已被處理或已過期。',
   'approvals.sent': '已傳送到伺服器。',
   'settings.nav.notify': '通知',

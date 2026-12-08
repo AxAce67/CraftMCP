@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+See what a file change does before approving it.
+
+- When the AI wants to change a config file that needs approval, the dashboard's Approvals page shows the lines that change (a diff), removed in red and added in green. Passwords and other secret values stay hidden, as they are for the AI.
+- In game and in the console, the request names the file and how many lines change, for example `write_file server.properties (+2 -2 lines)`.
+
 ## 0.3.1
 
 Security fixes. Update when you can.

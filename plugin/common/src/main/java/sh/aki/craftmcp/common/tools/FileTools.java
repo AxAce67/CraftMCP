@@ -3,6 +3,7 @@ package sh.aki.craftmcp.common.tools;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import sh.aki.craftmcp.common.CallContext;
+import sh.aki.craftmcp.common.Diff;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.PathPolicy;
 import sh.aki.craftmcp.common.Schema;
@@ -142,6 +143,16 @@ public final class FileTools {
         }
 
         @Override
+        public String preview(JsonObject args) {
+            Optional<Path> target = policy.resolve(Schema.string(args, "path", ""));
+            String content = Schema.string(args, "content", null);
+            if (target.isEmpty() || content == null) {
+                return null;
+            }
+            return Diff.unified(readHidden(target.get()), content, 3, 400);
+        }
+
+        @Override
         public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
             String path = Schema.string(args, "path", "");
             String content = Schema.string(args, "content", null);
@@ -190,6 +201,15 @@ public final class FileTools {
                     return ToolResult.error("Could not write " + path + ": " + e.getMessage());
                 }
             });
+        }
+    }
+
+    /** A file as the AI sees it, with secret values hidden; empty when it does not exist or cannot be read. */
+    static String readHidden(Path file) {
+        try {
+            return Files.isRegularFile(file) ? Secrets.redact(Files.readString(file, StandardCharsets.UTF_8)).text() : "";
+        } catch (IOException | RuntimeException e) {
+            return "";
         }
     }
 
@@ -262,6 +282,17 @@ public final class FileTools {
         @Override
         public Level level(JsonObject args) {
             return policy.needsApproval(Schema.string(args, "path", "")) ? Level.DANGEROUS : Level.MODIFY;
+        }
+
+        @Override
+        public String preview(JsonObject args) {
+            String path = Schema.string(args, "path", "");
+            Optional<Path> target = policy.resolve(path);
+            Optional<Path> copy = backups.find(Schema.string(args, "id", ""), path);
+            if (target.isEmpty() || copy.isEmpty()) {
+                return null;
+            }
+            return Diff.unified(readHidden(target.get()), readHidden(copy.get()), 3, 400);
         }
 
         @Override

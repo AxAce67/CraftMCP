@@ -429,6 +429,32 @@ export function ServerPage() {
   );
 }
 
+/** What a file change would do: removed lines in red, added in green, the rest for context. */
+function DiffView({ text }: { text: string }) {
+  const { t } = useI18n();
+  const lines = text.split('\n');
+  const added = lines.filter((l) => l.startsWith('+')).length;
+  const removed = lines.filter((l) => l.startsWith('-')).length;
+  return (
+    <div className="mt-3 overflow-hidden rounded-md border border-line">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line bg-subtle px-3 py-1.5 text-xs">
+        <span className="font-medium text-fg">{t('approvals.changes')} <span className="ml-1 font-mono text-ok">+{added}</span> <span className="font-mono text-danger">−{removed}</span></span>
+        <span className="text-muted">{t('approvals.secretsHidden')}</span>
+      </div>
+      <pre className="max-h-96 overflow-auto py-1 font-mono text-[12px] leading-[1.6]">
+        {lines.map((l, i) => (
+          <div key={i} className={cx('px-3 whitespace-pre',
+            l.startsWith('@@') ? 'mt-1 bg-subtle text-muted first:mt-0'
+              : l.startsWith('+') ? 'bg-ok/[0.08] text-fg'
+                : l.startsWith('-') ? 'bg-danger/[0.08] text-fg' : 'text-muted')}>
+            {l.startsWith('@@') || l.startsWith('…') ? l : <><span className={cx('mr-2 inline-block w-2 select-none', l.startsWith('+') ? 'text-ok' : l.startsWith('-') ? 'text-danger' : '')}>{l[0] === ' ' ? '' : l[0]}</span>{l.slice(1)}</>}
+          </div>
+        ))}
+      </pre>
+    </div>
+  );
+}
+
 function ApprovalCard({ a, now }: { a: Approval; now: number }) {
   const { t } = useI18n();
   const { reload } = useApprovals();
@@ -459,6 +485,7 @@ function ApprovalCard({ a, now }: { a: Approval; now: number }) {
             <span className="inline-flex items-center gap-1.5"><AppIcon name={a.client} size={18} />{t('approvals.wants', { client: a.client })}</span>
           </p>
           <code className="mt-2.5 block rounded-md border border-line bg-subtle px-3 py-2 font-mono text-[13px] break-all text-fg">{a.summary}</code>
+          {a.preview && <DiffView text={a.preview} />}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-subtle px-5 py-3">

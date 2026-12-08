@@ -1,3 +1,10 @@
+## 0.3.2
+
+Veja o que uma alteração de arquivo faz antes de aprová-la.
+
+- Quando a IA quer alterar um arquivo de configuração que precisa de aprovação, a página Aprovações do painel mostra as linhas que mudam (um diff): removidas em vermelho e adicionadas em verde. Senhas e outros valores secretos continuam ocultos, como para a IA.
+- No jogo e no console, o pedido mostra o arquivo e quantas linhas mudam, por exemplo `write_file server.properties (+2 -2 lines)`.
+
 ## 0.3.1
 
 Correções de segurança. Atualize assim que puder.
