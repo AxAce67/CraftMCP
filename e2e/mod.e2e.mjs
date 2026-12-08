@@ -40,6 +40,12 @@ const cmd = (c) => server.stdin.write(c + '\n');
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 // Lines with an error or exception, to show what went wrong.
 const errorLines = (log) => plain(log).split('\n').filter((l) => /Exception|\/ERROR\]/.test(l));
+// The lines before the first error, which usually say what failed.
+const errorContext = (log) => {
+  const lines = plain(log).split('\n');
+  const i = lines.findIndex((l) => /Exception|\/ERROR\]/.test(l));
+  return i < 0 ? '' : lines.slice(Math.max(0, i - 25), i + 15).join('\n');
+};
 async function wait(get, re, ms = 240000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -203,7 +209,7 @@ try {
   check('scheduled commands are kept across the restart', after.includes('say kept') && after.includes('every 60 min'), after);
   await client2.close();
   const bad2 = errorLines(serverLog);
-  check('no errors after the restore', bad2.length === 0, `(${bad2.length})\n${bad2.slice(0, 20).join('\n')}`);
+  check('no errors after the restore', bad2.length === 0, `(${bad2.length})\n${errorContext(serverLog)}`);
 } catch (e) {
   check('test ran to the end', false, e.message);
 } finally {
