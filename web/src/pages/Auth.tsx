@@ -401,7 +401,9 @@ export function Welcome() {
   }, []);
 
   const updated = !!me?.termsAcceptedAt;
-  const ready = agreed && name.trim().length > 0 && (hasProjects || project.trim().length > 0);
+  // Accounts back for new terms only agree to them; one without a project gets the default one quietly.
+  const askProject = !updated && !hasProjects;
+  const ready = agreed && name.trim().length > 0 && (!askProject || project.trim().length > 0);
   const start = async (e: FormEvent) => {
     e.preventDefault();
     if (!me || !ready) return;
@@ -409,7 +411,7 @@ export function Welcome() {
     setError('');
     try {
       if (name.trim() !== me.name) await api.auth.updateName(name.trim());
-      const r = await api.onboarding({ acceptTerms: true, ...(hasProjects ? {} : { project: project.trim() }) });
+      const r = await api.onboarding({ acceptTerms: true, ...(hasProjects ? {} : { project: project.trim() || t('project.default') }) });
       if (r.project) rememberProject(r.project.id);
       window.location.assign(next);
     } catch {
@@ -434,7 +436,7 @@ export function Welcome() {
                 <span className="mt-1.5 block text-xs font-normal text-muted">{t('welcome.nameHint')}</span>
               </label>
             )}
-            {!hasProjects && (
+            {askProject && (
               <label className="block text-[13px] font-medium">
                 {t('welcome.project')}
                 <Input value={project} onChange={(e) => setProject(e.target.value)} maxLength={40} required className="mt-1.5" />
