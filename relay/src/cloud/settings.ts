@@ -21,6 +21,8 @@ export interface CloudSettings {
   webRoot?: string;
   /** GitHub repository (owner/name) whose releases the download page lists. */
   releasesRepo?: string;
+  /** Accounts (verified email addresses, lower case) that see the site's own numbers, such as downloads. */
+  admins?: string[];
   /** How long a server must stay disconnected before it is reported offline (tests use a short one). */
   offlineAfterMs?: number;
 }
@@ -51,6 +53,7 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
     clientIpHeader: env.CRAFTMCP_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
     releasesRepo: env.CRAFTMCP_RELEASES_REPO?.trim() || undefined,
+    admins: (env.CRAFTMCP_ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
     webRoot: env.CRAFTMCP_WEB_ROOT?.trim() || fileURLToPath(new URL('../../../web/dist', import.meta.url)),
   };
 }

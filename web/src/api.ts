@@ -35,6 +35,16 @@ export interface Me {
   onboarded: boolean;
   termsAcceptedAt: string | null;
   mcpUrl: string;
+  /** Sees the site's own numbers (CRAFTMCP_ADMIN_EMAILS). */
+  admin: boolean;
+}
+
+export interface DownloadStats {
+  days: number;
+  total: number;
+  allTime: number;
+  daily: { day: string; count: number }[];
+  files: { file: string; count: number; page: number; link: number }[];
 }
 
 export type Social = 'discord' | 'github' | 'google';
@@ -145,6 +155,7 @@ export interface Project {
 
 export const api = {
   me: () => request<Me>('/api/v1/me'),
+  downloads: (days: number) => request<DownloadStats>(`/api/v1/admin/downloads?days=${days}`),
   servers: () => request<Server[]>('/api/v1/servers'),
   server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),
   renameServer: (id: string, name: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { name })),

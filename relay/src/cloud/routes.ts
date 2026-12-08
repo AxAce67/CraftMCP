@@ -15,6 +15,7 @@ import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
 import { projectName, type ProjectStore } from './projects.js';
 import { KINDS, type Kind, type Releases } from './releases.js';
+import type { Downloads } from './downloads.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -29,6 +30,7 @@ interface Deps {
   live: LiveFeed;
   pairings: Pairings;
   releases: Releases;
+  downloads: Downloads;
   db: Pool;
   log: (m: string) => void;
 }
@@ -55,7 +57,9 @@ function fromFetch(handler: (request: Request) => Promise<Response>, origin: str
 
 /** The website, its JSON API (/api/v1) and Better Auth (/api/auth). */
 export function cloudRoutes(deps: Deps) {
-  const { settings, identity, servers, projects, activity, live, pairings, releases, notifier, profiles, db, log } = deps;
+  const { settings, identity, servers, projects, activity, live, pairings, releases, downloads, notifier, profiles, db, log } = deps;
+  /** Signed in with a verified email address listed in CRAFTMCP_ADMIN_EMAILS. */
+  const isAdmin = (u: { email: string; emailVerified: boolean }) => u.emailVerified && (settings.admins ?? []).includes(u.email.toLowerCase());
   const { auth } = identity;
 
   const requireSession = async (req: ExRequest, res: ExResponse, next: NextFunction) => {
@@ -130,7 +134,17 @@ export function cloudRoutes(deps: Deps) {
         onboarded: profile.termsVersion === TERMS_VERSION,
         termsAcceptedAt: profile.termsAcceptedAt,
         mcpUrl: `${settings.publicUrl}/mcp`,
+        admin: isAdmin(u),
       });
+    }));
+
+    // The site's own numbers, for the accounts in CRAFTMCP_ADMIN_EMAILS.
+    api.get('/admin/downloads', wrap(async (req, res) => {
+      if (!isAdmin(user(req))) {
+        res.status(404).json({ error: 'not found' });
+        return;
+      }
+      res.set('cache-control', 'no-store').json(await downloads.stats(Number(req.query.days ?? 30)));
     }));
 
     // The first-time setup: agree to the terms, and make the first project when there is none.
@@ -572,6 +586,17 @@ export function cloudRoutes(deps: Deps) {
 
     // A fixed link to the newest jar, for the docs and for scripts: /download/paper, /download/velocity, and for
     // the mods /download/fabric (the newest Minecraft) or /download/fabric/1.21.1.
+    // Both are counted (per day and file only) and then sent on to the jar on GitHub. Not cached, so each counts.
+    // The buttons on the download page: one jar of a release, by name.
+    app.get('/download/file/:name', wrap(async (req, res) => {
+      const file = await releases.file(String(req.params.name));
+      if (!file) {
+        res.redirect(302, '/download');
+        return;
+      }
+      if (!downloads.isBot(req.headers['user-agent'])) downloads.record(file.name, 'page');
+      res.set('cache-control', 'no-store').redirect(302, file.url);
+    }));
     app.get('/download/:kind{/:minecraft}', wrap(async (req, res) => {
       const kind = String(req.params.kind) as Kind;
       const minecraft = req.params.minecraft ? String(req.params.minecraft) : undefined;
@@ -580,7 +605,8 @@ export function cloudRoutes(deps: Deps) {
         res.redirect(302, '/download');
         return;
       }
-      res.set('cache-control', 'public, max-age=300').redirect(302, file.url);
+      if (!downloads.isBot(req.headers['user-agent'])) downloads.record(file.name, 'link');
+      res.set('cache-control', 'no-store').redirect(302, file.url);
     }));
 
     // The website.

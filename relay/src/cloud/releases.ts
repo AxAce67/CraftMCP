@@ -80,6 +80,15 @@ export class Releases {
    * The newest full release that has a jar of this kind; for the mods, for that Minecraft version, or the
    * newest Minecraft the release is built for.
    */
+  /** A jar of any listed release, by its file name. */
+  async file(name: string): Promise<ReleaseFile | null> {
+    for (const r of await this.list()) {
+      const f = r.files.find((x) => x.name === name);
+      if (f) return f;
+    }
+    return null;
+  }
+
   async latest(kind: Kind, minecraft?: string): Promise<ReleaseFile | null> {
     for (const r of await this.list()) {
       if (r.prerelease) continue;

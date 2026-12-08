@@ -86,7 +86,7 @@ function Target({ kind, files, version }: { kind: Kind; files: ReleaseFile[]; ve
         )}
         {file ? (
           <>
-            <a href={file.url} className={cx(buttonClass('primary', 'lg'), 'w-full justify-center')}>
+            <a href={`/download/file/${encodeURIComponent(file.name)}`} className={cx(buttonClass('primary', 'lg'), 'w-full justify-center')}>
               <DownloadIcon className="size-4" />{t('download.button', { version: version ?? '' })}
             </a>
             <p className="mt-2.5 truncate text-center font-mono text-[11.5px] text-muted">{file.name} · {size(file.size)}</p>

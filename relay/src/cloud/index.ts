@@ -2,6 +2,7 @@ import pg from 'pg';
 import { getMigrations } from 'better-auth/db/migration';
 import { createRelay, type Relay } from '../relay.js';
 import { ActivityLog } from './activity.js';
+import { Downloads } from './downloads.js';
 import { cloudAuthenticator, createIdentity, type IdentityHooks } from './identity.js';
 import { Pairings } from './pairing.js';
 import { cloudRoutes } from './routes.js';
@@ -37,6 +38,8 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
   await profiles.migrate();
   const activity = new ActivityLog(db, log);
   await activity.migrate();
+  const downloads = new Downloads(db, log);
+  await downloads.migrate();
   const pairings = new Pairings(settings.publicUrl, log, settings.clientIpHeader);
   const live = new LiveFeed();
   const releases = new Releases(settings.releasesRepo ?? 'AxAce67/CraftMCP', log);
@@ -50,7 +53,7 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
       live.end(call);
     },
     started: (call) => live.start(call),
-    routes: cloudRoutes({ settings, identity, servers, projects, activity, live, pairings, releases, notifier, profiles, db, log }),
+    routes: cloudRoutes({ settings, identity, servers, projects, activity, live, pairings, releases, downloads, notifier, profiles, db, log }),
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
   notifier.watch(relay.registry);

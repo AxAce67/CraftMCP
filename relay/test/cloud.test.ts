@@ -8,6 +8,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { startCloud, type CloudRelay } from '../src/cloud/index.js';
 import { ProjectStore } from '../src/cloud/projects.js';
 import { ProfileStore } from '../src/cloud/profiles.js';
+import { Downloads } from '../src/cloud/downloads.js';
 import { requestLang } from '../src/cloud/lang.js';
 
 // Needs PostgreSQL: scripts/cloud-test.sh starts one in Docker and sets this.
@@ -31,6 +32,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
       mailFrom: 'test@example.com',
       webRoot,
       offlineAfterMs: 300,
+      admins: ['admin@example.com'],
     }, { host: '127.0.0.1', port: PORT, timeoutMs: 3000 }, (m) => {
       const otp = /sign-in code for (\S+): (\d{6})/.exec(m);
       if (otp) codes.set(otp[1], otp[2]);
@@ -501,6 +503,33 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     const options = await r.json();
     expect(options.rp).toMatchObject({ name: 'CraftMCP', id: '127.0.0.1' });
     expect(options.user.name).toBe('noah@example.com');
+  });
+
+  it('counts downloads per day and file, and shows them to admins only', async () => {
+    const downloads = new Downloads(cloud.db, () => {});
+    expect(downloads.isBot('Mozilla/5.0 (Macintosh) Chrome/140')).toBe(false);
+    expect(downloads.isBot('Discordbot/2.0')).toBe(true);
+    expect(downloads.isBot(undefined)).toBe(true);
+    await cloud.db.query('delete from craftmcp_downloads');
+    downloads.record('CraftMCP-Paper-9.9.9.jar', 'page');
+    downloads.record('CraftMCP-Paper-9.9.9.jar', 'page');
+    downloads.record('CraftMCP-Paper-9.9.9.jar', 'link');
+    downloads.record('CraftMCP-Fabric-9.9.9+26.3.jar', 'page');
+    await new Promise((r) => setTimeout(r, 200));
+
+    const someone = await signIn('someone@example.com');
+    expect((await fetch(`${BASE}/api/v1/admin/downloads`, { headers: { cookie: someone } })).status).toBe(404);
+    expect((await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie: someone } })).json()).admin).toBe(false);
+
+    const admin = await signIn('admin@example.com');
+    expect((await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie: admin } })).json()).admin).toBe(true);
+    const stats = await (await fetch(`${BASE}/api/v1/admin/downloads?days=7`, { headers: { cookie: admin } })).json();
+    expect(stats.days).toBe(7);
+    expect(stats.daily).toHaveLength(7);
+    expect(stats.daily.at(-1).count).toBe(4);
+    expect(stats.total).toBe(4);
+    expect(stats.allTime).toBe(4);
+    expect(stats.files[0]).toEqual({ file: 'CraftMCP-Paper-9.9.9.jar', count: 3, page: 2, link: 1 });
   });
 
   it('needs a session for the API and serves the website', async () => {
