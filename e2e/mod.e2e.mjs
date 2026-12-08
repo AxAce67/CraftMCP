@@ -39,11 +39,15 @@ startServer();
 const cmd = (c) => server.stdin.write(c + '\n');
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 // Lines with an error or exception, to show what went wrong.
-const errorLines = (log) => plain(log).split('\n').filter((l) => /Exception|\/ERROR\]/.test(l));
+// Not counted: on Linux, NeoForge 26.3's debug.log appender fails on Netty's message that kqueue (macOS only)
+// is missing, when the server opens its port. Harmless, and not from CraftMCP.
+const known = /io\.netty\.channel\.kqueue|Only supported on OSX\/BSD/;
+const isError = (l) => /Exception|\/ERROR\]/.test(l) && !known.test(l);
+const errorLines = (log) => plain(log).split('\n').filter(isError);
 // The lines before the first error, which usually say what failed.
 const errorContext = (log) => {
   const lines = plain(log).split('\n');
-  const i = lines.findIndex((l) => /Exception|\/ERROR\]/.test(l));
+  const i = lines.findIndex(isError);
   return i < 0 ? '' : lines.slice(Math.max(0, i - 25), i + 15).join('\n');
 };
 async function wait(get, re, ms = 240000) {
