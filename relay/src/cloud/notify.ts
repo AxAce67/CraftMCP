@@ -155,7 +155,7 @@ const text: Record<Lang, NotifyWords> = {
 /** short replaces body in emails, where the details are shown in a box. */
 interface Message { title: string; body: string; details?: [string, string][]; short?: string }
 
-const COLORS = { full: 0xdc2626, approvals: 0xd97706, offline: 0xdc2626, online: 0x16a34a, test: 0x2563eb };
+const COLORS = { approvals: 0xd97706, offline: 0xdc2626, online: 0x16a34a, test: 0x2563eb };
 
 /** Tells account owners about waiting approvals and servers that went offline, on Discord and by email. */
 export class Notifier {
@@ -211,17 +211,13 @@ export class Notifier {
   }
 
   /**
-   * A server was given full access on the dashboard. This is about the account's safety, so it goes to the Discord
-   * webhook and the account's address whatever the other notification choices are.
+   * A server was given full access on the dashboard. This is about the account's safety, so it goes to the account's
+   * address whatever the other notification choices are. Not to Discord: a webhook posts in a channel others read.
    */
   async fullAccess(owner: string, server: string): Promise<void> {
     try {
       const s = await this.get(owner);
       const m = text[s.lang].fullAccess(server);
-      if (s.discordWebhook && this.allow(`${owner}:discord`)) {
-        await this.discord(s.discordWebhook, m.title, m.body, COLORS.full, '/dashboard', s.lang)
-          .catch((e) => this.log(`discord notification for ${owner} failed: ${(e as Error).message}`));
-      }
       const to = await this.email(owner);
       if (to && this.allow(`${owner}:email`)) {
         await this.mail(to, this.mailFor(m, '/dashboard', s.lang))

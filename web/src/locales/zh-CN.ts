@@ -607,7 +607,7 @@ const zhCN: Dictionary = {
   'mode.fullTitle': '要为 {server} 开启完全访问吗？',
   'mode.fullWarn': 'AI 将无需批准即可执行任何操作，包括 op、停止服务器、修改权限文件、安装插件和回滚世界。',
   'mode.fullVerify': '要继续，请再次确认你的身份。',
-  'mode.fullNotify': '更改后会通过 Discord 和邮件发送通知。',
+  'mode.fullNotify': '更改后会向你的账号邮箱发送通知。',
   'mode.verifyPasskey': '使用通行密钥确认',
   'mode.verifyEmail': '通过邮件发送验证码',
   'mode.verifyAndEnable': '确认并开启完全访问',

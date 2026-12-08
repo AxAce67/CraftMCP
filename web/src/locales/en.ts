@@ -606,7 +606,7 @@ const en = {
   'mode.fullTitle': 'Give {server} full access?',
   'mode.fullWarn': 'The AI will be able to do anything without approval, including op, stopping the server, changing permission files, installing plugins and restoring worlds.',
   'mode.fullVerify': 'To continue, confirm it is you.',
-  'mode.fullNotify': 'A notification is sent to Discord and by email when this changes.',
+  'mode.fullNotify': 'An email is sent to your account\'s address when this changes.',
   'mode.verifyPasskey': 'Confirm with a passkey',
   'mode.verifyEmail': 'Email me a code',
   'mode.verifyAndEnable': 'Confirm and turn on full access',

@@ -607,7 +607,7 @@ const es: Dictionary = {
   'mode.fullTitle': '¿Dar acceso total a {server}?',
   'mode.fullWarn': 'La IA podrá hacer cualquier cosa sin aprobación, incluidos op, detener el servidor, cambiar archivos de permisos, instalar plugins y restaurar mundos.',
   'mode.fullVerify': 'Para continuar, confirma que eres tú.',
-  'mode.fullNotify': 'Al cambiarlo se envía una notificación a Discord y por correo.',
+  'mode.fullNotify': 'Al cambiarlo se envía un correo a la dirección de tu cuenta.',
   'mode.verifyPasskey': 'Confirmar con una llave de acceso',
   'mode.verifyEmail': 'Enviarme un código por correo',
   'mode.verifyAndEnable': 'Confirmar y activar el acceso total',

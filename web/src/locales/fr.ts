@@ -607,7 +607,7 @@ const fr: Dictionary = {
   'mode.fullTitle': 'Donner l’accès complet à {server} ?',
   'mode.fullWarn': 'L’IA pourra tout faire sans approbation, y compris op, arrêter le serveur, modifier les fichiers de permissions, installer des plugins et restaurer des mondes.',
   'mode.fullVerify': 'Pour continuer, confirmez que c’est bien vous.',
-  'mode.fullNotify': 'Une notification est envoyée sur Discord et par e-mail lors de ce changement.',
+  'mode.fullNotify': 'Un e-mail est envoyé à l’adresse de votre compte lors de ce changement.',
   'mode.verifyPasskey': 'Confirmer avec une clé d’accès',
   'mode.verifyEmail': 'M’envoyer un code par e-mail',
   'mode.verifyAndEnable': 'Confirmer et activer l’accès complet',

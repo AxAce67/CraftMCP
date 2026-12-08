@@ -607,7 +607,7 @@ const zhTW: Dictionary = {
   'mode.fullTitle': '要為 {server} 開啟完全存取嗎？',
   'mode.fullWarn': 'AI 將不需核准就能執行任何操作，包括 op、停止伺服器、修改權限檔案、安裝插件和回溯世界。',
   'mode.fullVerify': '要繼續，請再次確認你的身分。',
-  'mode.fullNotify': '變更後會透過 Discord 和電子郵件發送通知。',
+  'mode.fullNotify': '變更後會寄送通知到你的帳號電子郵件。',
   'mode.verifyPasskey': '使用密碼金鑰確認',
   'mode.verifyEmail': '透過電子郵件寄送驗證碼',
   'mode.verifyAndEnable': '確認並開啟完全存取',

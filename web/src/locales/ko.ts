@@ -607,7 +607,7 @@ const ko: Dictionary = {
   'mode.fullTitle': '{server}에 전체 권한을 줄까요?',
   'mode.fullWarn': 'AI가 op, 서버 중지, 권한 파일 변경, 플러그인 설치, 월드 되돌리기를 포함해 모든 작업을 승인 없이 할 수 있게 됩니다.',
   'mode.fullVerify': '계속하려면 본인 확인을 한 번 더 해 주세요.',
-  'mode.fullNotify': '바꾸면 Discord와 이메일로 알림이 갑니다.',
+  'mode.fullNotify': '바꾸면 계정 이메일 주소로 알림이 갑니다.',
   'mode.verifyPasskey': '패스키로 확인',
   'mode.verifyEmail': '이메일로 코드 받기',
   'mode.verifyAndEnable': '확인하고 전체 권한 켜기',

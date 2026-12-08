@@ -8,7 +8,7 @@
 El Acceso total se puede elegir directamente en el panel.
 
 - `max-mode` ahora es `full` por defecto. Al elegir Acceso total se pide una confirmación y volver a demostrar que eres tú, con una llave de acceso o un código por correo.
-- Al activar el Acceso total se envía una notificación a Discord (si hay un webhook) y por correo, sin importar las demás opciones de notificación.
+- Al activar el Acceso total se envía un correo a la dirección de tu cuenta, sin importar las demás opciones de notificación.
 - Los servidores existentes tienen `max-mode: auto` en su `config.yml`. Para elegir Acceso total en el panel, cámbialo a `full` y ejecuta `/craftmcp reload`.
 - El panel muestra al momento, sin recargar, los servidores que se conectan o desconectan, los cambios de modo y las aprobaciones. Tiempos como «hace 5 segundos» se siguen actualizando.
 
