@@ -173,6 +173,12 @@ export function Pair() {
   const [projects, setProjects] = useState<Project[]>();
   const [choice, setChoice] = useState('');
   const [newName, setNewName] = useState('');
+  const [serverName, setServerName] = useState('');
+  const nameOk = /^[A-Za-z0-9_.-]{1,32}$/.test(serverName.trim());
+
+  useEffect(() => {
+    if (info) setServerName(info.name);
+  }, [info?.name]);
 
   useEffect(() => {
     if (!info) return;
@@ -202,13 +208,14 @@ export function Pair() {
   const connect = () => {
     setBusy(true);
     setError('');
-    api.pair(code, choice === NEW ? { newProject: newName.trim() } : { projectId: choice }).then((r) => {
+    api.pair(code, choice === NEW ? { newProject: newName.trim() } : { projectId: choice }, serverName.trim()).then((r) => {
       rememberProject(r.projectId);
       setDone(r.name);
     }, (e) => {
       setBusy(false);
       setError(e instanceof ApiError && e.status === 404 ? t('pair.unknown')
-        : e instanceof ApiError && e.status === 409 ? t('project.nameTaken') : t('common.error'));
+        : e instanceof ApiError && e.message === 'invalid server name' ? t('server.renameHint')
+          : e instanceof ApiError && e.status === 409 ? t('project.nameTaken') : t('common.error'));
     });
   };
 
@@ -250,6 +257,14 @@ export function Pair() {
                   </div>
                 </div>
                 <p className="mt-4 text-xs text-muted">{t('pair.code')}: <span className="font-mono text-fg">{code}</span></p>
+                <label className="mt-5 block text-[13px] font-medium">
+                  {t('pair.serverName')}
+                  <Input
+                    value={serverName} onChange={(e) => setServerName(e.target.value)} maxLength={32} spellCheck={false}
+                    className="mt-1.5 font-mono" aria-invalid={!nameOk}
+                  />
+                  <span className={cx('mt-1.5 block text-xs font-normal', nameOk ? 'text-muted' : 'text-danger')}>{t('server.renameHint')}</span>
+                </label>
                 {projects && (
                   <div className="mt-5 space-y-2">
                     <label className="block text-[13px] font-medium">
@@ -271,7 +286,7 @@ export function Pair() {
                   <ErrorText>{error}</ErrorText>
                   <Button
                     variant="primary" size="lg" className="w-full" onClick={connect} busy={busy}
-                    disabled={!projects || (choice === NEW && !newName.trim())}
+                    disabled={!projects || !nameOk || (choice === NEW && !newName.trim())}
                   >{t('pair.connect')}</Button>
                 </div>
               </>

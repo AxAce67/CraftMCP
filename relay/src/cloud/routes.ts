@@ -520,6 +520,12 @@ export function cloudRoutes(deps: Deps) {
         return;
       }
       const u = user(req);
+      // The name the AI will use; the plugin's suggestion (the server folder's name) when none is given.
+      const wanted = typeof req.body?.name === 'string' && req.body.name.trim() ? req.body.name.trim() : pending.info.name;
+      if (!NAME.test(wanted)) {
+        res.status(400).json({ error: 'invalid server name' });
+        return;
+      }
       let project = null;
       if (req.body?.newProject !== undefined) {
         const name = projectName(req.body.newProject);
@@ -536,7 +542,7 @@ export function cloudRoutes(deps: Deps) {
         }
       }
       project ??= await projects.fallback(u.id);
-      const { server, token } = await servers.create(u.id, project.id, pending.info.name, pending.info.platform, pending.info.version);
+      const { server, token } = await servers.create(u.id, project.id, wanted, pending.info.platform, pending.info.version);
       pairings.complete(code, token, server.name, u.email);
       log(`server ${server.name} paired to ${u.id}`);
       res.json({ id: server.id, name: server.name, projectId: project.id });

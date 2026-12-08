@@ -580,6 +580,7 @@ const en = {
   'access.edit': 'Change',
   'access.dialog': 'Projects {name} may use',
   'pair.project': 'Project',
+  'pair.serverName': 'Server name',
   'pair.newProject': 'New project…',
   'pair.newProjectName': 'Name of the new project',
   'dash.account': 'Account',

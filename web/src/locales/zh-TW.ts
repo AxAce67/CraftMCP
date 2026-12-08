@@ -581,6 +581,7 @@ const zhTW: Dictionary = {
   'access.edit': '變更',
   'access.dialog': '{name} 可以使用的專案',
   'pair.project': '專案',
+  'pair.serverName': '伺服器名稱',
   'pair.newProject': '新增專案…',
   'pair.newProjectName': '新專案的名稱',
   'dash.account': '帳號',

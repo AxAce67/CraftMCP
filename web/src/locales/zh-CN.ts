@@ -581,6 +581,7 @@ const zhCN: Dictionary = {
   'access.edit': '更改',
   'access.dialog': '{name} 可以使用的项目',
   'pair.project': '项目',
+  'pair.serverName': '服务器名称',
   'pair.newProject': '新建项目…',
   'pair.newProjectName': '新项目的名称',
   'dash.account': '账号',

@@ -219,8 +219,8 @@ export const api = {
   signOutOthers: () => request<{ signedOut: number }>('/api/v1/sessions/sign-out-others', json('POST')),
   revokeApp: (id: string) => request<void>(`/api/v1/apps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   pairInfo: (code: string) => request<{ code: string; name: string; platform: string; version: string }>(`/api/v1/pair/${encodeURIComponent(code)}`),
-  pair: (code: string, project: { projectId?: string; newProject?: string } = {}) =>
-    request<{ id: string; name: string; projectId: string }>('/api/v1/pair', json('POST', { code, ...project })),
+  pair: (code: string, project: { projectId?: string; newProject?: string } = {}, name?: string) =>
+    request<{ id: string; name: string; projectId: string }>('/api/v1/pair', json('POST', { code, ...project, ...(name ? { name } : {}) })),
   projects: () => request<Project[]>('/api/v1/projects'),
   createProject: (name: string) => request<Project>('/api/v1/projects', json('POST', { name })),
   renameProject: (id: string, name: string) => request<Project>(`/api/v1/projects/${encodeURIComponent(id)}`, json('PATCH', { name })),

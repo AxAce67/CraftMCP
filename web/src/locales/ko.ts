@@ -581,6 +581,7 @@ const ko: Dictionary = {
   'access.edit': '변경',
   'access.dialog': '{name}이(가) 사용할 수 있는 프로젝트',
   'pair.project': '프로젝트',
+  'pair.serverName': '서버 이름',
   'pair.newProject': '새 프로젝트…',
   'pair.newProjectName': '새 프로젝트 이름',
   'dash.account': '계정',

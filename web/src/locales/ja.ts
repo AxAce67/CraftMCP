@@ -581,6 +581,7 @@ const ja: Dictionary = {
   'access.edit': '変更',
   'access.dialog': '{name} が使えるプロジェクト',
   'pair.project': '追加するプロジェクト',
+  'pair.serverName': 'サーバーの名前',
   'pair.newProject': '新しいプロジェクト…',
   'pair.newProjectName': '新しいプロジェクトの名前',
   'dash.account': 'アカウント',

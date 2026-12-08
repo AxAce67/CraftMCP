@@ -582,6 +582,7 @@ const pt: Dictionary = {
   'access.edit': 'Alterar',
   'access.dialog': 'Projetos que {name} pode usar',
   'pair.project': 'Projeto',
+  'pair.serverName': 'Nome do servidor',
   'pair.newProject': 'Novo projeto…',
   'pair.newProjectName': 'Nome do novo projeto',
   'dash.account': 'Conta',
