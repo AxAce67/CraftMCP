@@ -6,7 +6,7 @@ import { api, ApiError, MODES, type Mode, type Activity, type App, type Approval
 import { LANGS, useI18n, useRelativeTime, type Lang } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
-import { LivePanel, useAiWorking, useLiveDone, WorldBackups } from '../components/Live';
+import { LivePanel, useAiWorking, useLiveDone, useLiveSignal, WorldBackups } from '../components/Live';
 import {
   AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, SOCIAL_NAMES, SocialIcon, Spinner, Status, table,
 } from '../components/ui';
@@ -225,7 +225,8 @@ export function Overview() {
   const { projects, current, setCurrent } = useProjects();
   const { approvals } = useApprovals();
   const [servers, reloadServers] = useLoad(api.servers);
-  useEvery(reloadServers, 10_000);
+  useLiveSignal('servers', reloadServers);
+  useEvery(reloadServers, 30_000);
   const [apps] = useLoad(api.apps);
   const [recent, reloadRecent] = useLoad(() => api.activity({ limit: 200, project: current || undefined }), [current]);
   useLiveDone(reloadRecent);
@@ -387,7 +388,8 @@ export function ServerPage() {
   const id = params.id ?? '';
   const { projects, reload: reloadProjects } = useProjects();
   const [server, reload, loadError] = useLoad(() => api.server(id), [id]);
-  useEvery(reload, 10_000);
+  useLiveSignal('servers', reload);
+  useEvery(reload, 30_000);
   const [activity, reloadActivity] = useLoad(() => (server ? api.activity({ server: server.name, limit: 20 }) : Promise.resolve([])), [server?.name]);
   useLiveDone(reloadActivity, server?.name);
   const working = useAiWorking(server?.name);

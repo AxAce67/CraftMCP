@@ -9,8 +9,8 @@ describe('live feed', () => {
     const feed = new LiveFeed();
     const seenA: string[] = [];
     const seenB: string[] = [];
-    const offA = feed.subscribe('a', (e) => seenA.push(`${e.kind}:${e.id}`))!;
-    feed.subscribe('b', (e) => seenB.push(`${e.kind}:${e.id}`));
+    const offA = feed.subscribe('a', (e) => seenA.push(`${e.kind}:${'id' in e ? e.id : e.what}`))!;
+    feed.subscribe('b', (e) => seenB.push(`${e.kind}:${'id' in e ? e.id : e.what}`));
     feed.start(start('1'));
     feed.start(start('2'));
     feed.start(start('3', 'b'));
@@ -32,4 +32,16 @@ describe('live feed', () => {
     offs[0]!();
     expect(feed.subscribe('a', () => {})).not.toBeNull();
   });
+});
+
+it('tells only that account\'s dashboards what changed', () => {
+  const live = new LiveFeed();
+  const mine: unknown[] = [];
+  const theirs: unknown[] = [];
+  live.subscribe('a', (e) => mine.push(e));
+  live.subscribe('b', (e) => theirs.push(e));
+  live.signal('a', 'servers');
+  live.signal('a', 'approvals');
+  expect(mine).toEqual([{ kind: 'signal', what: 'servers' }, { kind: 'signal', what: 'approvals' }]);
+  expect(theirs).toEqual([]);
 });

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Archive, Cloud, History, ShieldAlert } from 'lucide-react';
-import { api, ApiError, type LiveEvent } from '../api';
+import { api, ApiError, type LiveEvent, type LiveSignal } from '../api';
 import { useI18n } from '../i18n';
 import { useApprovals } from './layout';
 import { AppIcon, Button, buttonClass, Card, cx, Dialog, Spinner } from './ui';
 
 type Row = LiveEvent & { started: number };
 
-type LiveListener = { event: (e: LiveEvent) => void; state: (connected: boolean) => void };
+type LiveListener = { event: (e: LiveEvent) => void; state: (connected: boolean) => void; signal?: (what: LiveSignal['what']) => void };
 const listeners = new Set<LiveListener>();
 let source: EventSource | null = null;
 let liveConnected = false;
@@ -36,14 +36,20 @@ function listen(l: LiveListener): () => void {
       listeners.forEach((x) => x.state(false));
     };
     source.onmessage = (m) => {
-      let e: LiveEvent;
+      let e: LiveEvent | LiveSignal;
       try {
         e = JSON.parse(m.data);
       } catch {
         return;
       }
-      recent = remember(recent, e).slice(0, 50);
-      listeners.forEach((x) => x.event(e));
+      if (e.kind === 'signal') {
+        const what = e.what;
+        listeners.forEach((x) => x.signal?.(what));
+        return;
+      }
+      const call = e;
+      recent = remember(recent, call).slice(0, 50);
+      listeners.forEach((x) => x.event(call));
     };
   }
   l.state(liveConnected);
@@ -98,6 +104,37 @@ export function useLiveDone(done: () => void, server?: string) {
       off();
     };
   }, [server]);
+}
+
+/**
+ * Calls `changed` when the relay says the servers or the approvals changed, and when the stream reconnects, since
+ * something may have changed while it was away. This is what keeps the dashboard current without reloading.
+ */
+export function useLiveSignal(what: LiveSignal['what'], changed: () => void) {
+  const latest = useRef(changed);
+  latest.current = changed;
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let wasConnected: boolean | null = null;
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => latest.current(), 250);
+    };
+    const off = listen({
+      event: () => {},
+      state: (connected) => {
+        if (connected && wasConnected === false) soon();
+        wasConnected = connected;
+      },
+      signal: (w) => {
+        if (w === what) soon();
+      },
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [what]);
 }
 
 /** What is running right now (on one server, if given): something the AI asked for, only what was started on the dashboard, or nothing. */

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Activity, BookOpen, Bot, ChartColumn, Check, ChevronDown, Languages, ShieldAlert, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
 import { api, ApiError, type Approval, type Me, type Project } from '../api';
 import { LANGS, useI18n } from '../i18n';
+import { useLiveSignal } from './Live';
 import { Avatar, buttonClass, cx, LevelBadge, lift, Logo, Mark, Spinner, Wordmark } from './ui';
 import type { BrandName } from './brands';
 
@@ -243,17 +244,18 @@ export function useApprovals() {
   return c;
 }
 
-/** Waiting approvals, checked every few seconds while the page is visible. */
+/** Waiting approvals: read again as soon as the relay says they changed, and now and then in case it could not. */
 function useApprovalState() {
   const [approvals, setApprovals] = useState<Approval[]>();
   const reload = () => {
     api.approvals().then(setApprovals, () => {});
   };
+  useLiveSignal('approvals', reload);
   useEffect(() => {
     reload();
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') reload();
-    }, 4000);
+    }, 30_000);
     return () => clearInterval(timer);
   }, []);
   return { approvals, reload };

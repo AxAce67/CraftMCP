@@ -58,6 +58,12 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
   notifier.watch(relay.registry);
+  // Open dashboards update at once when a server connects, leaves or changes, and when approvals come and go.
+  relay.registry.on('change', (owner?: string) => {
+    if (owner) live.signal(owner, 'servers');
+  });
+  relay.registry.on('approval', (agent: Agent) => live.signal(agent.owner, 'approvals'));
+  relay.registry.on('approval_closed', (agent: Agent) => live.signal(agent.owner, 'approvals'));
   // Keep each server's software, Minecraft and plugin version current, for the admin page.
   relay.registry.on('connected', (agent: Agent) => {
     servers.updateInfo(agent.owner, agent.info.name, agent.info).catch((e) => log(`server info not saved: ${e.message}`));

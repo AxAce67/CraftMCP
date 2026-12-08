@@ -95,6 +95,12 @@ export function useI18n(): I18n {
 /** "3 minutes ago" in the current language. */
 export function useRelativeTime() {
   const { lang } = useI18n();
+  // Draw again now and then, so "5 seconds ago" keeps up without reloading.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 15_000);
+    return () => clearInterval(timer);
+  }, []);
   const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
   return (date: string | Date | null) => {
     if (!date) return '—';

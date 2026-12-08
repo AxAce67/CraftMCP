@@ -5,7 +5,10 @@ export type LiveEvent =
   | { kind: 'start'; id: string; server: string; tool: string; client: string; at: number }
   | { kind: 'end'; id: string; server: string; tool: string; client: string; ok: boolean; ms: number; at: number };
 
-type Listener = (e: LiveEvent) => void;
+/** Something on the dashboard changed and should be read again: the servers (online, mode, name) or the approvals. */
+export type LiveSignal = { kind: 'signal'; what: 'servers' | 'approvals' };
+
+type Listener = (e: LiveEvent | LiveSignal) => void;
 
 const MAX_LISTENERS = 10;
 
@@ -30,6 +33,11 @@ export class LiveFeed {
       ok: call.ok, ms: call.ms, at: Date.now() });
   }
 
+  /** Tells the account's open dashboards to read the servers or the approvals again. */
+  signal(owner: string, what: LiveSignal['what']): void {
+    this.emit(owner, { kind: 'signal', what });
+  }
+
   /** The calls of an account that are still running. */
   runningOf(owner: string): LiveEvent[] {
     return [...(this.running.get(owner)?.values() ?? [])];
@@ -47,7 +55,7 @@ export class LiveFeed {
     };
   }
 
-  private emit(owner: string, e: LiveEvent): void {
+  private emit(owner: string, e: LiveEvent | LiveSignal): void {
     for (const l of this.listeners.get(owner) ?? []) {
       try {
         l(e);

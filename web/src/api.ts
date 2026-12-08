@@ -284,3 +284,5 @@ export function safeNext(next: string | null, fallback = '/dashboard'): string {
 export type LiveEvent =
   | { kind: 'start'; id: string; server: string; tool: string; client: string; at: number }
   | { kind: 'end'; id: string; server: string; tool: string; client: string; ok: boolean; ms: number; at: number };
+/** Something changed and should be read again. */
+export type LiveSignal = { kind: 'signal'; what: 'servers' | 'approvals' };
