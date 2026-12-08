@@ -613,6 +613,7 @@ const zhCN: Dictionary = {
   'server.tab.tools': '功能',
   'server.tab.settings': '设置',
   'server.working': 'AI 正在工作',
+  'server.workingDashboard': '正在执行来自控制台的操作',
   'server.worldsOffline': '服务器连接时会显示世界备份。',
   'server.toolsLead': '每个功能能否使用取决于 AI 模式。当前模式：',
   'server.nameField': '服务器名称',

@@ -423,7 +423,7 @@ export function ServerPage() {
         title={<span className="flex items-center gap-3"><ServerBadge online={server.online} size={36} />{server.name}</span>}
         action={working && (
           <Link to={`${base}/activity`} className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-[13px] hover:border-line-strong">
-            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-fg" />{t('server.working')}
+            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-fg" />{working === 'ai' ? t('server.working') : t('server.workingDashboard')}
           </Link>
         )}
       />

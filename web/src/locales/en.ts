@@ -612,6 +612,7 @@ const en = {
   'server.tab.tools': 'Tools',
   'server.tab.settings': 'Settings',
   'server.working': 'The AI is working',
+  'server.workingDashboard': 'Running an action from the dashboard',
   'server.worldsOffline': 'World backups are shown while the server is connected.',
   'server.toolsLead': 'What each tool may do depends on the AI mode. Current mode:',
   'server.nameField': 'Server name',

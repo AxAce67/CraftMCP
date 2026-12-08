@@ -614,6 +614,7 @@ const pt: Dictionary = {
   'server.tab.tools': 'Ferramentas',
   'server.tab.settings': 'Configurações',
   'server.working': 'A IA está trabalhando',
+  'server.workingDashboard': 'Executando uma ação do painel',
   'server.worldsOffline': 'Os backups dos mundos aparecem enquanto o servidor está conectado.',
   'server.toolsLead': 'O que cada ferramenta pode fazer depende do modo da IA. Modo atual:',
   'server.nameField': 'Nome do servidor',

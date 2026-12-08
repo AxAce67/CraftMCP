@@ -613,6 +613,7 @@ const ja: Dictionary = {
   'server.tab.tools': '機能',
   'server.tab.settings': '設定',
   'server.working': 'AI が作業中',
+  'server.workingDashboard': 'ダッシュボードからの操作を実行中',
   'server.worldsOffline': 'ワールドのバックアップは、サーバーの接続中に表示されます。',
   'server.toolsLead': '各機能が使えるかどうかは、AI のモードで決まります。いまのモード:',
   'server.nameField': 'サーバー名',

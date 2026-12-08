@@ -613,6 +613,7 @@ const ko: Dictionary = {
   'server.tab.tools': '기능',
   'server.tab.settings': '설정',
   'server.working': 'AI 작업 중',
+  'server.workingDashboard': '대시보드에서 시작한 작업 실행 중',
   'server.worldsOffline': '월드 백업은 서버가 연결되어 있을 때 표시됩니다.',
   'server.toolsLead': '각 기능을 쓸 수 있는지는 AI 모드로 정해집니다. 현재 모드:',
   'server.nameField': '서버 이름',

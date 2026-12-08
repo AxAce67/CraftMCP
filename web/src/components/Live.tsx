@@ -100,10 +100,13 @@ export function useLiveDone(done: () => void, server?: string) {
   }, [server]);
 }
 
-/** Whether the AI is doing something right now (on one server, if given). */
-export function useAiWorking(server?: string): boolean {
+/** What is running right now (on one server, if given): something the AI asked for, only what was started on the dashboard, or nothing. */
+export function useAiWorking(server?: string): 'ai' | 'dashboard' | null {
   const { rows } = useLive(server);
-  return rows.some((r) => r.kind === 'start');
+  const running = rows.filter((r) => r.kind === 'start');
+  if (running.length === 0) return null;
+  // Calls made from the dashboard (world backups and restores) are named so by the relay.
+  return running.some((r) => r.client !== 'Dashboard') ? 'ai' : 'dashboard';
 }
 
 function elapsed(ms: number) {

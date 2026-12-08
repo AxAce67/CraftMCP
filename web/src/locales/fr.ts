@@ -613,6 +613,7 @@ const fr: Dictionary = {
   'server.tab.tools': 'Outils',
   'server.tab.settings': 'Réglages',
   'server.working': 'L’IA travaille',
+  'server.workingDashboard': 'Action du tableau de bord en cours',
   'server.worldsOffline': 'Les sauvegardes des mondes s’affichent quand le serveur est connecté.',
   'server.toolsLead': 'Ce que chaque outil peut faire dépend du mode de l’IA. Mode actuel :',
   'server.nameField': 'Nom du serveur',

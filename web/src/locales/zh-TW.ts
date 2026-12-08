@@ -613,6 +613,7 @@ const zhTW: Dictionary = {
   'server.tab.tools': '功能',
   'server.tab.settings': '設定',
   'server.working': 'AI 正在工作',
+  'server.workingDashboard': '正在執行來自控制台的操作',
   'server.worldsOffline': '伺服器連線時會顯示世界備份。',
   'server.toolsLead': '每個功能能否使用取決於 AI 模式。目前模式：',
   'server.nameField': '伺服器名稱',

@@ -613,6 +613,7 @@ const es: Dictionary = {
   'server.tab.tools': 'Herramientas',
   'server.tab.settings': 'Ajustes',
   'server.working': 'La IA está trabajando',
+  'server.workingDashboard': 'Ejecutando una acción del panel',
   'server.worldsOffline': 'Las copias de los mundos se muestran mientras el servidor está conectado.',
   'server.toolsLead': 'Lo que puede hacer cada herramienta depende del modo de la IA. Modo actual:',
   'server.nameField': 'Nombre del servidor',
