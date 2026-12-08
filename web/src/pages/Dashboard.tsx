@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Bell, Check, ChevronRight, Download, FolderClosed, KeyRound, Mail, Monitor, Plus, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
 import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
@@ -30,6 +30,18 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefine
   };
   useEffect(run, deps);
   return [data, run, error];
+}
+
+/** Calls `refresh` every so often while the tab is shown, so servers coming and going show without reloading. */
+function useEvery(refresh: () => void, ms: number) {
+  const latest = useRef(refresh);
+  latest.current = refresh;
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') latest.current();
+    }, ms);
+    return () => clearInterval(timer);
+  }, [ms]);
 }
 
 function Empty({ children }: { children: ReactNode }) {
@@ -100,7 +112,8 @@ export function Overview() {
   const { me } = useMe();
   const { projects, current, setCurrent } = useProjects();
   const { approvals } = useApprovals();
-  const [servers] = useLoad(api.servers);
+  const [servers, reloadServers] = useLoad(api.servers);
+  useEvery(reloadServers, 10_000);
   const [apps] = useLoad(api.apps);
   const [recent] = useLoad(() => api.activity({ limit: 200, project: current || undefined }), [current]);
   const [query, setQuery] = useState('');
@@ -267,6 +280,7 @@ export function ServerPage() {
   const { id = '' } = useParams();
   const { projects, reload: reloadProjects } = useProjects();
   const [server, reload, loadError] = useLoad(() => api.server(id), [id]);
+  useEvery(reload, 10_000);
   const [activity] = useLoad(() => (server ? api.activity({ server: server.name, limit: 10 }) : Promise.resolve([])), [server?.name]);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
@@ -284,6 +298,8 @@ export function ServerPage() {
       setRenaming(false);
       setBusy(false);
       reload();
+      // The plugin reconnects under the new name within a second or two.
+      for (const ms of [1500, 4000, 8000]) setTimeout(reload, ms);
     }, (e) => {
       setBusy(false);
       setError(e instanceof ApiError && e.status === 409 ? t('server.nameTaken') : e instanceof ApiError && e.status === 400 ? t('server.renameHint') : t('common.error'));
