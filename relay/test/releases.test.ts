@@ -53,3 +53,15 @@ describe('releases', () => {
     expect(cachedCalls.n).toBe(1);
   });
 });
+
+describe('admin overview helpers', () => {
+  it('reads the software and Minecraft version from what a server reported', async () => {
+    const { software, minecraft } = await import('../src/cloud/admin.js');
+    expect(software('Paper 1.21.11-58-abc (MC: 1.21.11)', 'paper')).toBe('Paper');
+    expect(minecraft('Paper 1.21.11-58-abc (MC: 1.21.11)', 'paper')).toBe('1.21.11');
+    expect(software('Folia 1.21.8-12 (MC: 1.21.8)', 'paper')).toBe('Folia');
+    expect(minecraft('Velocity 3.5.1 (git-abc)', 'velocity')).toBe('-');
+    expect(software('', 'fabric')).toBe('fabric');
+    expect(minecraft('NeoForge 26.3', 'neoforge')).toBe('26.3');
+  });
+});

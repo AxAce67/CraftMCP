@@ -39,12 +39,31 @@ export interface Me {
   admin: boolean;
 }
 
-export interface DownloadStats {
+export interface AdminGroup { key: string; count: number; connected?: number }
+
+/** The site's own numbers, for its admins. */
+export interface AdminOverview {
   days: number;
-  total: number;
-  allTime: number;
-  daily: { day: string; count: number }[];
-  files: { file: string; count: number; page: number; link: number }[];
+  accounts: { total: number; new: number; daily: { day: string; count: number }[] };
+  servers: { paired: number; active: number; connected: number; software: AdminGroup[]; minecraft: AdminGroup[]; plugin: AdminGroup[] };
+  ai: {
+    calls: number;
+    failed: number;
+    accounts: number;
+    daily: { day: string; count: number; failed: number }[];
+    tools: { key: string; count: number; failed: number; ms: number }[];
+    clients: AdminGroup[];
+    apps: AdminGroup[];
+  };
+  downloads: {
+    days: number;
+    total: number;
+    allTime: number;
+    daily: { day: string; count: number }[];
+    files: { file: string; count: number; page: number; link: number }[];
+    github: { total: number; latest: { version: string; total: number } | null };
+    modrinth: number | null;
+  };
 }
 
 export type Social = 'discord' | 'github' | 'google';
@@ -155,7 +174,7 @@ export interface Project {
 
 export const api = {
   me: () => request<Me>('/api/v1/me'),
-  downloads: (days: number) => request<DownloadStats>(`/api/v1/admin/downloads?days=${days}`),
+  adminOverview: (days: number) => request<AdminOverview>(`/api/v1/admin/overview?days=${days}`),
   servers: () => request<Server[]>('/api/v1/servers'),
   server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),
   renameServer: (id: string, name: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { name })),

@@ -30,7 +30,14 @@ export class ServerStore {
         created_at timestamptz not null default now(),
         last_seen timestamptz,
         unique (owner_id, name)
-      )`);
+      );
+      alter table craftmcp_server add column if not exists plugin text not null default '';`);
+  }
+
+  /** What a server said about itself when it last connected: software and Minecraft version, plugin version. */
+  async updateInfo(ownerId: string, name: string, info: { platform: string; version: string; plugin: string }): Promise<void> {
+    await this.db.query(`update craftmcp_server set platform = $3, version = $4, plugin = $5 where owner_id = $1 and name = $2`,
+      [ownerId, name, info.platform.slice(0, 40), info.version.slice(0, 200), info.plugin.slice(0, 40)]);
   }
 
   /** Registers a server for an account and returns its token. The name is made unique within the account. */

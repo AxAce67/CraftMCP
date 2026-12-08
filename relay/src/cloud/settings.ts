@@ -23,6 +23,8 @@ export interface CloudSettings {
   releasesRepo?: string;
   /** Accounts (verified email addresses, lower case) that see the site's own numbers, such as downloads. */
   admins?: string[];
+  /** Modrinth project (id or slug) whose downloads the admin page shows. */
+  modrinthProject?: string;
   /** How long a server must stay disconnected before it is reported offline (tests use a short one). */
   offlineAfterMs?: number;
 }
@@ -53,6 +55,7 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     mailFrom: env.MAIL_FROM?.trim() || 'CraftMCP <noreply@craftmcp.aki.sh>',
     clientIpHeader: env.CRAFTMCP_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
     releasesRepo: env.CRAFTMCP_RELEASES_REPO?.trim() || undefined,
+    modrinthProject: env.CRAFTMCP_MODRINTH_PROJECT?.trim() || undefined,
     admins: (env.CRAFTMCP_ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
     webRoot: env.CRAFTMCP_WEB_ROOT?.trim() || fileURLToPath(new URL('../../../web/dist', import.meta.url)),
   };

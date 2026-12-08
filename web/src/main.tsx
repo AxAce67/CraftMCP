@@ -11,7 +11,7 @@ import Download from './pages/Download';
 import { Privacy, Terms } from './pages/Legal';
 import { Consent, Login, NotFound, Pair, Welcome } from './pages/Auth';
 import { ActivityPage, Apps, ApprovalsPage, Overview, ServerPage, SettingsPage, ProjectsPage } from './pages/Dashboard';
-import { DownloadsPage } from './pages/Admin';
+import { AdminPage } from './pages/Admin';
 
 /** Every page: a new page starts at the top, going back returns to where you were. */
 function Root() {
@@ -49,7 +49,7 @@ const router = createBrowserRouter([{ element: <Root />, children: [
       { path: 'approvals', element: <ApprovalsPage /> },
       { path: 'activity', element: <ActivityPage /> },
       { path: 'apps', element: <Apps /> },
-      { path: 'downloads', element: <DownloadsPage /> },
+      { path: 'admin', element: <AdminPage /> },
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/:tab', element: <SettingsPage /> },

@@ -10,6 +10,8 @@ export interface ReleaseFile {
   size: number;
   url: string;
   sha256: string | null;
+  /** Downloads counted by GitHub. */
+  downloads: number;
 }
 
 export interface Release {
@@ -21,7 +23,7 @@ export interface Release {
   files: ReleaseFile[];
 }
 
-interface GitHubAsset { name: string; size: number; browser_download_url: string; digest?: string | null }
+interface GitHubAsset { name: string; size: number; browser_download_url: string; digest?: string | null; download_count?: number }
 interface GitHubRelease { tag_name: string; published_at: string | null; body: string | null; html_url: string; draft: boolean; prerelease: boolean; assets: GitHubAsset[] }
 
 const JAR = /^CraftMCP-(Paper|Velocity|Fabric|NeoForge)-[\w.-]+?(?:\+([\w.-]+))?\.jar$/;
@@ -51,7 +53,7 @@ export function parseReleases(list: GitHubRelease[]): Release[] {
         const m = JAR.exec(a.name);
         if (!m || !DOWNLOAD.test(a.browser_download_url)) return [];
         const sha = a.digest?.startsWith('sha256:') ? a.digest.slice(7) : null;
-        return [{ kind: m[1].toLowerCase() as Kind, minecraft: m[2] ?? null, name: a.name, size: a.size, url: a.browser_download_url, sha256: sha }];
+        return [{ kind: m[1].toLowerCase() as Kind, minecraft: m[2] ?? null, name: a.name, size: a.size, url: a.browser_download_url, sha256: sha, downloads: a.download_count ?? 0 }];
       }).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || compareVersions(b.minecraft, a.minecraft)),
     }))
     .filter((r) => r.files.length > 0);

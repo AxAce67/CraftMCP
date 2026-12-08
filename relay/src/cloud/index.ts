@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { getMigrations } from 'better-auth/db/migration';
 import { createRelay, type Relay } from '../relay.js';
+import type { Agent } from '../agents.js';
 import { ActivityLog } from './activity.js';
 import { Downloads } from './downloads.js';
 import { cloudAuthenticator, createIdentity, type IdentityHooks } from './identity.js';
@@ -57,6 +58,10 @@ export async function startCloud(settings: CloudSettings, options: { host: strin
     sockets: { '/pair': (ws, req) => pairings.accept(ws, req) },
   });
   notifier.watch(relay.registry);
+  // Keep each server's software, Minecraft and plugin version current, for the admin page.
+  relay.registry.on('connected', (agent: Agent) => {
+    servers.updateInfo(agent.owner, agent.info.name, agent.info).catch((e) => log(`server info not saved: ${e.message}`));
+  });
   hooks.userDeleted = (userId) => {
     for (const agent of relay.registry.list(userId)) agent.close('the account was deleted');
     log(`account ${userId} deleted`);

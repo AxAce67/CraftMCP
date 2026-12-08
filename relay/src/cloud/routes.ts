@@ -16,6 +16,7 @@ import { TERMS_VERSION, type ProfileStore } from './profiles.js';
 import { projectName, type ProjectStore } from './projects.js';
 import { KINDS, type Kind, type Releases } from './releases.js';
 import type { Downloads } from './downloads.js';
+import { AdminStats } from './admin.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -138,13 +139,14 @@ export function cloudRoutes(deps: Deps) {
       });
     }));
 
-    // The site's own numbers, for the accounts in CRAFTMCP_ADMIN_EMAILS.
-    api.get('/admin/downloads', wrap(async (req, res) => {
+    // The site's own numbers (accounts, servers, AI use, downloads), for the accounts in CRAFTMCP_ADMIN_EMAILS.
+    const admin = new AdminStats(db, registry, downloads, releases, settings.modrinthProject ?? 'eikySuDW', log);
+    api.get('/admin/overview', wrap(async (req, res) => {
       if (!isAdmin(user(req))) {
         res.status(404).json({ error: 'not found' });
         return;
       }
-      res.set('cache-control', 'no-store').json(await downloads.stats(Number(req.query.days ?? 30)));
+      res.set('cache-control', 'no-store').json(await admin.overview(Number(req.query.days ?? 30)));
     }));
 
     // The first-time setup: agree to the terms, and make the first project when there is none.

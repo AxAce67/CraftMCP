@@ -117,6 +117,11 @@ export class AgentRegistry extends EventEmitter {
       .sort((a, b) => a.info.name.localeCompare(b.info.name));
   }
 
+  /** Every connected agent, of every account. */
+  all(): Agent[] {
+    return [...this.agents.values()];
+  }
+
   owners(): string[] {
     return [...this.agents.values()].map((a) => a.owner);
   }

@@ -432,7 +432,7 @@ export function DashboardLayout() {
     { to: '/dashboard/approvals', label: t('dash.approvals'), icon: ShieldAlert, count: waiting },
     { to: '/dashboard/activity', label: t('dash.activity'), icon: Activity },
     { to: '/dashboard/apps', label: t('dash.apps'), icon: Bot },
-    ...(me?.admin ? [{ to: '/dashboard/downloads', label: t('dash.downloads'), icon: ChartColumn }] : []),
+    ...(me?.admin ? [{ to: '/dashboard/admin', label: t('dash.admin'), icon: ChartColumn }] : []),
   ];
   const item = (on: boolean) => cx('flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors',
     on ? 'bg-black/[0.055] font-medium text-fg' : 'text-muted hover:bg-black/[0.035] hover:text-fg');

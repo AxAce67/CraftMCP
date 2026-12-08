@@ -505,7 +505,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect(options.user.name).toBe('noah@example.com');
   });
 
-  it('counts downloads per day and file, and shows them to admins only', async () => {
+  it('counts downloads, and shows the site\'s numbers to admins only', async () => {
     const downloads = new Downloads(cloud.db, () => {});
     expect(downloads.isBot('Mozilla/5.0 (Macintosh) Chrome/140')).toBe(false);
     expect(downloads.isBot('Discordbot/2.0')).toBe(true);
@@ -518,13 +518,20 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     await new Promise((r) => setTimeout(r, 200));
 
     const someone = await signIn('someone@example.com');
-    expect((await fetch(`${BASE}/api/v1/admin/downloads`, { headers: { cookie: someone } })).status).toBe(404);
+    expect((await fetch(`${BASE}/api/v1/admin/overview`, { headers: { cookie: someone } })).status).toBe(404);
     expect((await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie: someone } })).json()).admin).toBe(false);
 
     const admin = await signIn('admin@example.com');
     expect((await (await fetch(`${BASE}/api/v1/me`, { headers: { cookie: admin } })).json()).admin).toBe(true);
-    const stats = await (await fetch(`${BASE}/api/v1/admin/downloads?days=7`, { headers: { cookie: admin } })).json();
-    expect(stats.days).toBe(7);
+    const overview = await (await fetch(`${BASE}/api/v1/admin/overview?days=7`, { headers: { cookie: admin } })).json();
+    const stats = overview.downloads;
+    expect(overview.days).toBe(7);
+    expect(overview.accounts.total).toBeGreaterThan(1);
+    expect(overview.accounts.daily).toHaveLength(7);
+    expect(overview.ai.daily).toHaveLength(7);
+    expect(overview.servers.paired).toBeGreaterThan(0);
+    expect(overview.servers.software.length).toBeGreaterThan(0);
+    expect(typeof overview.downloads.github.total).toBe('number');
     expect(stats.daily).toHaveLength(7);
     expect(stats.daily.at(-1).count).toBe(4);
     expect(stats.total).toBe(4);
