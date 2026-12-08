@@ -70,7 +70,7 @@ export class Releases {
   private pending: Promise<Release[]> | null = null;
 
   constructor(private readonly repo: string, private readonly log: (m: string) => void,
-              private readonly fetcher: typeof fetch = fetch, private readonly ttlMs = 10 * 60_000) {}
+              private readonly fetcher: typeof fetch = fetch, private readonly ttlMs = 2 * 60_000) {}
 
   list(): Promise<Release[]> {
     if (this.cached && Date.now() - this.fetchedAt < this.ttlMs) return Promise.resolve(this.cached);

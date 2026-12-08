@@ -134,7 +134,7 @@ export function cloudRoutes(deps: Deps) {
 
     // The download page.
     api.get('/releases', wrap(async (_req, res) => {
-      res.set('cache-control', 'public, max-age=300').json({ releases: await releases.list() });
+      res.set('cache-control', 'public, max-age=60').json({ releases: await releases.list() });
     }));
 
     api.use(requireSession);
