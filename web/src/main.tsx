@@ -14,6 +14,16 @@ import { Consent, Login, NotFound, Pair, Welcome } from './pages/Auth';
 import { ActivityPage, Apps, ApprovalsPage, Overview, ServerPage, SettingsPage, ProjectsPage } from './pages/Dashboard';
 import { AdminPage } from './pages/Admin';
 
+// After a deploy, a page opened before it asks for code files that are gone (or briefly missing while the site
+// restarts). Load the page again once instead of showing it empty.
+window.addEventListener('vite:preloadError', (e) => {
+  const last = Number(sessionStorage.getItem('craftmcp-reloaded') ?? 0);
+  if (Date.now() - last < 30_000) return;
+  e.preventDefault();
+  sessionStorage.setItem('craftmcp-reloaded', String(Date.now()));
+  location.reload();
+});
+
 /** Every page: a new page starts at the top, going back returns to where you were. */
 function Root() {
   return (

@@ -652,7 +652,10 @@ export function cloudRoutes(deps: Deps) {
     const index = root ? path.join(root, 'index.html') : '';
     if (root && fs.existsSync(index)) {
       app.get('/account', (_req, res) => res.redirect(301, '/dashboard'));
-      app.use('/assets', express.static(path.join(root, 'assets'), { immutable: true, maxAge: '365d', fallthrough: false }));
+      app.use('/assets', express.static(path.join(root, 'assets'), { immutable: true, maxAge: '365d' }), (_req, res) => {
+        // Never cached, so a file missing for a moment (or from an older build) is not remembered by Cloudflare.
+        res.status(404).set('cache-control', 'no-store').type('text/plain').send('not found');
+      });
       app.use(express.static(root, { index: false, maxAge: '1h' }));
       app.use((req, res, next) => {
         if (req.method !== 'GET' || !req.accepts('html') || /^\/(api|mcp|\.well-known|health)(\/|$)/.test(req.path)) {
