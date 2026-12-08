@@ -95,11 +95,15 @@ try {
   for (const bad of ['plugins/craftmcp/config.yml', 'forwarding.secret', '../outside.yml']) {
     check(`refuses ${bad}`, (await call('read_file', { path: bad })).isError);
   }
-  const off = await call('run_command', { command: 'glist all' });
-  check('commands are off by default', off.isError && text(off).includes('allowed-levels'));
+  proxyLog = '';
+  const pending_off = call('run_command', { command: 'glist all' });
+  await wait(() => proxyLog, /wants to run.*#(\d{4})/, 15000);
+  cmd(`craftmcp deny ${/#(\d{4})/.exec(plain(proxyLog))[1]}`);
+  const off = await pending_off;
+  check('commands wait for approval in the ask mode', off.isError && text(off).includes('did not approve'), text(off));
 
   const cfg = path.join(dir, 'plugins/craftmcp/config.yml');
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace('allowed-levels: [read, modify]', 'allowed-levels: [read, modify, command, dangerous]'));
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace('allowed-levels: [read, modify]', 'mode: auto'));
   relayLog = '';
   cmd('craftmcp reload');
   await wait(() => relayLog, /agent \S+ of \S+ connected/, 30000);

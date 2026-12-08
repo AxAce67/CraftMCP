@@ -122,11 +122,15 @@ try {
   for (const bad of ['../outside.yml', 'world/level.dat', 'config/craftmcp/config.yml', 'eula.txt']) {
     check(`refuses ${bad}`, (await call('read_file', { path: bad })).isError);
   }
-  const notAllowed = await call('run_command', { command: 'time set day' });
-  check('commands are off by default', notAllowed.isError && text(notAllowed).includes('allowed-levels'));
+  serverLog = '';
+  const pending_notAllowed = call('run_command', { command: 'time set day' });
+  await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+  cmd(`craftmcp deny ${/#(\d{4})/.exec(plain(serverLog))[1]}`);
+  const notAllowed = await pending_notAllowed;
+  check('commands wait for approval in the ask mode', notAllowed.isError && text(notAllowed).includes('did not approve'), text(notAllowed));
 
   const cfgPath = path.join(dir, 'config/craftmcp/config.yml');
-  fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'allowed-levels: [read, modify, command, dangerous]'));
+  fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'mode: auto'));
   relayLog = '';
   cmd('craftmcp reload');
   await wait(() => relayLog, /agent \S+ of \S+ connected/, 30000);

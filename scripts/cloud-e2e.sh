@@ -37,7 +37,7 @@ relay:
   url: "ws://127.0.0.1:18788/agent"
   token: ""
 server-name: lobby
-allowed-levels: [read, modify, command, dangerous]
+mode: auto
 approval:
   timeout-seconds: 30
 YAML

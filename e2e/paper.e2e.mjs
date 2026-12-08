@@ -76,7 +76,13 @@ try {
   const backupZip = /world-\d{8}-\d{6}\.zip/.exec(text(backup))[0];
   // made after the backup, so a restore removes it
   fs.writeFileSync(path.join(dir, 'world/craftmcp-e2e-marker.txt'), 'after the backup');
-  check('install_plugin needs the dangerous level', text(await call('install_plugin', { project: 'luckperms' })).includes('allowed-levels'));
+  // An older allowed-levels: [read, modify] is the ask mode: dangerous actions and commands wait for approval.
+  serverLog = '';
+  const pending_install = call('install_plugin', { project: 'luckperms' });
+  await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+  cmd(`craftmcp deny ${/#(\d{4})/.exec(plain(serverLog))[1]}`);
+  const install = await pending_install;
+  check('install_plugin waits for approval', install.isError && text(install).includes('did not approve'), text(install));
   const updates = await call('plugin_updates');
   check('plugin_updates looks up the jars', /CraftMCP-Paper-.*\.jar/.test(text(updates)) || text(updates).includes('Could not reach Modrinth'), text(updates).split('\n')[0]);
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
@@ -100,12 +106,16 @@ try {
   for (const bad of ['../outside.yml', 'world/level.dat', 'plugins/CraftMCP/config.yml', 'eula.txt']) {
     check(`refuses ${bad}`, (await call('read_file', { path: bad })).isError);
   }
-  const notAllowed = await call('run_command', { command: 'time set day' });
-  check('commands are off by default', notAllowed.isError && text(notAllowed).includes('allowed-levels'));
+  serverLog = '';
+  const pending_notAllowed = call('run_command', { command: 'time set day' });
+  await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+  cmd(`craftmcp deny ${/#(\d{4})/.exec(plain(serverLog))[1]}`);
+  const notAllowed = await pending_notAllowed;
+  check('commands wait for approval in the ask mode', notAllowed.isError && text(notAllowed).includes('did not approve'), text(notAllowed));
 
   // allow commands and dangerous commands, then reload
   const cfgPath = path.join(dir, 'plugins/CraftMCP/config.yml');
-  fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'allowed-levels: [read, modify, command, dangerous]'));
+  fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'mode: auto'));
   relayLog = '';
   cmd('craftmcp reload');
   await wait(() => relayLog, /agent \S+ of \S+ connected/, 30000);
