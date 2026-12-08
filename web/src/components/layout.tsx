@@ -98,7 +98,7 @@ export function SiteFooter() {
       { label: t('nav.download'), to: '/download' },
       { label: t('nav.docs'), to: '/docs' },
       { label: t('nav.dashboard'), to: '/dashboard' },
-      { label: t('footer.status'), to: STATUS, external: true },
+      { label: t('footer.status'), to: '/status' },
     ] },
     { title: t('footer.resources'), links: [
       { label: t('footer.source'), to: GITHUB, external: true },

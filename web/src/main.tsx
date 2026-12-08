@@ -8,6 +8,7 @@ import { DashboardLayout, PublicLayout } from './components/layout';
 import Home from './pages/Home';
 import Docs from './pages/Docs';
 import Download from './pages/Download';
+import Status from './pages/Status';
 import { Privacy, Terms } from './pages/Legal';
 import { Consent, Login, NotFound, Pair, Welcome } from './pages/Auth';
 import { ActivityPage, Apps, ApprovalsPage, Overview, ServerPage, SettingsPage, ProjectsPage } from './pages/Dashboard';
@@ -31,6 +32,7 @@ const router = createBrowserRouter([{ element: <Root />, children: [
       { path: '/docs', element: <Docs /> },
       { path: '/docs/:slug', element: <Docs /> },
       { path: '/download', element: <Download /> },
+      { path: '/status', element: <Status /> },
       { path: '/terms', element: <Terms /> },
       { path: '/privacy', element: <Privacy /> },
       { path: '*', element: <NotFound /> },

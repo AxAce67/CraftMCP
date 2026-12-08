@@ -39,6 +39,16 @@ export interface Me {
   admin: boolean;
 }
 
+export type StatusState = 'up' | 'degraded' | 'down' | 'maintenance' | 'unknown';
+export interface StatusDay { ts: number; up: number; degraded: number; down: number; maintenance: number }
+export interface StatusReport {
+  overall: StatusState;
+  components: { id: string; state: StatusState; uptime: number | null; days: StatusDay[] }[];
+  days: number;
+  checkedAt: string;
+  source: string;
+}
+
 export interface AdminGroup { key: string; count: number; connected?: number }
 
 /** The site's own numbers, for its admins. */
@@ -174,6 +184,7 @@ export interface Project {
 
 export const api = {
   me: () => request<Me>('/api/v1/me'),
+  status: () => request<StatusReport>('/api/v1/status'),
   adminOverview: (days: number) => request<AdminOverview>(`/api/v1/admin/overview?days=${days}`),
   servers: () => request<Server[]>('/api/v1/servers'),
   server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),

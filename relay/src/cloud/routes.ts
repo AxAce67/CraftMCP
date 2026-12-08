@@ -17,6 +17,7 @@ import { projectName, type ProjectStore } from './projects.js';
 import { KINDS, type Kind, type Releases } from './releases.js';
 import type { Downloads } from './downloads.js';
 import { AdminStats } from './admin.js';
+import { StatusSource } from './status.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
 
@@ -90,6 +91,16 @@ export function cloudRoutes(deps: Deps) {
   return (app: Express, registry: AgentRegistry) => {
     app.all('/api/auth/{*rest}', toNodeHandler(auth));
 
+    // For the status checks: the database answers (the relay itself is /health).
+    app.get('/health/db', wrap(async (_req, res) => {
+      try {
+        await db.query({ text: 'select 1', query_timeout: 5000 } as never);
+        res.set('cache-control', 'no-store').json({ ok: true });
+      } catch {
+        res.status(503).set('cache-control', 'no-store').json({ ok: false });
+      }
+    }));
+
     const asMetadata = fromFetch(oauthProviderAuthServerMetadata(auth), settings.publicUrl);
     for (const p of ['/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/api/auth',
       '/.well-known/openid-configuration', '/.well-known/openid-configuration/api/auth']) {
@@ -114,6 +125,12 @@ export function cloudRoutes(deps: Deps) {
     api.get('/sign-in-methods', (_req, res) => {
       res.json({ social, passkey: true, email: true });
     });
+
+    // The status page: the checks Kener runs from another server.
+    const status = new StatusSource(settings.statusUrl ?? 'https://status.aki.sh', log);
+    api.get('/status', wrap(async (_req, res) => {
+      res.set('cache-control', 'public, max-age=60').json(await status.report());
+    }));
 
     // The download page.
     api.get('/releases', wrap(async (_req, res) => {
