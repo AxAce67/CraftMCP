@@ -99,6 +99,40 @@ class UpdateCraftMcpToolTest {
         assertTrue(r.text().contains("Restart"));
     }
 
+    /** Paper passes the folders as relative paths ("plugins"); 0.4.1 lost the jar there. */
+    @Test
+    void worksWithRelativeFoldersLikePapers() throws Exception {
+        Path plugins = Path.of("craftmcp-update-test-" + System.nanoTime());
+        try {
+            Files.createDirectories(plugins);
+            Files.writeString(plugins.resolve("CraftMCP-Paper-0.4.0.jar"), "old");
+            release(Map.of("CraftMCP-Paper-0.5.0.jar", "new".getBytes()), null);
+            UpdateCraftMcpTool t = new UpdateCraftMcpTool(plugins, plugins.resolve("CraftMCP/old-jars"), "Paper", "0.4.0", null,
+                    base + "/api", base + "/dl/");
+            ToolResult r = run(t, new JsonObject());
+            assertFalse(r.error(), r.text());
+            assertEquals("new", Files.readString(plugins.resolve("CraftMCP-Paper-0.5.0.jar")));
+            assertTrue(r.text().contains("CraftMCP/old-jars/"), r.text());
+        } finally {
+            try (var all = Files.walk(plugins)) {
+                all.sorted(java.util.Comparator.reverseOrder()).forEach(f -> f.toFile().delete());
+            }
+        }
+    }
+
+    @Test
+    void aFailedSwapPutsTheOldJarBack() throws Exception {
+        Path plugins = Files.createDirectories(root.resolve("plugins"));
+        Path old = Files.writeString(plugins.resolve("CraftMCP-Paper-0.4.0.jar"), "old");
+        Path part = Files.writeString(plugins.resolve("new.part"), "new");
+        // A folder with something in it cannot be replaced by the new jar.
+        Path target = Files.createDirectories(plugins.resolve("CraftMCP-Paper-0.5.0.jar"));
+        Files.writeString(target.resolve("x"), "x");
+        org.junit.jupiter.api.Assertions.assertThrows(IOException.class,
+                () -> JarSwap.replace(part, target, java.util.List.of(old), root.resolve("keep"), root));
+        assertEquals("old", Files.readString(old));
+    }
+
     @Test
     void picksTheModJarForItsMinecraftVersion() throws Exception {
         Path mods = Files.createDirectories(root.resolve("mods"));

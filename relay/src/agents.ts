@@ -54,6 +54,12 @@ interface Pending {
 
 const NAME = /^[A-Za-z0-9_.-]{1,32}$/;
 
+/**
+ * CraftMCP versions whose update_craftmcp moves the old jar out and then fails before the new one is in place (paths
+ * given relative on Paper and Velocity), leaving the server without CraftMCP. The relay does not let it run.
+ */
+export const BROKEN_UPDATE = new Set(['0.4.1', '0.4.2']);
+
 /** One connected server plugin. */
 export class Agent {
   private readonly pending = new Map<string, Pending>();
@@ -68,6 +74,11 @@ export class Agent {
   ) {}
 
   call(tool: string, args: Record<string, unknown>, client: string, timeoutMs: number): Promise<ToolResult> {
+    if (tool === 'update_craftmcp' && args.check !== true && BROKEN_UPDATE.has(this.info.plugin)) {
+      return Promise.resolve({ isError: true, text: `update_craftmcp of CraftMCP ${this.info.plugin} can leave the server`
+        + ' without CraftMCP, so it is turned off. Nothing was changed. Replace the jar by hand from'
+        + ' https://craftmcp.aki.sh/download and restart the server.' });
+    }
     const id = randomUUID();
     return new Promise((resolve) => {
       const timer = setTimeout(() => {

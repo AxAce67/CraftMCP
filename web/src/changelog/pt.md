@@ -1,3 +1,8 @@
+## 0.4.3
+
+- Corrigido: no Paper e no Velocity, `update_craftmcp` (o botão de atualizar do painel) movia o jar antigo e falhava antes de colocar o novo, deixando o servidor sem CraftMCP. `install_plugin` podia perder o jar de um plugin do mesmo jeito ao atualizá-lo. Agora a troca de jar é tudo ou nada: se algo falhar, o jar antigo volta ao lugar.
+- O relay não executa mais `update_craftmcp` da 0.4.1 e 0.4.2. Troque esses jars à mão uma vez; a partir da 0.4.3 o botão de atualizar funciona.
+
 ## 0.4.2
 
 O Acesso total pode ser escolhido direto no painel.

@@ -70,8 +70,9 @@ public final class UpdateCraftMcpTool extends SimpleTool {
                         .string("version", "A version, e.g. \"0.4.1\" (default: the newest release).", false)
                         .bool("check", "Only look for a newer version; change nothing.", false)
                         .build());
-        this.dir = dir;
-        this.oldJars = oldJars;
+        // Absolute, so the paths in the result can be worked out whatever the platform passed (Paper's are relative).
+        this.dir = dir.toAbsolutePath().normalize();
+        this.oldJars = oldJars.toAbsolutePath().normalize();
         this.kind = kind;
         this.current = current;
         this.gameVersion = gameVersion;
@@ -168,17 +169,8 @@ public final class UpdateCraftMcpTool extends SimpleTool {
             if (!Modrinth.hash(part, "SHA-256").equalsIgnoreCase(sha256)) {
                 throw new IOException("the downloaded file does not match SHA256SUMS");
             }
-            List<String> moved = new ArrayList<>();
-            if (!old.isEmpty()) {
-                Path to = oldJars.resolve(STAMP.format(LocalDateTime.now()));
-                Files.createDirectories(to);
-                for (Path o : old) {
-                    Files.move(o, to.resolve(o.getFileName()), StandardCopyOption.REPLACE_EXISTING);
-                    moved.add(o.getFileName() + " -> " + dir.getParent().relativize(to.resolve(o.getFileName())).toString()
-                            .replace('\\', '/'));
-                }
-            }
-            Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING);
+            List<String> moved = JarSwap.replace(part, jar, old, oldJars.resolve(STAMP.format(LocalDateTime.now())),
+                    dir.getParent() == null ? dir : dir.getParent());
             StringBuilder s = new StringBuilder("Updated CraftMCP " + current + " to " + version + " (" + name + ").\n");
             moved.forEach(m -> s.append("Moved the old jar: ").append(m).append('\n'));
             s.append("Restart the server to load it (").append(current).append(" keeps running until then).");

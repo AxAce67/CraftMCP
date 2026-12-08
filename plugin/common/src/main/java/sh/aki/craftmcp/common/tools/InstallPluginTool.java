@@ -63,8 +63,9 @@ public final class InstallPluginTool extends SimpleTool {
                         .string("project", "The Modrinth project: its slug (e.g. \"luckperms\"), id or URL.", true)
                         .string("version", "A version number, e.g. \"5.4.145\" (default: the newest release).", false)
                         .build());
-        this.pluginsDir = pluginsDir;
-        this.oldJars = oldJars;
+        // Absolute, so the paths in the result can be worked out whatever the platform passed (Paper's are relative).
+        this.pluginsDir = pluginsDir.toAbsolutePath().normalize();
+        this.oldJars = oldJars.toAbsolutePath().normalize();
         this.loaders = List.copyOf(loaders);
         this.gameVersion = gameVersion;
         this.modrinth = modrinth;
@@ -172,18 +173,8 @@ public final class InstallPluginTool extends SimpleTool {
             if (!Modrinth.hash(part, "SHA-512").equalsIgnoreCase(sha512)) {
                 throw new IOException("the downloaded file does not match its hash");
             }
-            List<String> moved = new ArrayList<>();
-            if (!old.isEmpty()) {
-                Path dir = oldJars.resolve(STAMP.format(LocalDateTime.now()));
-                Files.createDirectories(dir);
-                for (Path o : old) {
-                    Files.move(o, dir.resolve(o.getFileName()), StandardCopyOption.REPLACE_EXISTING);
-                    moved.add(o.getFileName().toString());
-                }
-                moved.replaceAll(m -> m + " -> " + pluginsDir.getParent().relativize(dir.resolve(m)).toString()
-                        .replace('\\', '/'));
-            }
-            Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+            List<String> moved = JarSwap.replace(part, target, old, oldJars.resolve(STAMP.format(LocalDateTime.now())),
+                    pluginsDir.getParent() == null ? pluginsDir : pluginsDir.getParent());
 
             StringBuilder s = new StringBuilder();
             s.append(old.isEmpty() ? "Installed " : "Updated ").append(title).append(' ')
