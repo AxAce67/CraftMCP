@@ -18,7 +18,11 @@ public final class Secrets {
 
     private static final Pattern LINE = Pattern.compile("^(\\s*-?\\s*[\"']?)([A-Za-z0-9_.\\-]+)([\"']?\\s*[:=]\\s*)(.*)$");
     private static final Pattern SECRET_KEY = Pattern.compile(
-            "(?i).*(password|passwd|secret|token|api[-_]?key|private[-_]?key|webhook|credential|auth|forwarding[-_]?secret|rcon\\.password|license).*");
+            "(?i).*(password|passwd|secret|token|api[-_]?key|private[-_]?key|webhook|credential|auth[-_.]?(key|code|token)|authorization|bearer|forwarding[-_]?secret|rcon\\.password|license).*");
+    /** Keys that name where a secret is kept (a file or a path), not the secret itself. */
+    private static final Pattern LOCATION_KEY = Pattern.compile("(?i).*[-_.](file|path|dir|folder)$");
+    /** Values that are only a switch: never a secret, and the AI needs to see them. */
+    private static final Pattern SWITCH = Pattern.compile("(?i)[\"']?(true|false|yes|no|on|off)[\"']?");
     private static final Pattern PLACEHOLDER = Pattern.compile("<hidden:(\\d+)>");
 
     /** The text to show, and the hidden values by number. */
@@ -29,7 +33,7 @@ public final class Secrets {
     }
 
     public static boolean isSecretKey(String key) {
-        return SECRET_KEY.matcher(key).matches();
+        return SECRET_KEY.matcher(key).matches() && !LOCATION_KEY.matcher(key).matches();
     }
 
     public static Redacted redact(String text) {
@@ -38,7 +42,7 @@ public final class Secrets {
         for (String line : text.split("\n", -1)) {
             Matcher m = LINE.matcher(line);
             String value = m.matches() ? m.group(4).strip() : "";
-            if (m.matches() && isSecretKey(m.group(2)) && !value.isEmpty() && !value.equals("''") && !value.equals("\"\"")
+            if (m.matches() && isSecretKey(m.group(2)) && !value.isEmpty() && !SWITCH.matcher(value).matches() && !value.equals("''") && !value.equals("\"\"")
                     && !value.startsWith("#") && !value.equals("|") && !value.equals(">")) {
                 hidden.add(m.group(4));
                 out.append(m.group(1)).append(m.group(2)).append(m.group(3)).append("<hidden:").append(hidden.size()).append('>');

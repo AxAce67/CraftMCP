@@ -32,6 +32,23 @@ class SecretsTest {
     }
 
     @Test
+    void switchesAndFileLocationsAreNotSecrets() {
+        Secrets.Redacted r = Secrets.redact("""
+                force-key-authentication = true
+                forwarding-secret-file = "forwarding.secret"
+                online-mode = true
+                auth-token = "abc123"
+                use-auth: false
+                authorization: Bearer xyz
+                password: 123456""");
+        assertTrue(r.text().contains("force-key-authentication = true"), r.text());
+        assertTrue(r.text().contains("forwarding-secret-file = \"forwarding.secret\""), r.text());
+        assertTrue(r.text().contains("use-auth: false"), r.text());
+        assertFalse(r.text().contains("abc123") || r.text().contains("xyz") || r.text().contains("123456"), r.text());
+        assertEquals(3, r.hidden().size());
+    }
+
+    @Test
     void putsThemBackWhenWriting() {
         String shown = Secrets.redact(YAML).text();
         String edited = shown.replace("motd: Hello", "motd: Welcome").replace("host: localhost", "host: db");
