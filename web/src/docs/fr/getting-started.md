@@ -46,4 +46,4 @@ Parlez à l’IA avec vos propres mots. Elle choisit les outils nécessaires.
 - « Règle la distance d’affichage sur 8 et montre-moi la modification. »
 - « Sauvegarde le monde, puis dis-moi sa taille. »
 
-Par défaut, l’IA peut seulement observer et modifier les fichiers de configuration, avec une sauvegarde préalable. Pour lui permettre d’exécuter des commandes, voir [Niveaux et approbations](/docs/levels).
+Les serveurs commencent en mode Demander d’abord : l’IA peut observer et modifier les fichiers de configuration, avec une sauvegarde préalable, et les commandes et actions dangereuses attendent votre approbation. Changez le mode sur le tableau de bord ; voir [Niveaux et approbations](/docs/levels).

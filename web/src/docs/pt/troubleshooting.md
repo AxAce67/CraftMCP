@@ -24,7 +24,7 @@ Depois de mudar o `config.yml`, execute `/craftmcp reload`.
 
 ## A IA diz que não tem permissão {#not-allowed}
 
-O nível que a ferramenta precisa não está em `allowed-levels`. Adicione e execute `/craftmcp reload`. Veja [Níveis e aprovações](/docs/levels).
+O modo do servidor não permite. Escolha outro modo na página do servidor no painel. Um modo acima de `max-mode` pode ser escolhido depois de aumentar `max-mode` em `plugins/CraftMCP/config.yml` e rodar `/craftmcp reload`. Veja [Níveis e aprovações](/docs/levels#modes).
 
 Se a IA disser que um arquivo está fora dos caminhos permitidos, adicione-o a `files.allowed` (veja [Configuração](/docs/config#files)). Jars, mundos e a pasta do próprio CraftMCP nunca podem ser abertos.
 

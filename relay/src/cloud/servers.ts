@@ -10,6 +10,8 @@ export interface PairedServer {
   version: string;
   createdAt: Date;
   lastSeen: Date | null;
+  /** The mode chosen on the dashboard (read, ask, auto, full); null: the server's config.yml decides. */
+  mode: string | null;
 }
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -31,7 +33,8 @@ export class ServerStore {
         last_seen timestamptz,
         unique (owner_id, name)
       );
-      alter table craftmcp_server add column if not exists plugin text not null default '';`);
+      alter table craftmcp_server add column if not exists plugin text not null default '';
+      alter table craftmcp_server add column if not exists mode text;`);
   }
 
   /** What a server said about itself when it last connected: software and Minecraft version, plugin version. */
@@ -81,6 +84,11 @@ export class ServerStore {
   }
 
   /** Moves a server to another project of the same account. */
+  async setMode(ownerId: string, id: string, mode: string | null): Promise<PairedServer | null> {
+    const r = await this.db.query(`update craftmcp_server set mode = $3 where owner_id = $1 and id = $2 returning *`, [ownerId, id, mode]);
+    return r.rows[0] ? row(r.rows[0]) : null;
+  }
+
   async move(ownerId: string, id: string, projectId: string): Promise<PairedServer | null> {
     const r = await this.db.query(
       `update craftmcp_server set project_id = p.id from craftmcp_project p
@@ -105,5 +113,6 @@ function row(r: Record<string, unknown>): PairedServer {
     version: String(r.version),
     createdAt: r.created_at as Date,
     lastSeen: (r.last_seen as Date | null) ?? null,
+    mode: (r.mode as string | null) ?? null,
   };
 }

@@ -1,3 +1,13 @@
+## 0.4.0
+
+Choisissez sur le tableau de bord, pour chaque serveur, la liberté d’action de l’IA.
+
+- Quatre modes : Regarder seulement, Demander d’abord, Automatique et Accès complet. Demander d’abord, le mode par défaut, laisse l’IA modifier seule les fichiers de configuration et attend votre approbation avant les commandes console et les actions dangereuses. Automatique n’attend que pour les actions dangereuses. Accès complet ne demande rien.
+- Choisissez le mode sur la page du serveur dans le tableau de bord. Il s’applique aussitôt, sans redémarrage ni modification de fichier.
+- Le tableau de bord peut choisir jusqu’à `max-mode` dans le `config.yml` du serveur, `auto` par défaut. L’accès complet demande de l’augmenter sur le serveur lui-même : quelqu’un qui prendrait votre compte CraftMCP ne pourrait pas laisser le champ libre à l’IA.
+- `allowed-levels` est remplacé par `mode`. Les anciennes configurations fonctionnent toujours : `[read]` devient Regarder seulement, `[read, modify]` Demander d’abord, et une liste avec `command` Automatique.
+- Des réglages comme `force-key-authentication = true` ou une clé qui désigne un fichier ne sont plus cachés à l’IA comme des secrets. Des mots comme `author` ne comptent plus non plus comme secrets.
+
 ## 0.3.2
 
 Voyez ce que change un fichier avant de l’approuver.

@@ -146,7 +146,7 @@ export function cloudAuthenticator(identity: Identity, servers: ServerStore, pro
       const token = bearer(req.headers.authorization);
       if (!token?.startsWith('cmcp_')) return null;
       const server = await servers.byToken(token);
-      return server ? { owner: server.ownerId, name: server.name } : null;
+      return server ? { owner: server.ownerId, name: server.name, mode: server.mode } : null;
     },
   };
 }

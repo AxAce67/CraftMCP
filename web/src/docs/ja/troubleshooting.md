@@ -24,7 +24,7 @@
 
 ## AI が「許可されていない」と言う {#not-allowed}
 
-そのツールに必要な段階が `allowed-levels` にありません。追加して `/craftmcp reload` を実行します。[権限と承認](/docs/levels)を見てください。
+サーバーのモードで許可されていません。ダッシュボードのサーバーのページで、別のモードを選びます。`max-mode` より上のモードは、`plugins/CraftMCP/config.yml` の `max-mode` を上げて `/craftmcp reload` を実行すると選べます。[権限と承認](/docs/levels#modes)を見てください。
 
 ファイルが許可された場所の外だと言われたら、`files.allowed` に追加します（[設定](/docs/config#files)）。jar・ワールド・CraftMCP 自身のフォルダーは、どうしても開けません。
 

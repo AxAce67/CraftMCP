@@ -17,17 +17,21 @@ server-name: ""
 | `relay.token` | `/craftmcp pair`가 채웁니다. 이것이 있으면 여러분의 서버로 연결할 수 있으니 비밀로 하세요 |
 | `server-name` | AI에게 보이는 이름. 비워 두면 서버 폴더 이름입니다 |
 
-## 권한 {#levels}
+## 모드 {#levels}
 
 ```yaml
-allowed-levels: [read, modify]
+mode: ask
+max-mode: auto
 calls-per-minute: 60
 ```
 
 | 항목 | |
 |---|---|
-| `allowed-levels` | `read`, `modify`, `command`, `dangerous` 중에서 고릅니다. [권한과 승인](/docs/levels)을 보세요 |
-| `calls-per-minute` | AI 작업은 분당 이 횟수까지 |
+| `mode` | `read`, `ask`, `auto`, `full` 중 하나. 대시보드에서 모드를 고르기 전까지와 [직접 운영하는 릴레이](/docs/self-hosting)에서 씁니다. [권한과 승인](/docs/levels#modes)을 보세요 |
+| `max-mode` | 대시보드에서 고를 수 있는 가장 높은 모드 |
+| `calls-per-minute` | AI 작업은 1분에 이 횟수까지 |
+
+`mode`가 없으면 예전 `allowed-levels`를 읽습니다.
 
 ## 파일 {#files}
 

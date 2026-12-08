@@ -46,4 +46,4 @@ Habla con la IA con tus propias palabras. Ella elige las herramientas que necesi
 - «Pon la distancia de visión en 8 y enséñame el cambio.»
 - «Haz una copia del mundo y dime cuánto ocupa.»
 
-Por defecto, la IA solo puede mirar y editar archivos de configuración, con una copia de seguridad previa. Para que pueda ejecutar comandos, consulta [Niveles y aprobaciones](/docs/levels).
+Los servidores empiezan en el modo Preguntar antes: la IA puede mirar y editar archivos de configuración, con una copia previa, y los comandos y las acciones peligrosas esperan tu aprobación. Cambia el modo en el panel; consulta [Niveles y aprobaciones](/docs/levels).

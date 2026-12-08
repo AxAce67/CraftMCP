@@ -124,7 +124,7 @@ export function WorldBackups({ serverId, serverName }: { serverId: string; serve
     api.worlds(serverId, tool, args).then((r) => {
       setNote(r.ok ? { text: t(`worlds.done.${key}`), detail: r.text }
         : r.text.startsWith('An admin did not approve') ? { text: t('worlds.denied'), bad: true }
-        : r.text.includes('allowed-levels') ? { text: t('worlds.notAllowed'), detail: r.text, bad: true }
+        : (r.text.includes("mode, where the AI may only look") || r.text.includes('allowed-levels')) ? { text: t('worlds.notAllowed'), detail: r.text, bad: true }
         : { text: r.text, bad: true });
       load();
     }, () => setNote({ text: t('common.error'), bad: true })).finally(() => setBusy(''));

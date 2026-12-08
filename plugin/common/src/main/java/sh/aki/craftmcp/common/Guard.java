@@ -4,10 +4,12 @@ import com.google.gson.JsonObject;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-/** Decides whether a call may run: allowed levels, a rate limit, and approval by a person for dangerous calls. */
+/**
+ * Decides whether a call may run: the server's mode (what the AI may do and what waits for approval), a rate limit,
+ * and approval by a person. The mode can be changed from the dashboard while running, never above {@code max}.
+ */
 public final class Guard {
 
     /** Asks a person (in game or in the console) to approve a dangerous call. */
@@ -16,38 +18,65 @@ public final class Guard {
         CompletableFuture<Boolean> ask(CallContext ctx, Tool tool, JsonObject args);
     }
 
-    private final Set<Level> allowed;
+    private final Mode local;
+    private final Mode max;
+    private volatile Mode remote;
     private final int perMinute;
     private final Approver approver;
     private final AuditLog audit;
     private final Deque<Long> recent = new ArrayDeque<>();
 
-    public Guard(Set<Level> allowed, int perMinute, Approver approver, AuditLog audit) {
-        this.allowed = Set.copyOf(allowed);
+    /**
+     * @param local the mode from config.yml, used until the relay says otherwise
+     * @param max   the highest mode the dashboard may choose
+     */
+    public Guard(Mode local, Mode max, int perMinute, Approver approver, AuditLog audit) {
+        this.local = local;
+        this.max = local.compareTo(max) > 0 ? local : max;
         this.perMinute = perMinute;
         this.approver = approver;
         this.audit = audit;
     }
 
+    /** The mode in effect now. */
+    public Mode mode() {
+        Mode r = remote;
+        return r == null ? local : r.atMost(max);
+    }
+
+    /** The highest mode the dashboard may choose. */
+    public Mode max() {
+        return max;
+    }
+
+    /**
+     * The mode chosen on the dashboard; null goes back to config.yml's.
+     * @return the mode in effect, which is never above {@link #max()}
+     */
+    public Mode choose(Mode chosen) {
+        remote = chosen;
+        return mode();
+    }
+
     public CompletableFuture<ToolResult> run(Tool tool, JsonObject args, CallContext ctx) {
+        Mode mode = mode();
         Level level;
         try {
             level = tool.level(args);
         } catch (RuntimeException e) {
             return done(ctx, tool, Level.READ, args, "invalid", ToolResult.error("Invalid arguments: " + e.getMessage()));
         }
-        if (!allowed.contains(level)) {
-            return done(ctx, tool, level, args, "not allowed", ToolResult.error("This needs the '" + level.id()
-                    + "' level, which is not enabled on this server. An admin can allow it in plugins/CraftMCP/config.yml"
-                    + " (allowed-levels)."));
+        if (!mode.allows(level)) {
+            return done(ctx, tool, level, args, "not allowed", ToolResult.error("This server is in the '" + mode.id()
+                    + "' mode, where the AI may only look. The owner can choose another mode for the server on the"
+                    + " CraftMCP dashboard. Nothing was changed."));
         }
         if (!takeSlot()) {
             return done(ctx, tool, level, args, "rate limited", ToolResult.error(
                     "Too many calls: at most " + perMinute + " per minute. Wait a little and try again."));
         }
-        CompletableFuture<Boolean> approved = level == Level.DANGEROUS
-                ? approver.ask(ctx, tool, args)
-                : CompletableFuture.completedFuture(true);
+        boolean ask = mode.needsApproval(level);
+        CompletableFuture<Boolean> approved = ask ? approver.ask(ctx, tool, args) : CompletableFuture.completedFuture(true);
         return approved.thenCompose(ok -> {
             if (!ok) {
                 return done(ctx, tool, level, args, "denied", ToolResult.error(
@@ -61,7 +90,7 @@ public final class Guard {
             }
             return call.handle((result, error) -> {
                 ToolResult r = error != null ? ToolResult.error("Failed: " + rootMessage(error)) : result;
-                audit.record(ctx, tool.name(), level, args, level == Level.DANGEROUS ? "approved" : "run", r);
+                audit.record(ctx, tool.name(), level, args, ask ? "approved" : "run", r);
                 return r;
             });
         });

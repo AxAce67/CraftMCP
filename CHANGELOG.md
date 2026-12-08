@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+Choose how freely the AI may act, per server, on the dashboard.
+
+- Four modes: Look only, Ask first, Auto and Full access. Ask first, the default, lets the AI edit config files on its own and waits for your approval before console commands and dangerous actions. Auto waits only for dangerous actions. Full access asks for nothing.
+- Choose the mode on the server's page in the dashboard. It applies at once, without restarting or editing files.
+- The dashboard can choose up to `max-mode` in the server's `config.yml`, `auto` by default. Full access needs that raised on the server itself, so someone who takes over your CraftMCP account cannot hand the AI free rein.
+- `allowed-levels` is replaced by `mode`. Older configs keep working: `[read]` becomes Look only, `[read, modify]` Ask first, and a list with `command` Auto.
+- Settings such as `force-key-authentication = true` or a key that names a file are no longer hidden from the AI as secrets. Words like `author` no longer count as secrets either.
+
 ## 0.3.2
 
 See what a file change does before approving it.

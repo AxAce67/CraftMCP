@@ -1,3 +1,13 @@
+## 0.4.0
+
+Elige en el panel, para cada servidor, con cuánta libertad actúa la IA.
+
+- Cuatro modos: Solo mirar, Preguntar antes, Automático y Acceso total. Preguntar antes, el predeterminado, deja que la IA edite archivos de configuración por su cuenta y espera tu aprobación antes de comandos de consola y acciones peligrosas. Automático solo espera en las acciones peligrosas. Acceso total no pregunta nada.
+- Elige el modo en la página del servidor en el panel. Se aplica al instante, sin reiniciar ni editar archivos.
+- El panel puede elegir hasta `max-mode` en el `config.yml` del servidor, `auto` por defecto. El Acceso total requiere subirlo en el propio servidor, así que quien se haga con tu cuenta de CraftMCP no puede dar vía libre a la IA.
+- `allowed-levels` se sustituye por `mode`. Las configuraciones antiguas siguen funcionando: `[read]` pasa a Solo mirar, `[read, modify]` a Preguntar antes, y una lista con `command` a Automático.
+- Opciones como `force-key-authentication = true` o una clave que nombra un archivo ya no se ocultan a la IA como secretos. Palabras como `author` tampoco cuentan ya como secretos.
+
 ## 0.3.2
 
 Mira lo que cambia un archivo antes de aprobarlo.

@@ -28,7 +28,7 @@ public final class RelayClient implements WebSocket.Listener {
     public static final int PROTOCOL = 1;
 
     /** @param allowed the levels this server allows, shown to the owner (the guard enforces them) */
-    public record ServerInfo(String name, String platform, String version, String plugin, List<String> allowed) {
+    public record ServerInfo(String name, String platform, String version, String plugin) {
     }
 
     private final URI uri;
@@ -144,8 +144,10 @@ public final class RelayClient implements WebSocket.Listener {
         server.addProperty("version", info.version());
         server.addProperty("plugin", info.plugin());
         JsonArray allowed = new JsonArray();
-        info.allowed().forEach(allowed::add);
+        guard.mode().levels().forEach(allowed::add);
         server.add("allowed", allowed);
+        server.addProperty("mode", guard.mode().id());
+        server.addProperty("maxMode", guard.max().id());
         hello.add("server", server);
         JsonArray list = new JsonArray();
         for (Tool t : tools.values()) {
@@ -182,6 +184,9 @@ public final class RelayClient implements WebSocket.Listener {
         switch (type) {
             case "hello_ok" -> {
                 ready = true;
+                // The mode chosen on the dashboard, if any (older relays send none: config.yml's applies).
+                Mode chosen = msg.has("mode") ? modeOf(msg.get("mode").getAsString()) : null;
+                guard.choose(chosen);
                 remoteApprovals = msg.has("features") && msg.get("features").isJsonArray()
                         && msg.getAsJsonArray("features").contains(new com.google.gson.JsonPrimitive("approvals"));
                 ApprovalQueue queue = approvals;
@@ -197,6 +202,15 @@ public final class RelayClient implements WebSocket.Listener {
                 log.warning("CraftMCP relay refused the connection: " + lastError);
             }
             case "ping" -> send(json("pong"));
+            case "mode" -> {
+                Mode chosen = msg.has("mode") && !msg.get("mode").isJsonNull() ? modeOf(msg.get("mode").getAsString()) : null;
+                Mode now = guard.choose(chosen);
+                log.info("CraftMCP mode is now " + now.id() + " (chosen on the dashboard)");
+                JsonObject ok = json("mode_ok");
+                ok.addProperty("mode", now.id());
+                ok.addProperty("maxMode", guard.max().id());
+                send(ok);
+            }
             case "call" -> call(msg);
             case "approval_answer" -> {
                 ApprovalQueue queue = approvals;
@@ -228,6 +242,19 @@ public final class RelayClient implements WebSocket.Listener {
             reply.addProperty("text", out.text());
             send(reply);
         });
+    }
+
+    /** The mode in effect and the highest the dashboard may choose, for /craftmcp status. */
+    public String modeText() {
+        return guard.mode().id() + " (max " + guard.max().id() + ")";
+    }
+
+    private static Mode modeOf(String s) {
+        try {
+            return Mode.parse(s);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Shows a waiting approval on the dashboard. */

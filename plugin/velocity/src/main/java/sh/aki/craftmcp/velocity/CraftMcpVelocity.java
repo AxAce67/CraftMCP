@@ -202,11 +202,10 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.addAll(schedule.tools());
         tools.addAll(new sh.aki.craftmcp.velocity.tools.GameTools(proxy, log).tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), YamlSource::check));
-        Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals, new AuditLog(dataDir.resolve("audit.log"), log));
+        Guard guard = new Guard(settings.mode(), settings.maxMode(), settings.perMinute(), approvals, new AuditLog(dataDir.resolve("audit.log"), log));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
         relay.start();
-        log.info("CraftMCP " + BuildInfo.VERSION + ": " + tools.size() + " tools, allowed levels "
-                + settings.allowed().stream().map(l -> l.id()).sorted().collect(Collectors.joining(", ")));
+        log.info("CraftMCP " + BuildInfo.VERSION + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");
     }
 
     private static Map<?, ?> yamlMap(String text) {
@@ -216,8 +215,7 @@ public final class CraftMcpVelocity implements CommandTool.Host {
 
     private RelayClient.ServerInfo serverInfo() {
         return new RelayClient.ServerInfo(settings.serverName(), "velocity",
-                proxy.getVersion().getName() + " " + proxy.getVersion().getVersion(), BuildInfo.VERSION,
-                settings.allowed().stream().map(l -> l.id()).sorted().toList());
+                proxy.getVersion().getName() + " " + proxy.getVersion().getVersion(), BuildInfo.VERSION);
     }
 
     private void stop() {
@@ -266,8 +264,7 @@ public final class CraftMcpVelocity implements CommandTool.Host {
                     if (!connected && relay != null && !relay.lastError().isEmpty()) {
                         messages.send(sender, "status.error", relay.lastError());
                     }
-                    messages.send(sender, "status.levels", settings.allowed().stream().map(l -> l.id()).sorted()
-                            .collect(Collectors.joining(", ")));
+                    messages.send(sender, "status.levels", relay != null ? relay.modeText() : settings.mode().id());
                 }
                 case "approve", "deny" -> {
                     if (args.length < 2 || !approvals.answer(args[1], sub.equals("approve"), sender)) {

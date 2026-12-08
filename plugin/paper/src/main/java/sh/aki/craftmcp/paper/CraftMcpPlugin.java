@@ -178,12 +178,11 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.addAll(worlds.tools());
         tools.addAll(new GameTools(this).tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), CraftMcpPlugin::checkYaml));
-        Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,
+        Guard guard = new Guard(settings.mode(), settings.maxMode(), settings.perMinute(), approvals,
                 new AuditLog(getDataFolder().toPath().resolve("audit.log"), getLogger()));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, getLogger()).withApprovals(approvals);
         relay.start();
-        getLogger().info("CraftMCP " + getPluginMeta().getVersion() + ": " + tools.size() + " tools, allowed levels "
-                + settings.allowed().stream().map(l -> l.id()).sorted().collect(Collectors.joining(", ")));
+        getLogger().info("CraftMCP " + getPluginMeta().getVersion() + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");
     }
 
     /** Why YAML text is invalid, by Bukkit's own parser, or null. */
@@ -198,7 +197,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
 
     private RelayClient.ServerInfo serverInfo() {
         return new RelayClient.ServerInfo(settings.serverName(), "paper", Bukkit.getName() + " " + Bukkit.getVersion(),
-                getPluginMeta().getVersion(), settings.allowed().stream().map(l -> l.id()).sorted().toList());
+                getPluginMeta().getVersion());
     }
 
     private void stop() {
@@ -252,8 +251,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 if (!connected && relay != null && !relay.lastError().isEmpty()) {
                     messages.send(sender, "status.error", relay.lastError());
                 }
-                messages.send(sender, "status.levels", settings.allowed().stream().map(l -> l.id()).sorted()
-                        .collect(Collectors.joining(", ")));
+                messages.send(sender, "status.levels", relay != null ? relay.modeText() : settings.mode().id());
                 try {
                     var plans = WorldBackupTools.restore(getServer().getWorldContainer().toPath()
                             .toAbsolutePath().normalize(), getDataFolder().toPath()).pending();

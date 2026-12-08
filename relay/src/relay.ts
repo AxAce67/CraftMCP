@@ -99,7 +99,7 @@ export function createRelay(options: RelayOptions): Relay {
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, (ws) => registry.accept(ws, log, identity.owner, identity.name));
+    wss.handleUpgrade(req, socket, head, (ws) => registry.accept(ws, log, identity.owner, identity.name, identity.mode ?? null));
   });
 
   return {

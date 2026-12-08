@@ -46,4 +46,4 @@ Fale com a IA do seu jeito. Ela escolhe as ferramentas de que precisa.
 - "Coloque a distância de renderização em 8 e me mostre a mudança."
 - "Faça backup do mundo e me diga o tamanho."
 
-Por padrão, a IA só pode observar e editar arquivos de configuração, com um backup feito antes. Para deixá-la executar comandos, veja [Níveis e aprovações](/docs/levels).
+Os servidores começam no modo Perguntar antes: a IA pode observar e editar arquivos de configuração, com backup antes, e comandos e ações perigosas esperam sua aprovação. Mude o modo no painel; veja [Níveis e aprovações](/docs/levels).

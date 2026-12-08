@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Server, CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server';
 import type { Agent, AgentRegistry, ToolSpec } from './agents.js';
 
-export const VERSION = '0.3.2';
+export const VERSION = '0.4.0';
 
 const INSTRUCTIONS = `CraftMCP connects you to Minecraft servers. Use list_servers to see which servers are connected.
 Prefer reading (server_status, read_logs, read_file) before changing anything. Changed config files are backed up

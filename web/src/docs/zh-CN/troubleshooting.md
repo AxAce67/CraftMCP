@@ -24,7 +24,7 @@
 
 ## AI 说不被允许 {#not-allowed}
 
-该工具需要的级别不在 `allowed-levels` 中。添加后运行 `/craftmcp reload`。参见[权限与批准](/docs/levels)。
+服务器的模式不允许这样做。在控制台的服务器页面上选择另一种模式。高于 `max-mode` 的模式，需要先在 `plugins/CraftMCP/config.yml` 中调高 `max-mode` 并运行 `/craftmcp reload`。参见[权限与批准](/docs/levels#modes)。
 
 如果 AI 说文件在允许的路径之外，请将其加入 `files.allowed`（参见[配置](/docs/config#files)）。jar、世界和 CraftMCP 自己的文件夹永远无法打开。
 

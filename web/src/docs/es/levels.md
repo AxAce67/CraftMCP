@@ -2,24 +2,38 @@
 
 Tú decides qué puede hacer la IA en cada servidor. La IA no puede cambiarlo por sí misma.
 
-## Los cuatro niveles {#levels}
+## Cuatro modos {#modes}
 
-| Nivel | Qué puede hacer la IA |
-|---|---|
-| `read` | Ver el estado, los registros, los jugadores, los plugins y los archivos de configuración |
-| `modify` | Editar archivos de configuración (con copia previa), restaurar copias, hacer copias de mundos |
-| `command` | Ejecutar y programar comandos de consola |
-| `dangerous` | Comandos como `op`, `stop` y `ban`, instalar plugins y cambiar los archivos de configuración que deciden permisos y acceso. Siempre espera aprobación |
+Elige un modo para cada servidor en su página del [panel](/docs/dashboard). Se aplica al instante.
 
-Se definen con `allowed-levels` en `plugins/CraftMCP/config.yml`:
+| Modo | Mirar | Editar archivos de configuración | Comandos de consola | Acciones peligrosas |
+|---|---|---|---|---|
+| Solo mirar (`read`) | ✓ | — | — | — |
+| Preguntar antes (`ask`) | ✓ | ✓ | Aprobación | Aprobación |
+| Automático (`auto`) | ✓ | ✓ | ✓ | Aprobación |
+| Acceso total (`full`) | ✓ | ✓ | ✓ | ✓ |
+
+Los servidores empiezan en Preguntar antes.
+
+### El modo más alto {#max-mode}
+
+El panel puede elegir hasta `max-mode` en `plugins/CraftMCP/config.yml`, que al principio es `auto`. El acceso total solo se puede elegir después de subirlo tú mismo en el servidor, así que quien se haga con tu cuenta de CraftMCP no puede dar vía libre a la IA.
 
 ```yaml title="plugins/CraftMCP/config.yml"
-allowed-levels: [read, modify, command]
+mode: ask        # se usa hasta que elijas en el panel
+max-mode: full   # permite elegir Acceso total en el panel
 ```
 
-Después ejecuta `/craftmcp reload`. El valor por defecto es `[read, modify]`.
+Después ejecuta `/craftmcp reload`. Las configuraciones anteriores a 0.4.0 siguen funcionando: `allowed-levels: [read]` pasa a Solo mirar, `[read, modify]` a Preguntar antes, y una lista con `command` a Automático.
 
-> Los comandos peligrosos también necesitan `command`: son comandos de consola.
+## Qué es cada acción {#levels}
+
+| Nivel | Lo que puede hacer la IA |
+|---|---|
+| `read` | Ver el estado, los registros, los jugadores, los plugins y los archivos de configuración |
+| `modify` | Editar archivos de configuración (antes se hace una copia), restaurar copias, hacer copias de mundos |
+| `command` | Ejecutar y programar comandos de consola |
+| `dangerous` | Comandos como `op`, `stop` y `ban`, instalar plugins, restaurar mundos y cambiar los archivos de configuración que deciden permisos y acceso |
 
 ## Qué comandos son peligrosos {#dangerous}
 
@@ -29,13 +43,13 @@ También cuentan las formas con espacio de nombres, como `minecraft:op`. Una ent
 
 ## Archivos que necesitan aprobación {#sensitive-files}
 
-Los archivos que deciden quién puede hacer qué y cómo se entra al servidor no se pueden cambiar solo con `modify`. Necesitan `dangerous` y esperan aprobación cada vez: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml` y las carpetas de LuckPerms, Essentials, GroupManager, Geyser, Floodgate y plugins parecidos. Restaurar una copia de estos archivos es igual.
+Los archivos que deciden quién puede hacer qué y cómo se entra al servidor cuentan como peligrosos aunque sean de configuración: esperan aprobación en todos los modos salvo Acceso total. Son `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml` y las carpetas de LuckPerms, Essentials, GroupManager, Geyser, Floodgate y plugins similares. Restaurar una copia de estos archivos es igual.
 
 De los comandos peligrosos, `op`, `deop`, `stop`, `execute`, `function`, `sudo`, `lp`, `lpv` y algunos más siempre esperan aprobación, aunque la lista de la configuración no los incluya.
 
 ## Aprobar {#approve}
 
-Cuando la IA quiere ejecutar algo peligroso, espera. Quien tenga el permiso `craftmcp.approve` (los operadores, por defecto) ve esto en el juego:
+Cuando la IA quiere hacer algo que el modo dice que necesita aprobación, espera. Quien tenga el permiso `craftmcp.approve` (los operadores, de entrada) ve esto en el juego:
 
 ```
 [CraftMCP] Claude wants to run /op Steve (#3, 90 s left)

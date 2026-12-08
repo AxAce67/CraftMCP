@@ -24,7 +24,7 @@ After changing `config.yml`, run `/craftmcp reload`.
 
 ## The AI says it is not allowed {#not-allowed}
 
-The level the tool needs is not in `allowed-levels`. Add it and run `/craftmcp reload`. See [Levels and approvals](/docs/levels).
+The server's mode does not allow it. Choose another mode on the server's page in the dashboard. A mode above the server's `max-mode` can be chosen once you raise `max-mode` in `plugins/CraftMCP/config.yml` and run `/craftmcp reload`. See [Levels and approvals](/docs/levels#modes).
 
 If the AI says a file is outside the allowed paths, add it to `files.allowed` (see [Configuration](/docs/config#files)). Jars, worlds and CraftMCP's own folder can never be opened.
 

@@ -17,17 +17,21 @@ server-name: ""
 | `relay.token` | Filled in by `/craftmcp pair`. Keep it secret: it lets a server connect as yours |
 | `server-name` | The name the AI sees. Empty: the server folder's name |
 
-## Levels {#levels}
+## Mode {#levels}
 
 ```yaml
-allowed-levels: [read, modify]
+mode: ask
+max-mode: auto
 calls-per-minute: 60
 ```
 
 | Setting | |
 |---|---|
-| `allowed-levels` | Any of `read`, `modify`, `command`, `dangerous`. See [Levels and approvals](/docs/levels) |
+| `mode` | `read`, `ask`, `auto` or `full`. Used until you choose a mode on the dashboard, and always with a [relay you run yourself](/docs/self-hosting). See [Levels and approvals](/docs/levels#modes) |
+| `max-mode` | The highest mode the dashboard may choose |
 | `calls-per-minute` | At most this many AI actions per minute |
+
+An older `allowed-levels` setting is still read when `mode` is missing.
 
 ## Files {#files}
 

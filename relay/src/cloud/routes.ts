@@ -4,7 +4,7 @@ import express, { type Express, type NextFunction, type Request as ExRequest, ty
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import type { Pool } from 'pg';
-import type { AgentRegistry } from '../agents.js';
+import { atMost, isMode, type AgentRegistry } from '../agents.js';
 import type { ActivityLog } from './activity.js';
 import type { LiveFeed } from './live.js';
 import { randomUUID } from 'node:crypto';
@@ -310,6 +310,8 @@ export function cloudRoutes(deps: Deps) {
       return {
         id: s.id, projectId: s.projectId, name: s.name, platform: s.platform, version: agent?.info.version ?? s.version,
         plugin: agent?.info.plugin ?? null, online: !!agent, allowed: agent?.info.allowed ?? [],
+        // The mode in effect (plugins from 0.4.0 tell it), the highest the dashboard may choose, and the one chosen.
+        mode: agent?.info.mode ?? null, maxMode: agent?.info.maxMode ?? null, chosenMode: s.mode,
         tools: agent?.tools.length ?? null, createdAt: s.createdAt, lastSeen: agent ? new Date() : s.lastSeen,
       };
     };
@@ -401,6 +403,28 @@ export function cloudRoutes(deps: Deps) {
       const before = await servers.get(ownerId, String(req.params.id));
       if (!before) {
         res.status(404).json({ error: 'not found' });
+        return;
+      }
+      if (req.body?.mode !== undefined) {
+        const mode = req.body.mode;
+        if (mode !== null && !isMode(mode)) {
+          res.status(400).json({ error: 'unknown mode' });
+          return;
+        }
+        const agent = registry.get(ownerId, before.name);
+        if (mode && agent?.info.maxMode && isMode(agent.info.maxMode) && atMost(mode, agent.info.maxMode) !== mode) {
+          res.status(400).json({ error: 'above the server\'s max-mode' });
+          return;
+        }
+        const updated = await servers.setMode(ownerId, before.id, mode);
+        if (agent) {
+          agent.setMode(mode);
+          // What the plugin will answer with mode_ok, so the page shows it at once.
+          if (mode && agent.info.maxMode) agent.info.mode = mode;
+          registry.emit('change', ownerId);
+        }
+        log(`mode of ${before.name} set to ${mode ?? 'the server setting'} by ${ownerId}`);
+        res.json(serverJson(updated ?? before, ownerId));
         return;
       }
       if (req.body?.projectId !== undefined) {

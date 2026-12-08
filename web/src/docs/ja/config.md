@@ -17,17 +17,21 @@ server-name: ""
 | `relay.token` | `/craftmcp pair` で書き込まれます。これがあればあなたのサーバーとしてつなげるので、人に見せないでください |
 | `server-name` | AI から見える名前。空ならサーバーのフォルダー名です |
 
-## 権限 {#levels}
+## モード {#levels}
 
 ```yaml
-allowed-levels: [read, modify]
+mode: ask
+max-mode: auto
 calls-per-minute: 60
 ```
 
 | 項目 | |
 |---|---|
-| `allowed-levels` | `read`、`modify`、`command`、`dangerous` から選びます。[権限と承認](/docs/levels)を見てください |
+| `mode` | `read`、`ask`、`auto`、`full` のどれか。ダッシュボードでモードを選ぶまでと、[自分で動かすリレー](/docs/self-hosting)ではこれを使います。[権限と承認](/docs/levels#modes)を見てください |
+| `max-mode` | ダッシュボードで選べるいちばん上のモード |
 | `calls-per-minute` | AI の操作は 1 分あたりこの回数まで |
+
+`mode` がなければ、前の `allowed-levels` を読みます。
 
 ## ファイル {#files}
 

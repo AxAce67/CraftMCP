@@ -80,7 +80,8 @@ Fabric と NeoForge（Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3）でも
 
 ## 安全のしくみ
 
-- **レベル**: 閲覧・変更・コマンド・危険。標準で許可しているのは閲覧と変更だけです。
+- **モード**: 見るだけ・確認あり（標準）・自動・フルアクセス。ダッシュボードでサーバーごとに選べますが、上限はサーバー側の
+  `max-mode`（標準は自動）です。フルアクセスにするには、サーバー側での変更が要ります。
 - **承認**: 危険なコマンド（op、stop、ban、fill、execute、権限プラグイン、CoreProtect の巻き戻しなど）とプラグインの導入は、`craftmcp.approve` を持つ人が
   ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
   承認待ちは Discord やメールで知らせることもできます。
@@ -129,13 +130,13 @@ Node.js 22 以降が必要です。
 公開版も同じコードを `--cloud` で起動したものです（PostgreSQL を使います。設定は `relay/Dockerfile` と
 `relay/src/cloud/settings.ts` を参照）。
 
-コマンドなども許可したいときは、プラグインの設定の `allowed-levels` を `[read, modify, command, dangerous]` のようにします。
+自分で動かす中継では、プラグインの設定の `mode`（`read`、`ask`、`auto`、`full`）で AI のモードを決めます。
 
 ## フォルダー構成
 
 | フォルダー | |
 |---|---|
-| `plugin/common` | Java の共通部分: ツール、ガード（レベル・承認・回数制限・記録）、パスと秘密の値の扱い、中継との通信 |
+| `plugin/common` | Java の共通部分: ツール、ガード（モード・承認・回数制限・記録）、パスと秘密の値の扱い、中継との通信 |
 | `plugin/paper` | Paper プラグイン |
 | `plugin/velocity` | Velocity プラグイン |
 | `relay` | MCP サーバーと中継（TypeScript、公式の MCP SDK）。`relay/src/cloud` が公開版の部分（アカウント、OAuth、ペアリング、ダッシュボードの API） |

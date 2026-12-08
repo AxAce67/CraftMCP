@@ -6,7 +6,7 @@
 
 | 명령어 | 하는 일 | 권한 |
 |---|---|---|
-| `/craftmcp status` | 연결 여부, 서버 이름, 릴레이, 허용한 단계 | `craftmcp.admin` |
+| `/craftmcp status` | 연결 여부, 서버 이름, 릴레이, AI 모드 | `craftmcp.admin` |
 | `/craftmcp pair` | 서버를 계정에 연결하는 코드와 링크 표시 | `craftmcp.admin` |
 | `/craftmcp approve <번호>` | 대기 중인 작업 승인 | `craftmcp.approve` |
 | `/craftmcp deny <번호>` | 대기 중인 작업 거부 | `craftmcp.approve` |

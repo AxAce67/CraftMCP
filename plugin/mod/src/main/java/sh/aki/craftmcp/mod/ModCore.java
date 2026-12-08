@@ -246,12 +246,11 @@ public final class ModCore {
         tools.addAll(worlds.tools());
         tools.addAll(new GameTools(console, log).tools());
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), ModCore::checkConfig));
-        Guard guard = new Guard(settings.allowed(), settings.perMinute(), approvals,
+        Guard guard = new Guard(settings.mode(), settings.maxMode(), settings.perMinute(), approvals,
                 new AuditLog(dataDir.resolve("audit.log"), log));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
         relay.start();
-        log.info("CraftMCP " + version + ": " + tools.size() + " tools, allowed levels "
-                + settings.allowed().stream().map(l -> l.id()).sorted().collect(Collectors.joining(", ")));
+        log.info("CraftMCP " + version + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");
     }
 
     /** YAML files are checked; others (JSON, TOML, properties) are taken as they are. */
@@ -261,8 +260,7 @@ public final class ModCore {
 
     private RelayClient.ServerInfo serverInfo() {
         return new RelayClient.ServerInfo(settings.serverName(), platform.id(),
-                platform.name() + " " + Compat.gameVersion(), version,
-                settings.allowed().stream().map(l -> l.id()).sorted().toList());
+                platform.name() + " " + Compat.gameVersion(), version);
     }
 
     private void stop() {
@@ -334,8 +332,7 @@ public final class ModCore {
         if (!connected && relay != null && !relay.lastError().isEmpty()) {
             who.send(messages, "status.error", relay.lastError());
         }
-        who.send(messages, "status.levels", settings.allowed().stream().map(l -> l.id()).sorted()
-                .collect(Collectors.joining(", ")));
+        who.send(messages, "status.levels", relay != null ? relay.modeText() : settings.mode().id());
         try {
             var plans = WorldBackupTools.restore(root, dataDir).pending();
             if (!plans.isEmpty()) {

@@ -24,7 +24,7 @@
 
 ## AI가 허용되지 않았다고 함 {#not-allowed}
 
-도구에 필요한 단계가 `allowed-levels`에 없습니다. 추가하고 `/craftmcp reload`를 실행하세요. [권한과 승인](/docs/levels)을 보세요.
+서버의 모드에서 허용되지 않습니다. 대시보드의 서버 페이지에서 다른 모드를 고르세요. `max-mode`보다 높은 모드는 `plugins/CraftMCP/config.yml`의 `max-mode`를 올리고 `/craftmcp reload`를 실행하면 고를 수 있습니다. [권한과 승인](/docs/levels#modes)을 보세요.
 
 파일이 허용된 경로 밖이라고 하면 `files.allowed`에 추가합니다([설정](/docs/config#files) 참고). jar, 월드, CraftMCP 자체 폴더는 절대 열 수 없습니다.
 

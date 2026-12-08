@@ -17,17 +17,21 @@ server-name: ""
 | `relay.token` | 由 `/craftmcp pair` 寫入。有了它就能以你的伺服器身分連線，請勿外流 |
 | `server-name` | AI 看到的名稱。留空則使用伺服器資料夾名稱 |
 
-## 權限 {#levels}
+## 模式 {#levels}
 
 ```yaml
-allowed-levels: [read, modify]
+mode: ask
+max-mode: auto
 calls-per-minute: 60
 ```
 
 | 設定 | |
 |---|---|
-| `allowed-levels` | 從 `read`、`modify`、`command`、`dangerous` 中選擇。請參閱[權限與核准](/docs/levels) |
-| `calls-per-minute` | 每分鐘最多允許的 AI 操作次數 |
+| `mode` | `read`、`ask`、`auto` 或 `full`。在控制台選擇模式之前，以及使用[自己執行的中繼](/docs/self-hosting)時使用。參見[權限與核准](/docs/levels#modes) |
+| `max-mode` | 控制台可以選擇的最高模式 |
+| `calls-per-minute` | AI 每分鐘最多操作這麼多次 |
+
+沒有 `mode` 時，仍會讀取舊的 `allowed-levels`。
 
 ## 檔案 {#files}
 

@@ -2,24 +2,38 @@
 
 You decide what the AI may do on each server. The AI cannot change this itself.
 
-## The four levels {#levels}
+## Four modes {#modes}
+
+Choose a mode for each server on its page in the [dashboard](/docs/dashboard). It applies at once.
+
+| Mode | Look | Edit config files | Console commands | Dangerous actions |
+|---|---|---|---|---|
+| Look only (`read`) | ✓ | — | — | — |
+| Ask first (`ask`) | ✓ | ✓ | Approval | Approval |
+| Auto (`auto`) | ✓ | ✓ | ✓ | Approval |
+| Full access (`full`) | ✓ | ✓ | ✓ | ✓ |
+
+Servers start in Ask first.
+
+### The highest mode {#max-mode}
+
+The dashboard can choose up to `max-mode` in `plugins/CraftMCP/config.yml`, which is `auto` at first. Full access can only be chosen after you raise it on the server yourself, so someone who takes over your CraftMCP account cannot give the AI free rein.
+
+```yaml title="plugins/CraftMCP/config.yml"
+mode: ask        # used until you choose on the dashboard
+max-mode: full   # lets the dashboard choose Full access
+```
+
+Then run `/craftmcp reload`. Configs from before 0.4.0 keep working: `allowed-levels: [read]` becomes Look only, `[read, modify]` Ask first, and a list with `command` Auto.
+
+## What each action counts as {#levels}
 
 | Level | What the AI may do |
 |---|---|
 | `read` | Look at the status, logs, players, plugins and config files |
 | `modify` | Edit config files (a backup is made first), restore backups, back up worlds |
 | `command` | Run console commands and schedule them |
-| `dangerous` | Commands such as `op`, `stop` and `ban`, installing plugins, and changing the config files that decide permissions and access. Always waits for approval |
-
-Set them with `allowed-levels` in `plugins/CraftMCP/config.yml`:
-
-```yaml title="plugins/CraftMCP/config.yml"
-allowed-levels: [read, modify, command]
-```
-
-Then run `/craftmcp reload`. The default is `[read, modify]`.
-
-> Dangerous commands need `command` as well: they are console commands too.
+| `dangerous` | Commands such as `op`, `stop` and `ban`, installing plugins, restoring worlds, and changing the config files that decide permissions and access |
 
 ## Which commands are dangerous {#dangerous}
 
@@ -29,13 +43,13 @@ Namespaced forms such as `minecraft:op` count too. An entry with two words, such
 
 ## Files that need approval {#sensitive-files}
 
-The files that decide who may do what, and how the server can be reached, cannot be changed with `modify` alone. They need `dangerous` and wait for approval every time: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml`, and the folders of LuckPerms, Essentials, GroupManager, Geyser, Floodgate and similar plugins. Restoring a backup of these files is the same.
+The files that decide who may do what, and how the server can be reached, count as dangerous even though they are config files: they wait for approval in every mode but Full access. They are `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml`, and the folders of LuckPerms, Essentials, GroupManager, Geyser, Floodgate and similar plugins. Restoring a backup of these files is the same.
 
 Of the dangerous commands, `op`, `deop`, `stop`, `execute`, `function`, `sudo`, `lp`, `lpv` and a few more always wait for approval, even when the config's list leaves them out.
 
 ## Approving {#approve}
 
-When the AI wants to run something dangerous, it waits. Anyone with the `craftmcp.approve` permission (operators by default) sees this in game:
+When the AI wants to do something that the mode says needs approval, it waits. Anyone with the `craftmcp.approve` permission (operators by default) sees this in game:
 
 ```
 [CraftMCP] Claude wants to run /op Steve (#3, 90 s left)

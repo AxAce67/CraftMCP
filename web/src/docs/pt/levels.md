@@ -2,24 +2,38 @@
 
 Você decide o que a IA pode fazer em cada servidor. A IA não pode mudar isso sozinha.
 
-## Os quatro níveis {#levels}
+## Quatro modos {#modes}
+
+Escolha um modo para cada servidor na página dele no [painel](/docs/dashboard). Vale na hora.
+
+| Modo | Olhar | Editar arquivos de configuração | Comandos de console | Ações perigosas |
+|---|---|---|---|---|
+| Só olhar (`read`) | ✓ | — | — | — |
+| Perguntar antes (`ask`) | ✓ | ✓ | Aprovação | Aprovação |
+| Automático (`auto`) | ✓ | ✓ | ✓ | Aprovação |
+| Acesso total (`full`) | ✓ | ✓ | ✓ | ✓ |
+
+Os servidores começam em Perguntar antes.
+
+### O modo mais alto {#max-mode}
+
+O painel pode escolher até `max-mode` em `plugins/CraftMCP/config.yml`, que começa em `auto`. O acesso total só pode ser escolhido depois que você o aumentar no próprio servidor, então quem tomar sua conta do CraftMCP não consegue dar carta branca à IA.
+
+```yaml title="plugins/CraftMCP/config.yml"
+mode: ask        # usado até você escolher no painel
+max-mode: full   # permite escolher Acesso total no painel
+```
+
+Depois rode `/craftmcp reload`. Configurações de antes da 0.4.0 continuam funcionando: `allowed-levels: [read]` vira Só olhar, `[read, modify]` Perguntar antes, e uma lista com `command` Automático.
+
+## O que cada ação é {#levels}
 
 | Nível | O que a IA pode fazer |
 |---|---|
-| `read` | Ver o status, os logs, os jogadores, os plugins e os arquivos de configuração |
+| `read` | Ver status, logs, jogadores, plugins e arquivos de configuração |
 | `modify` | Editar arquivos de configuração (com backup antes), restaurar backups, fazer backup de mundos |
 | `command` | Executar e agendar comandos de console |
-| `dangerous` | Comandos como `op`, `stop` e `ban`, instalar plugins e alterar os arquivos de configuração que decidem permissões e acesso. Sempre espera aprovação |
-
-Defina-os com `allowed-levels` em `plugins/CraftMCP/config.yml`:
-
-```yaml title="plugins/CraftMCP/config.yml"
-allowed-levels: [read, modify, command]
-```
-
-Depois execute `/craftmcp reload`. O padrão é `[read, modify]`.
-
-> Comandos perigosos também precisam de `command`: eles são comandos de console.
+| `dangerous` | Comandos como `op`, `stop` e `ban`, instalar plugins, restaurar mundos e mudar os arquivos de configuração que decidem permissões e acesso |
 
 ## Quais comandos são perigosos {#dangerous}
 
@@ -29,13 +43,13 @@ Formas com namespace, como `minecraft:op`, também contam. Uma entrada de duas p
 
 ## Arquivos que precisam de aprovação {#sensitive-files}
 
-Os arquivos que decidem quem pode fazer o quê e como se entra no servidor não podem ser alterados só com `modify`. Eles precisam de `dangerous` e esperam aprovação toda vez: `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml` e as pastas de LuckPerms, Essentials, GroupManager, Geyser, Floodgate e plugins parecidos. Restaurar um backup desses arquivos também.
+Os arquivos que decidem quem pode fazer o quê e como se entra no servidor contam como perigosos, mesmo sendo de configuração: esperam aprovação em todos os modos menos Acesso total. São `server.properties`, `permissions.yml`, `commands.yml`, `bukkit.yml`, `ops.json`, `whitelist.json`, `velocity.toml` e as pastas do LuckPerms, Essentials, GroupManager, Geyser, Floodgate e plugins parecidos. Restaurar um backup desses arquivos é igual.
 
 Dos comandos perigosos, `op`, `deop`, `stop`, `execute`, `function`, `sudo`, `lp`, `lpv` e alguns outros sempre esperam aprovação, mesmo que a lista da configuração não os inclua.
 
 ## Aprovar {#approve}
 
-Quando a IA quer executar algo perigoso, ela espera. Quem tem a permissão `craftmcp.approve` (operadores, por padrão) vê isto no jogo:
+Quando a IA quer fazer algo que o modo diz precisar de aprovação, ela espera. Quem tem a permissão `craftmcp.approve` (operadores, por padrão) vê isto no jogo:
 
 ```
 [CraftMCP] Claude wants to run /op Steve (#3, 90 s left)

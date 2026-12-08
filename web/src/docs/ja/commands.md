@@ -6,7 +6,7 @@
 
 | コマンド | できること | 権限 |
 |---|---|---|
-| `/craftmcp status` | 接続しているか、サーバー名、リレー、許可している段階 | `craftmcp.admin` |
+| `/craftmcp status` | 接続しているか、サーバー名、リレー、AI のモード | `craftmcp.admin` |
 | `/craftmcp pair` | サーバーをアカウントにつなぐためのコードとリンクを表示 | `craftmcp.admin` |
 | `/craftmcp approve <番号>` | 承認待ちの操作を承認 | `craftmcp.approve` |
 | `/craftmcp deny <番号>` | 承認待ちの操作を拒否 | `craftmcp.approve` |

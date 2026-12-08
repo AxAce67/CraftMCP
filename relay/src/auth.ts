@@ -16,6 +16,8 @@ export interface Caller {
 export interface AgentIdentity {
   owner: string;
   name?: string;
+  /** The mode chosen on the dashboard, sent to the plugin as it connects. */
+  mode?: string | null;
 }
 
 /** Serves one authenticated MCP request. */

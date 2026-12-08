@@ -6,7 +6,7 @@
 
 | Commande | Ce qu’elle fait | Permission |
 |---|---|---|
-| `/craftmcp status` | Si le serveur est connecté, son nom, le relais et les niveaux autorisés | `craftmcp.admin` |
+| `/craftmcp status` | Si le serveur est connecté, son nom, le relais et le mode de l’IA | `craftmcp.admin` |
 | `/craftmcp pair` | Affiche un code et un lien pour relier le serveur à votre compte | `craftmcp.admin` |
 | `/craftmcp approve <numéro>` | Approuve une action en attente | `craftmcp.approve` |
 | `/craftmcp deny <numéro>` | Refuse une action en attente | `craftmcp.approve` |

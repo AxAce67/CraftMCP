@@ -2,24 +2,38 @@
 
 AI に何をさせるかは、サーバーごとにあなたが決めます。AI が自分で変えることはできません。
 
-## 4 つの段階 {#levels}
+## 4 つのモード {#modes}
+
+[ダッシュボード](/docs/dashboard)のサーバーのページで、サーバーごとに選びます。すぐに反映されます。
+
+| モード | 見る | 設定ファイルの書き換え | コンソールコマンド | 危険な操作 |
+|---|---|---|---|---|
+| 見るだけ（`read`） | ✓ | — | — | — |
+| 確認あり（`ask`） | ✓ | ✓ | 承認 | 承認 |
+| 自動（`auto`） | ✓ | ✓ | ✓ | 承認 |
+| フルアクセス（`full`） | ✓ | ✓ | ✓ | ✓ |
+
+最初は「確認あり」です。
+
+### 選べるいちばん上のモード {#max-mode}
+
+ダッシュボードで選べるのは、`plugins/CraftMCP/config.yml` の `max-mode` までです。最初は `auto` です。フルアクセスは、サーバー側でこれを上げたときだけ選べます。CraftMCP のアカウントを乗っ取られても、AI に何でもさせることはできません。
+
+```yaml title="plugins/CraftMCP/config.yml"
+mode: ask        # ダッシュボードで選ぶまでのモード
+max-mode: full   # ダッシュボードでフルアクセスを選べるようにする
+```
+
+変えたら `/craftmcp reload` を実行します。0.4.0 より前の設定もそのまま使えます。`allowed-levels: [read]` は「見るだけ」、`[read, modify]` は「確認あり」、`command` を含むものは「自動」になります。
+
+## 操作の段階 {#levels}
 
 | 段階 | AI ができること |
 |---|---|
 | `read` | 状態・ログ・プレイヤー・プラグイン・設定ファイルを見る |
 | `modify` | 設定ファイルの書き換え（先にバックアップ）、バックアップからの復元、ワールドのバックアップ |
 | `command` | コンソールコマンドの実行と予約 |
-| `dangerous` | `op`・`stop`・`ban` などのコマンドと、プラグインの導入、権限やアクセスを決める設定ファイルの書き換え。必ず承認を待ちます |
-
-`plugins/CraftMCP/config.yml` の `allowed-levels` で決めます。
-
-```yaml title="plugins/CraftMCP/config.yml"
-allowed-levels: [read, modify, command]
-```
-
-変えたら `/craftmcp reload` を実行します。最初の設定は `[read, modify]` です。
-
-> 危険なコマンドを使うには `command` も必要です。危険なコマンドもコンソールコマンドだからです。
+| `dangerous` | `op`・`stop`・`ban` などのコマンド、プラグインの導入、ワールドの巻き戻し、権限やアクセスを決める設定ファイルの書き換え |
 
 ## 危険なコマンド {#dangerous}
 
@@ -29,13 +43,13 @@ allowed-levels: [read, modify, command]
 
 ## 承認が必要なファイル {#sensitive-files}
 
-誰が何をできるか、サーバーにどう入れるかを決めるファイルは、`modify` でも書き換えられません。`dangerous` を許可したうえで、毎回承認を待ちます。`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml` と、LuckPerms・Essentials・GroupManager・Geyser・Floodgate などのフォルダーです。書き換えたファイルのバックアップからの復元も同じです。
+誰が何をできるか、サーバーにどう入れるかを決めるファイルは、設定ファイルでも危険な操作として扱います。フルアクセス以外では、毎回承認を待ちます。`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml` と、LuckPerms・Essentials・GroupManager・Geyser・Floodgate などのフォルダーです。書き換えたファイルのバックアップからの復元も同じです。
 
 危険なコマンドのうち、`op`、`deop`、`stop`、`execute`、`function`、`sudo`、`lp`、`lpv` などは、設定の一覧になくても必ず承認を待ちます。
 
 ## 承認のしかた {#approve}
 
-AI が危険な操作をしようとすると、実行せずに待ちます。`craftmcp.approve` の権限を持つ人（最初は OP）には、ゲーム内に次のように表示されます。
+モードで承認が必要な操作を AI がしようとすると、実行せずに待ちます。`craftmcp.approve` の権限を持つ人（最初は OP）には、ゲーム内に次のように表示されます。
 
 ```
 [CraftMCP] Claude が /op Steve を実行しようとしています（#3、あと 90 秒）

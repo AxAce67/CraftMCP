@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Bell, Check, ChevronRight, Download, FolderClosed, KeyRound, Mail, Monitor, Plus, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
+import { Bell, Check, CheckCircle2, ChevronRight, Download, FolderClosed, KeyRound, Mail, Monitor, Plus, Search, Server as ServerIcon, ShieldAlert, Smartphone } from 'lucide-react';
 import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
-import { api, ApiError, type Activity, type App, type Approval, type Notifications, type Passkey, type Project, type Server, type Social } from '../api';
+import { api, ApiError, MODES, type Mode, type Activity, type App, type Approval, type Notifications, type Passkey, type Project, type Server, type Social } from '../api';
 import { LANGS, useI18n, useRelativeTime, type Lang } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
@@ -30,6 +30,64 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefine
   };
   useEffect(run, deps);
   return [data, run, error];
+}
+
+/** Whether a tool of this level runs, waits for approval, or is blocked, in a mode (or by the older level list). */
+function toolState(server: Server, level: string): 'run' | 'approve' | 'blocked' {
+  const mode = server.mode;
+  if (!mode) return server.allowed.includes(level) ? (level === 'dangerous' ? 'approve' : 'run') : 'blocked';
+  if (mode === 'read') return level === 'read' ? 'run' : 'blocked';
+  if (mode === 'full') return 'run';
+  if (level === 'dangerous' || (mode === 'ask' && level === 'command')) return 'approve';
+  return 'run';
+}
+
+/** How freely the AI may act on a server: four modes, chosen here up to the server's max-mode. */
+function ModePicker({ server, onChange }: { server: Server; onChange: (s: Server) => void }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState<Mode | null>(null);
+  const [error, setError] = useState('');
+  const supported = server.online && !!server.mode && !!server.maxMode;
+  const choose = (mode: Mode) => {
+    if (mode === server.mode || busy) return;
+    setBusy(mode);
+    setError('');
+    api.setServerMode(server.id, mode).then((s) => {
+      setBusy(null);
+      onChange(s);
+    }, () => {
+      setBusy(null);
+      setError(t('common.error'));
+    });
+  };
+  return (
+    <div>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {MODES.map((m) => {
+          const above = !!server.maxMode && MODES.indexOf(m) > MODES.indexOf(server.maxMode);
+          const selected = server.mode === m;
+          return (
+            <button
+              key={m} type="button" onClick={() => choose(m)} disabled={!supported || above || !!busy}
+              aria-pressed={selected}
+              className={cx('rounded-lg border p-4 text-left transition-colors disabled:cursor-not-allowed',
+                selected ? 'border-fg bg-card ring-1 ring-fg' : 'border-line bg-card hover:border-line-strong',
+                (!supported || above) && !selected && 'opacity-50')}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold">{t(`mode.${m}`)}</span>
+                {busy === m ? <Spinner /> : selected && <CheckCircle2 className="size-4 text-fg" />}
+              </span>
+              <span className="mt-1.5 block text-[12.5px] leading-relaxed text-muted">{t(`mode.${m}Body`)}</span>
+              {above && <span className="mt-2 block text-[12px] text-muted">{t('mode.aboveMax')}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {!supported && <p className="mt-3 text-[13px] text-muted">{server.online ? t('mode.oldPlugin') : t('mode.offline')}</p>}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
 }
 
 /** Calls `refresh` every so often while the tab is shown, so servers coming and going show without reloading. */
@@ -241,7 +299,9 @@ export function Overview() {
                     </td>
                     <td className={table.td}><Status online={s.online} label={s.online ? t('server.online') : t('server.offline')} /></td>
                     <td className={table.td}>
-                      {s.online ? <span className="flex flex-wrap gap-1">{s.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span> : <span className="text-muted">—</span>}
+                      {!s.online ? <span className="text-muted">—</span> : s.mode
+                        ? <Badge tone={s.mode === 'full' ? 'red' : s.mode === 'auto' ? 'amber' : 'neutral'}>{t(`mode.${s.mode}`)}</Badge>
+                        : <span className="flex flex-wrap gap-1">{s.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span>}
                     </td>
                     <td className={cx(table.td, 'hidden text-muted md:table-cell')}>{s.plugin ?? '—'}</td>
                     <td className={cx(table.td, 'hidden whitespace-nowrap text-muted md:table-cell')}>{s.online ? '—' : ago(s.lastSeen)}</td>
@@ -380,10 +440,14 @@ export function ServerPage() {
         </Section>
       )}
 
+      <Section title={t('mode.title')} description={t('mode.lead')}>
+        <ModePicker server={server} onChange={() => reload()} />
+      </Section>
+
       <Section
         title={t('server.tools')}
         description={server.online
-          ? <span className="inline-flex flex-wrap items-center gap-1.5">{t('server.allowed')}: {server.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span>
+          ? (server.mode ? undefined : <span className="inline-flex flex-wrap items-center gap-1.5">{t('server.allowed')}: {server.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span>)
           : t('server.allowedOffline')}
       >
         <Card>
@@ -400,13 +464,14 @@ export function ServerPage() {
                 </thead>
                 <tbody>
                   {server.toolList.map((tool) => {
-                    const allowed = server.allowed.includes(tool.level);
+                    const state = toolState(server, tool.level);
                     return (
                       <tr key={tool.name} className={table.row}>
                         <td className={cx(table.td, 'whitespace-nowrap')}><code className="font-mono text-[12.5px] font-medium">{tool.name}</code></td>
                         <td className={cx(table.td, 'hidden max-w-[420px] text-muted md:table-cell')}><span className="line-clamp-1">{tool.description}</span></td>
                         <td className={table.td}><LevelBadge level={tool.level} /></td>
-                        <td className={cx(table.td, 'whitespace-nowrap', allowed ? 'text-fg' : 'text-muted')}>{allowed ? t('server.toolAllowed') : t('server.toolBlocked')}</td>
+                        <td className={cx(table.td, 'whitespace-nowrap', state === 'run' ? 'text-fg' : state === 'approve' ? 'text-warn' : 'text-muted')}>
+                          {state === 'run' ? t('server.toolAllowed') : state === 'approve' ? t('server.toolApproval') : t('server.toolBlocked')}</td>
                       </tr>
                     );
                   })}

@@ -2,24 +2,38 @@
 
 AI 能在每台伺服器上做什麼，由你決定。AI 自己無法變更。
 
-## 四個等級 {#levels}
+## 四種模式 {#modes}
+
+在[控制台](/docs/dashboard)的伺服器頁面上，為每台伺服器選擇模式。會立即生效。
+
+| 模式 | 檢視 | 修改設定檔 | 主控台指令 | 危險操作 |
+|---|---|---|---|---|
+| 僅檢視（`read`） | ✓ | — | — | — |
+| 先詢問（`ask`） | ✓ | ✓ | 核准 | 核准 |
+| 自動（`auto`） | ✓ | ✓ | ✓ | 核准 |
+| 完全存取（`full`） | ✓ | ✓ | ✓ | ✓ |
+
+伺服器一開始是「先詢問」。
+
+### 可選的最高模式 {#max-mode}
+
+控制台最多只能選到 `plugins/CraftMCP/config.yml` 中的 `max-mode`，預設是 `auto`。只有你在伺服器上把它調高後，才能選擇完全存取。這樣即使有人盜用了你的 CraftMCP 帳號，也無法讓 AI 為所欲為。
+
+```yaml title="plugins/CraftMCP/config.yml"
+mode: ask        # 在控制台選擇之前使用的模式
+max-mode: full   # 允許在控制台選擇完全存取
+```
+
+然後執行 `/craftmcp reload`。0.4.0 之前的設定仍可使用：`allowed-levels: [read]` 對應「僅檢視」，`[read, modify]` 對應「先詢問」，包含 `command` 的對應「自動」。
+
+## 操作的等級 {#levels}
 
 | 等級 | AI 可以做的事 |
 |---|---|
-| `read` | 查看狀態、日誌、玩家、外掛和設定檔 |
-| `modify` | 編輯設定檔（先備份）、從備份還原、備份世界 |
-| `command` | 執行和排程主控台指令 |
-| `dangerous` | `op`、`stop`、`ban` 等指令、安裝外掛，以及修改決定權限和存取的設定檔。一律等待核准 |
-
-在 `plugins/CraftMCP/config.yml` 的 `allowed-levels` 中設定：
-
-```yaml title="plugins/CraftMCP/config.yml"
-allowed-levels: [read, modify, command]
-```
-
-然後執行 `/craftmcp reload`。預設值是 `[read, modify]`。
-
-> 危險指令還需要 `command`，因為它們也是主控台指令。
+| `read` | 檢視狀態、記錄、玩家、外掛和設定檔 |
+| `modify` | 修改設定檔（會先備份）、從備份還原、備份世界 |
+| `command` | 執行和預約主控台指令 |
+| `dangerous` | `op`、`stop`、`ban` 等指令，安裝外掛，回復世界，以及修改決定權限和存取的設定檔 |
 
 ## 哪些指令是危險的 {#dangerous}
 
@@ -29,13 +43,13 @@ allowed-levels: [read, modify, command]
 
 ## 需要核准的檔案 {#sensitive-files}
 
-決定誰能做什麼、伺服器如何被存取的檔案，僅有 `modify` 無法修改。需要允許 `dangerous`，並且每次都等待核准：`server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml`，以及 LuckPerms、Essentials、GroupManager、Geyser、Floodgate 等外掛的資料夾。從備份還原這些檔案也一樣。
+決定誰能做什麼、以及如何進入伺服器的檔案，即使是設定檔也按危險操作處理：除完全存取外，每次都等待核准。包括 `server.properties`、`permissions.yml`、`commands.yml`、`bukkit.yml`、`ops.json`、`whitelist.json`、`velocity.toml`，以及 LuckPerms、Essentials、GroupManager、Geyser、Floodgate 等外掛的資料夾。從備份還原這些檔案也一樣。
 
 危險指令中的 `op`、`deop`、`stop`、`execute`、`function`、`sudo`、`lp`、`lpv` 等，即使不在設定的清單中，也一定會等待核准。
 
 ## 如何核准 {#approve}
 
-當 AI 想執行危險操作時，它會等待。擁有 `craftmcp.approve` 權限的人（預設是 OP）會在遊戲內看到：
+當 AI 要做目前模式下需要核准的操作時，它會先等待。擁有 `craftmcp.approve` 權限的人（預設是 OP）會在遊戲中看到：
 
 ```
 [CraftMCP] Claude wants to run /op Steve (#3, 90 s left)

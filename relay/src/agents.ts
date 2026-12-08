@@ -18,7 +18,17 @@ export interface ServerInfo {
   plugin: string;
   /** The levels the server lets the AI use (informational; the plugin enforces them). */
   allowed: string[];
+  /** The mode in effect and the highest the dashboard may choose (plugins from 0.4.0; older ones send neither). */
+  mode?: string;
+  maxMode?: string;
 }
+
+/** From least to most free. */
+export const MODES = ['read', 'ask', 'auto', 'full'] as const;
+export type ModeName = (typeof MODES)[number];
+export const isMode = (v: unknown): v is ModeName => typeof v === 'string' && (MODES as readonly string[]).includes(v);
+/** The lower of two modes. */
+export const atMost = (mode: ModeName, max: ModeName): ModeName => (MODES.indexOf(mode) <= MODES.indexOf(max) ? mode : max);
 
 export interface ToolResult {
   isError: boolean;
@@ -88,6 +98,11 @@ export class Agent {
     }
   }
 
+  /** Tells the plugin the mode chosen on the dashboard (null: its config.yml's). It answers with mode_ok. */
+  setMode(mode: ModeName | null): void {
+    this.socket.send(JSON.stringify({ type: 'mode', mode }));
+  }
+
   /** Answers an approval request on behalf of the account owner. */
   answerApproval(id: string, approve: boolean, by: string): boolean {
     if (!this.approvals.has(id)) return false;
@@ -136,7 +151,7 @@ export class AgentRegistry extends EventEmitter {
    * Takes over a freshly authenticated socket. The agent is registered once its `hello` is valid.
    * @param fixedName when the relay already knows the server (paired servers), the name it must use
    */
-  accept(socket: WebSocket, log: (msg: string) => void, owner: string, fixedName?: string): void {
+  accept(socket: WebSocket, log: (msg: string) => void, owner: string, fixedName?: string, chosenMode: string | null = null): void {
     let agent: Agent | undefined;
     const fail = (message: string) => {
       socket.send(JSON.stringify({ type: 'error', message }));
@@ -164,16 +179,23 @@ export class AgentRegistry extends EventEmitter {
         if (typeof parsed === 'string') return fail(parsed);
         clearTimeout(helloTimer);
         const server = fixedName ? { ...parsed.server, name: fixedName } : parsed.server;
+        // The plugin takes the dashboard's mode with hello_ok, up to its own max-mode.
+        if (isMode(chosenMode) && isMode(server.maxMode)) server.mode = atMost(chosenMode, server.maxMode);
         agent = new Agent(owner, server, parsed.tools, socket);
         const key = AgentRegistry.key(owner, server.name);
         const previous = this.agents.get(key);
         if (previous) previous.close('replaced by a new connection with the same name');
         this.agents.set(key, agent);
-        socket.send(JSON.stringify({ type: 'hello_ok', features: ['approvals'] }));
+        socket.send(JSON.stringify({ type: 'hello_ok', features: ['approvals'], ...(isMode(chosenMode) ? { mode: chosenMode } : {}) }));
         log(`agent ${server.name} of ${owner} connected (${server.version}, ${agent.tools.length} tools)`);
         this.emit('change', owner);
         this.emit('connected', agent);
         return;
+      }
+      if (msg.type === 'mode_ok' && isMode(msg.mode)) {
+        agent.info.mode = msg.mode;
+        if (isMode(msg.maxMode)) agent.info.maxMode = msg.maxMode;
+        this.emit('change', owner);
       }
       if (msg.type === 'result' && typeof msg.id === 'string') {
         agent.settle(msg.id, { isError: msg.isError === true, text: String(msg.text ?? '') });
@@ -244,6 +266,7 @@ export function parseHello(msg: Record<string, unknown>): { server: ServerInfo; 
       version: String(s.version ?? ''),
       plugin: String(s.plugin ?? ''),
       allowed: Array.isArray(s.allowed) ? s.allowed.filter((l): l is string => typeof l === 'string').slice(0, 8) : [],
+      ...(isMode(s.mode) && isMode(s.maxMode) ? { mode: s.mode, maxMode: s.maxMode } : {}),
     },
     tools,
   };

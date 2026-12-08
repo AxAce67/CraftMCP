@@ -17,17 +17,21 @@ server-name: ""
 | `relay.token` | Preenchido por `/craftmcp pair`. Mantenha em segredo: ele permite conectar um servidor como se fosse seu |
 | `server-name` | O nome que a IA vê. Vazio: o nome da pasta do servidor |
 
-## Níveis {#levels}
+## Modo {#levels}
 
 ```yaml
-allowed-levels: [read, modify]
+mode: ask
+max-mode: auto
 calls-per-minute: 60
 ```
 
 | Opção | |
 |---|---|
-| `allowed-levels` | Qualquer um de `read`, `modify`, `command`, `dangerous`. Veja [Níveis e aprovações](/docs/levels) |
-| `calls-per-minute` | No máximo este número de ações da IA por minuto |
+| `mode` | `read`, `ask`, `auto` ou `full`. Usado até você escolher um modo no painel, e sempre com um [relay próprio](/docs/self-hosting). Veja [Níveis e aprovações](/docs/levels#modes) |
+| `max-mode` | O modo mais alto que o painel pode escolher |
+| `calls-per-minute` | No máximo estas ações da IA por minuto |
+
+Sem `mode`, o antigo `allowed-levels` ainda é lido.
 
 ## Arquivos {#files}
 

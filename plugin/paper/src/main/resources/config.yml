@@ -12,9 +12,18 @@ relay:
 # The name the AI sees for this server. Empty: the server folder's name.
 server-name: ""
 
-# What the AI may do: read (status, logs, files), modify (write config files, restore backups),
-# command (console commands), dangerous (op, stop, ban, ...; always needs approval in game).
-allowed-levels: [read, modify]
+# How freely the AI may act. Choose it on the CraftMCP dashboard; this is used until you do (and by a relay you
+# run yourself).
+#   read  - look and investigate only
+#   ask   - change config files; console commands and dangerous actions (op, stop, ban, permission files,
+#           installing plugins, restoring worlds) wait for someone to approve them
+#   auto  - change config files and run commands; only dangerous actions wait for approval
+#   full  - everything runs without asking
+mode: ask
+
+# The highest mode the dashboard may choose. Raise it to full only if you want that to be possible: it keeps
+# someone who takes over your CraftMCP account from giving the AI full access.
+max-mode: auto
 
 # At most this many AI actions per minute.
 calls-per-minute: 60

@@ -6,7 +6,7 @@
 
 | Command | What it does | Permission |
 |---|---|---|
-| `/craftmcp status` | Whether the server is connected, the server name, the relay, and the allowed levels | `craftmcp.admin` |
+| `/craftmcp status` | Whether the server is connected, the server name, the relay, and the AI mode | `craftmcp.admin` |
 | `/craftmcp pair` | Shows a code and a link to connect the server to your account | `craftmcp.admin` |
 | `/craftmcp approve <number>` | Approves a waiting action | `craftmcp.approve` |
 | `/craftmcp deny <number>` | Denies a waiting action | `craftmcp.approve` |

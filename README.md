@@ -80,7 +80,8 @@ mods, `block_history` reads CraftMCP's own block log. See [Fabric and NeoForge s
 
 ## Safety
 
-- **Levels**: read, modify, command, dangerous. Only read and modify are allowed by default.
+- **Modes**: look only, ask first (the default), auto, full access. Chosen per server on the dashboard, up to the
+  `max-mode` set on the server (`auto` by default), so full access needs a change on the server itself.
 - **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, CoreProtect rollbacks, ...) and plugin installs wait until someone with
   `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
   no. You can be told about waiting approvals on Discord or by email.
@@ -131,13 +132,13 @@ Requires Node.js 22+.
 The hosted relay is the same code started with `--cloud` (PostgreSQL, see `relay/Dockerfile` and
 `relay/src/cloud/settings.ts` for its settings).
 
-Allow more with `allowed-levels` in the plugin config, e.g. `[read, modify, command, dangerous]`.
+With a relay you run yourself, set the mode with `mode` in the plugin config (`read`, `ask`, `auto` or `full`).
 
 ## Layout
 
 | Folder | |
 |---|---|
-| `plugin/common` | Shared Java: tools, guard (levels, approval, rate limit, audit), path and secret handling, relay client |
+| `plugin/common` | Shared Java: tools, guard (modes, approval, rate limit, audit), path and secret handling, relay client |
 | `plugin/paper` | The Paper plugin |
 | `plugin/velocity` | The Velocity plugin |
 | `relay` | The MCP server and relay (TypeScript, official MCP SDK); `relay/src/cloud` is the hosted part (accounts, OAuth, pairing, dashboard API) |

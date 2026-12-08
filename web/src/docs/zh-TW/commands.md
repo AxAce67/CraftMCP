@@ -6,7 +6,7 @@
 
 | 指令 | 功能 | 權限 |
 |---|---|---|
-| `/craftmcp status` | 是否已連線、伺服器名稱、中繼以及允許的等級 | `craftmcp.admin` |
+| `/craftmcp status` | 是否已連線、伺服器名稱、中繼以及 AI 的模式 | `craftmcp.admin` |
 | `/craftmcp pair` | 顯示將伺服器連接到帳號的代碼和連結 | `craftmcp.admin` |
 | `/craftmcp approve <編號>` | 核准等待中的操作 | `craftmcp.approve` |
 | `/craftmcp deny <編號>` | 拒絕等待中的操作 | `craftmcp.approve` |

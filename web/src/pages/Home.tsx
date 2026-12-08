@@ -345,36 +345,50 @@ function Steps() {
 
 type Level = 'read' | 'modify' | 'command' | 'dangerous';
 const LEVELS: Level[] = ['read', 'modify', 'command', 'dangerous'];
-/** Try the levels: switch them on and off and see the line in config.yml change. */
+type PlayMode = 'read' | 'ask' | 'auto' | 'full';
+const PLAY_MODES: PlayMode[] = ['read', 'ask', 'auto', 'full'];
+/** What a mode does with each level: run it, wait for approval, or refuse. */
+function stateOf(mode: PlayMode, level: Level): 'on' | 'approve' | 'off' {
+  if (mode === 'read') return level === 'read' ? 'on' : 'off';
+  if (mode === 'full') return 'on';
+  return level === 'dangerous' || (mode === 'ask' && level === 'command') ? 'approve' : 'on';
+}
+/** Try the modes: pick one and see what the AI may do with each kind of action. */
 function LevelPlayground() {
   const { t } = useI18n();
-  const [on, setOn] = useState<Record<Level, boolean>>({ read: true, modify: true, command: false, dangerous: false });
-  const allowed = LEVELS.filter((l) => on[l]);
+  const [mode, setMode] = useState<PlayMode>('ask');
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {LEVELS.map((l) => (
+      <div role="radiogroup" className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-subtle p-1">
+        {PLAY_MODES.map((m) => (
           <button
-            key={l}
-            onClick={() => setOn((s) => ({ ...s, [l]: !s[l] }))}
-            aria-pressed={on[l]}
-            className={cx('flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-colors',
-              on[l] ? 'border-line-strong bg-card' : 'border-line bg-subtle hover:border-line-strong')}
+            key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+            className={cx('rounded-lg px-3.5 py-1.5 text-[13.5px] font-medium transition-colors',
+              mode === m ? 'bg-card text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg')}
           >
-            <span className="flex w-full items-center justify-between">
-              <LevelBadge level={l} />
-              <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on[l] ? 'bg-fg' : 'bg-line-strong')}>
-                <span className={cx('absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all', on[l] ? 'left-[18px]' : 'left-0.5')} />
-              </span>
-            </span>
-            <span className={cx('text-[13px] leading-relaxed', on[l] ? 'text-fg' : 'text-muted')}>{t(`home.levels.${l}`)}</span>
+            {t(`mode.${m}`)}
           </button>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-line bg-card px-4 py-3">
-        <code className="font-mono text-[12.5px]"><span className="text-muted">plugins/CraftMCP/config.yml · </span><span className="text-accent">allowed-levels</span>: [{allowed.join(', ')}]</code>
-        <span className="text-[12px] text-muted">{t('home.levels.try')}</span>
+      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{t(`mode.${mode}Body`)}</p>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {LEVELS.map((l) => {
+          const state = stateOf(mode, l);
+          return (
+            <div key={l} className={cx('flex flex-col items-start gap-3 rounded-xl border p-4 transition-colors',
+              state === 'off' ? 'border-line bg-subtle' : 'border-line-strong bg-card')}>
+              <span className="flex w-full items-center justify-between gap-2">
+                <LevelBadge level={l} />
+                <span className={cx('text-[12px] font-medium', state === 'on' ? 'text-ok' : state === 'approve' ? 'text-warn' : 'text-muted')}>
+                  {state === 'on' ? t('home.levels.toolOn') : state === 'approve' ? t('home.levels.toolApprove') : t('home.levels.toolOff')}
+                </span>
+              </span>
+              <span className={cx('text-[13px] leading-relaxed', state === 'off' ? 'text-muted' : 'text-fg')}>{t(`home.levels.${l}`)}</span>
+            </div>
+          );
+        })}
       </div>
+      <p className="mt-3 text-[12px] text-muted">{t('home.levels.try')}</p>
     </div>
   );
 }

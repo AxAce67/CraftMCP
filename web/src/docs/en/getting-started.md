@@ -46,4 +46,4 @@ Talk to the AI in plain language. It picks the tools it needs.
 - "Set the view distance to 8 and show me the change."
 - "Back up the world, then tell me how big it is."
 
-By default the AI can only look around and edit config files, with a backup made first. To let it run commands, see [Levels and approvals](/docs/levels).
+Servers start in the Ask first mode: the AI can look around and edit config files, with a backup made first, and commands and dangerous actions wait for your approval. Change the mode on the dashboard; see [Levels and approvals](/docs/levels).

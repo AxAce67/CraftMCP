@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 /** The parsed config. Problems become warnings; anything unclear falls back to the safer choice. */
-public record Settings(String language, URI relayUrl, String relayToken, String serverName, Set<Level> allowed,
+public record Settings(String language, URI relayUrl, String relayToken, String serverName, Mode mode, Mode maxMode,
                        int perMinute, List<String> allowedFiles, List<String> deniedFiles, int maxFileKb,
                        List<String> dangerousCommands, int outputTicks, int approvalSeconds, int keepBackups,
                        int keepWorldBackups, java.time.LocalTime dailyBackupAt, List<String> dailyBackupWorlds,
@@ -36,13 +36,38 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
             url = null;
         }
         String token = c.getString("relay.token", "").trim();
-        Set<Level> allowed = EnumSet.noneOf(Level.class);
-        for (String s : c.getStringList("allowed-levels")) {
+        // What the AI may do until the dashboard chooses: `mode`, or an older config's `allowed-levels`.
+        Mode mode = Mode.ASK;
+        String m = c.getString("mode", "").trim();
+        if (!m.isEmpty()) {
             try {
-                allowed.add(Level.parse(s));
+                mode = Mode.parse(m);
             } catch (IllegalArgumentException e) {
-                warnings.add("allowed-levels: unknown level " + s);
+                warnings.add("mode: unknown mode " + m + " (read, ask, auto or full); using ask");
             }
+        } else if (!c.getStringList("allowed-levels").isEmpty()) {
+            Set<Level> levels = EnumSet.noneOf(Level.class);
+            for (String s : c.getStringList("allowed-levels")) {
+                try {
+                    levels.add(Level.parse(s));
+                } catch (IllegalArgumentException e) {
+                    warnings.add("allowed-levels: unknown level " + s);
+                }
+            }
+            mode = Mode.fromLevels(levels);
+        }
+        // The highest mode the dashboard may choose, so a stolen CraftMCP account cannot hand out full access.
+        Mode maxMode = Mode.AUTO;
+        String max = c.getString("max-mode", "").trim();
+        if (!max.isEmpty()) {
+            try {
+                maxMode = Mode.parse(max);
+            } catch (IllegalArgumentException e) {
+                warnings.add("max-mode: unknown mode " + max + " (read, ask, auto or full); using auto");
+            }
+        }
+        if (mode.compareTo(maxMode) > 0) {
+            maxMode = mode;
         }
         String name = c.getString("server-name", "").trim();
         if (name.isEmpty()) {
@@ -94,7 +119,7 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
         // CraftMCP's own record of block changes, where CoreProtect is not installed; 0 days turns it off
         int blockLogDays = "false".equalsIgnoreCase(c.getString("block-log.enabled", "true").trim()) ? 0
                 : Math.max(0, Math.min(365, c.getInt("block-log.keep-days", 30)));
-        return new Settings(c.getString("language", "auto"), url, token, name, Set.copyOf(allowed),
+        return new Settings(c.getString("language", "auto"), url, token, name, mode, maxMode,
                 Math.max(1, c.getInt("calls-per-minute", 60)),
                 c.getStringList("files.allowed"), c.getStringList("files.denied"),
                 Math.max(1, c.getInt("files.max-size-kb", 512)),

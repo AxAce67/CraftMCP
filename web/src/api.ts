@@ -107,6 +107,9 @@ export interface Passkey {
   backedUp?: boolean;
 }
 
+export const MODES = ['read', 'ask', 'auto', 'full'] as const;
+export type Mode = (typeof MODES)[number];
+
 export interface Server {
   id: string;
   projectId: string;
@@ -116,6 +119,10 @@ export interface Server {
   plugin: string | null;
   online: boolean;
   allowed: string[];
+  /** The mode in effect, the highest the dashboard may choose, and the one chosen (plugins from 0.4.0). */
+  mode: Mode | null;
+  maxMode: Mode | null;
+  chosenMode: Mode | null;
   tools: number | null;
   createdAt: string;
   lastSeen: string | null;
@@ -190,6 +197,7 @@ export const api = {
   adminOverview: (days: number) => request<AdminOverview>(`/api/v1/admin/overview?days=${days}`),
   servers: () => request<Server[]>('/api/v1/servers'),
   server: (id: string) => request<ServerDetail>(`/api/v1/servers/${encodeURIComponent(id)}`),
+  setServerMode: (id: string, mode: Mode | null) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { mode })),
   renameServer: (id: string, name: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { name })),
   moveServer: (id: string, projectId: string) => request<Server>(`/api/v1/servers/${encodeURIComponent(id)}`, json('PATCH', { projectId })),
   removeServer: (id: string) => request<void>(`/api/v1/servers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
