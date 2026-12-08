@@ -155,30 +155,42 @@ function FullAccessDialog({ server, onClose, onDone }: { server: Server; onClose
       setBusy(null);
     }, fail);
   };
-  const withCode = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCode = () => {
     setBusy('code');
     setError('');
     api.auth.signInWithCode(me.email, code.trim()).then(enable).catch(fail);
   };
+  // The footer's button does what this step needs: turn it on, or check the code and turn it on.
+  const footer = fresh ? { label: t('mode.enable'), run: confirmFresh, ready: true, busy: busy === 'enable' }
+    : fresh === false ? { label: t('mode.verifyAndEnable'), run: submitCode, ready: sent && code.length === 6, busy: busy === 'code' }
+      : null;
   return (
-    <Dialog open title={t('mode.fullTitle', { server: server.name })} onClose={onClose}>
-      <div className="space-y-3">
-        <p className="flex gap-2 rounded-md border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0" />{t('mode.fullWarn')}
-        </p>
-        {fresh === undefined ? <Spinner /> : fresh ? (
-          <Button variant="danger" busy={busy === 'enable'} disabled={!!busy} onClick={confirmFresh}>{t('mode.enable')}</Button>
-        ) : <>
-        <p>{t('mode.fullVerify')}</p>
-        {!sent ? (
-          <div className="flex flex-wrap gap-2">
-            {passkeys && <Button variant="primary" busy={busy === 'passkey'} disabled={!!busy} onClick={() => void withPasskey()}><KeyRound className="size-4" />{t('mode.verifyPasskey')}</Button>}
-            <Button variant={passkeys ? undefined : 'primary'} busy={busy === 'send'} disabled={!!busy} onClick={sendCode}><Mail className="size-4" />{t('mode.verifyEmail')}</Button>
+    <Dialog
+      open title={t('mode.fullTitle', { server: server.name })} onClose={onClose}
+      onConfirm={footer?.run} confirmLabel={footer?.label} busy={footer?.busy}
+      confirmDisabled={!footer?.ready || (!!busy && !footer?.busy)}
+    >
+      <div className="space-y-4">
+        <div>
+          <p className="flex gap-2 rounded-md border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger">
+            <ShieldAlert className="mt-0.5 size-4 shrink-0" />{t('mode.fullWarn')}
+          </p>
+          <p className="mt-2 text-[12.5px]">{t('mode.fullNotify')}</p>
+        </div>
+        {fresh === undefined ? <Spinner /> : !fresh && (!sent ? (
+          <div className="space-y-2">
+            <p className="text-fg">{t('mode.fullVerify')}</p>
+            {passkeys && (
+              <Button className="w-full" busy={busy === 'passkey'} disabled={!!busy} onClick={() => void withPasskey()}>
+                <KeyRound className="size-4" />{t('mode.verifyPasskey')}
+              </Button>
+            )}
+            <Button className="w-full" busy={busy === 'send'} disabled={!!busy} onClick={sendCode}>
+              <Mail className="size-4" />{t('mode.verifyEmail')}
+            </Button>
           </div>
         ) : (
-          <form onSubmit={withCode} className="space-y-2.5">
-            <p>{t('login.codeSent', { email: me.email })}</p>
+          <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6 && !busy) submitCode(); }}>
             <label className="block text-[13px] font-medium text-fg">
               {t('login.code')}
               <Input
@@ -187,11 +199,9 @@ function FullAccessDialog({ server, onClose, onDone }: { server: Server; onClose
                 className="mt-1.5 text-center font-mono text-lg tracking-[0.5em]"
               />
             </label>
-            <Button type="submit" variant="danger" busy={busy === 'code'} disabled={!!busy || code.length !== 6}>{t('mode.verifyAndEnable')}</Button>
+            <p className="mt-1.5 text-[12.5px]">{t('login.codeSent', { email: me.email })}</p>
           </form>
-        )}
-        </>}
-        <p className="text-[12.5px]">{t('mode.fullNotify')}</p>
+        ))}
         <ErrorText>{error}</ErrorText>
       </div>
     </Dialog>
