@@ -4,11 +4,11 @@ El [panel]({{origin}}/dashboard) muestra tus servidores, lo que hizo la IA y qu�
 
 ## Servidores {#servers}
 
-Cada servidor conectado, si está en línea, su versión y las herramientas que ofrece. Abre un servidor para cambiarle el nombre o quitarlo. Al quitarlo se desconecta; para volver a conectarlo, ejecuta `/craftmcp pair`.
+Los servidores que has conectado, con si están en línea, su modo de IA y la versión del plugin. Abre un servidor para ver sus pestañas: **Resumen** (su estado y [modo de IA](/docs/levels#modes)), **Mundos**, **Actividad**, **Herramientas** (si cada una se ejecuta, necesita aprobación o está desactivada) y **Ajustes** (cambiar el nombre, mover a otro proyecto, quitar). Quitar un servidor lo desconecta; ejecuta `/craftmcp pair` para conectarlo de nuevo.
 
 ## En directo {#live}
 
-La vista general y la página de cada servidor muestran lo que la IA está haciendo ahora: cada llamada a una herramienta mientras se ejecuta, con el tiempo que lleva, y las últimas que terminaron. Solo se muestran el nombre de la herramienta, el servidor y la app.
+**Actividad**, y la pestaña **Actividad** de cada servidor, muestran arriba lo que la IA está haciendo ahora: las herramientas en curso con el tiempo transcurrido y las últimas que terminaron. El historial de debajo crece sin recargar. Mientras la IA trabaja, la página del servidor también lo indica junto a su nombre.
 
 ## Copias de los mundos {#worlds}
 
@@ -24,7 +24,7 @@ Los proyectos agrupan servidores, por ejemplo producción y pruebas. Cada app de
 
 ## Aprobaciones {#approvals}
 
-Acciones peligrosas que esperan respuesta. Apruébalas o recházalas aquí, igual que en el juego. Consulta [Niveles y aprobaciones](/docs/levels#approve).
+Acciones que esperan respuesta. Apruébalas o recházalas aquí, como en el juego. Consulta [Niveles y aprobaciones](/docs/levels#approve).
 
 ## Actividad {#activity}
 
@@ -32,7 +32,7 @@ Lo que hicieron tus apps de IA en los últimos 90 días: hora, servidor, herrami
 
 ## Apps de IA {#apps}
 
-Los clientes de IA con los que iniciaste sesión. Puedes cambiar qué proyectos puede usar cada app, o desconectarla. Una app desconectada tiene que volver a iniciar sesión.
+La URL del servidor MCP que se añade a un cliente de IA, y los clientes de IA que han iniciado sesión. Cambia qué proyectos puede usar cada app, o desconéctala. Una app desconectada tiene que iniciar sesión de nuevo.
 
 ## Configuración {#settings}
 

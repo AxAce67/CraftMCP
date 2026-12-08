@@ -6,7 +6,7 @@ import { api, ApiError, MODES, type Mode, type Activity, type App, type Approval
 import { LANGS, useI18n, useRelativeTime, type Lang } from '../i18n';
 import { PageTitle, useApprovals, useMe, useProjects } from '../components/layout';
 import { ProjectPicker } from '../components/ProjectPicker';
-import { LivePanel, WorldBackups } from '../components/Live';
+import { LivePanel, useAiWorking, useLiveDone, WorldBackups } from '../components/Live';
 import {
   AppIcon, Avatar, Badge, Button, buttonClass, Card, CodeBlock, CopyField, cx, Dialog, ErrorText, Input, LevelBadge, Mark, Rich, Select, SOCIAL_NAMES, SocialIcon, Spinner, Status, table,
 } from '../components/ui';
@@ -163,6 +163,26 @@ function AddServer() {
   );
 }
 
+/** The address to add to an AI client, with a link to how. */
+function McpUrlCard({ className }: { className?: string }) {
+  const { t } = useI18n();
+  const { me } = useMe();
+  const marks: BrandName[] = ['claude', 'openai', 'gemini', 'cursor', 'vscode', 'copilot'];
+  return (
+    <div className={cx('relative overflow-hidden rounded-lg border border-line bg-subtle', className)}>
+      <div aria-hidden className="bg-dots absolute inset-0 [mask-image:linear-gradient(90deg,transparent_40%,#000)]" />
+      <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+        <div className="min-w-[200px]">
+          <p className="text-[13px] font-medium">{t('dash.mcpUrl')}</p>
+          <p className="mt-0.5 text-xs text-muted">{t('dash.mcpUrlHint')} <Link to="/docs#connect" className="text-accent hover:underline">{t('dash.howTo')}</Link></p>
+          <div className="mt-2.5 flex gap-2.5 text-fg/50">{marks.map((m) => <Mark key={m} name={m} className="size-4" />)}</div>
+        </div>
+        <CopyField value={me.mcpUrl} className="min-w-0 flex-1 basis-[320px]" />
+      </div>
+    </div>
+  );
+}
+
 export function Overview() {
   const { t } = useI18n();
   const ago = useRelativeTime();
@@ -173,7 +193,8 @@ export function Overview() {
   const [servers, reloadServers] = useLoad(api.servers);
   useEvery(reloadServers, 10_000);
   const [apps] = useLoad(api.apps);
-  const [recent] = useLoad(() => api.activity({ limit: 200, project: current || undefined }), [current]);
+  const [recent, reloadRecent] = useLoad(() => api.activity({ limit: 200, project: current || undefined }), [current]);
+  useLiveDone(reloadRecent);
   const [query, setQuery] = useState('');
   const project = projects?.find((p) => p.id === current);
   const inProject = servers?.filter((s) => !current || s.projectId === current);
@@ -184,7 +205,6 @@ export function Overview() {
     [t('dash.stat.calls'), recent?.filter((a) => new Date(a.at).getTime() > dayAgo).length],
     [t('dash.stat.apps'), apps?.filter((a) => !current || !a.projects || a.projects.includes(current)).length],
   ];
-  const marks: BrandName[] = ['claude', 'openai', 'gemini', 'cursor', 'vscode', 'copilot'];
   const shown = inProject?.filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()));
   // With every project shown and more than one in use, the table is split by project.
   const groups: [Project | null, Server[]][] = !shown ? []
@@ -218,19 +238,7 @@ export function Overview() {
         ))}
       </div>
 
-      <div className="mb-6"><LivePanel /></div>
-
-      <div className="relative mb-8 overflow-hidden rounded-lg border border-line bg-subtle">
-        <div aria-hidden className="bg-dots absolute inset-0 [mask-image:linear-gradient(90deg,transparent_40%,#000)]" />
-        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-          <div className="min-w-[200px]">
-            <p className="text-[13px] font-medium">{t('dash.mcpUrl')}</p>
-            <p className="mt-0.5 text-xs text-muted">{t('dash.mcpUrlHint')} <Link to="/docs#connect" className="text-accent hover:underline">{t('dash.howTo')}</Link></p>
-            <div className="mt-2.5 flex gap-2.5 text-fg/50">{marks.map((m) => <Mark key={m} name={m} className="size-4" />)}</div>
-          </div>
-          <CopyField value={me.mcpUrl} className="min-w-0 flex-1 basis-[320px]" />
-        </div>
-      </div>
+      {apps && apps.length === 0 && <McpUrlCard className="mb-8" />}
 
       {inProject && inProject.length > 0 && (
         <div className="relative mb-3 max-w-xs">
@@ -333,30 +341,43 @@ function Section({ title, description, action, children }: { title: string; desc
   );
 }
 
+const SERVER_TABS = ['overview', 'worlds', 'activity', 'tools', 'settings'] as const;
+type ServerTab = typeof SERVER_TABS[number];
+
 export function ServerPage() {
   const { t, lang } = useI18n();
   const ago = useRelativeTime();
   const navigate = useNavigate();
-  const { id = '' } = useParams();
+  const params = useParams();
+  const id = params.id ?? '';
   const { projects, reload: reloadProjects } = useProjects();
   const [server, reload, loadError] = useLoad(() => api.server(id), [id]);
   useEvery(reload, 10_000);
-  const [activity] = useLoad(() => (server ? api.activity({ server: server.name, limit: 10 }) : Promise.resolve([])), [server?.name]);
-  const [renaming, setRenaming] = useState(false);
+  const [activity, reloadActivity] = useLoad(() => (server ? api.activity({ server: server.name, limit: 20 }) : Promise.resolve([])), [server?.name]);
+  useLiveDone(reloadActivity, server?.name);
+  const working = useAiWorking(server?.name);
   const [name, setName] = useState('');
+  const [renamed, setRenamed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
+  useEffect(() => setName(server?.name ?? ''), [server?.name]);
 
   if (loadError) return <ErrorText>{loadError instanceof ApiError && loadError.status === 404 ? t('common.notFound') : t('common.error')}</ErrorText>;
   if (!server) return <Spinner />;
 
+  const hasWorlds = server.toolList.some((tool) => tool.name === 'list_world_backups');
+  const tabs = SERVER_TABS.filter((x) => x !== 'worlds' || hasWorlds);
+  const tab: ServerTab = tabs.includes(params.tab as ServerTab) ? params.tab as ServerTab : 'overview';
+  const base = `/dashboard/servers/${server.id}`;
+
   const save = () => {
     setBusy(true);
     setError('');
+    setRenamed(false);
     api.renameServer(server.id, name.trim()).then(() => {
-      setRenaming(false);
       setBusy(false);
+      setRenamed(true);
       reload();
       // The plugin reconnects under the new name within a second or two.
       for (const ms of [1500, 4000, 8000]) setTimeout(reload, ms);
@@ -383,11 +404,7 @@ export function ServerPage() {
   const facts: [string, ReactNode][] = [
     [t('server.status'), <span className="flex items-center gap-2"><Status online={server.online} label={server.online ? t('server.online') : t('server.offline')} />
       {!server.online && server.lastSeen && <span className="text-muted">· {ago(server.lastSeen)}</span>}</span>],
-    [t('project.field'), (
-      <Select value={server.projectId} onChange={(e) => move(e.target.value)} className="-my-1 h-7 max-w-full" aria-label={t('project.field')}>
-        {projects?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </Select>
-    )],
+    [t('project.field'), projects?.find((p) => p.id === server.projectId)?.name ?? '—'],
     [t('server.version'), server.version || '—'],
     [t('server.plugin'), server.plugin ? `CraftMCP ${server.plugin}` : '—'],
     [t('server.paired'), new Date(server.createdAt).toLocaleDateString(lang)],
@@ -402,103 +419,134 @@ export function ServerPage() {
         <span className="text-fg">{server.name}</span>
       </nav>
 
-      {renaming ? (
-        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="mb-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={32} className="w-72 font-medium" />
-            <Button type="submit" variant="primary" busy={busy}>{t('server.save')}</Button>
-            <Button type="button" onClick={() => { setRenaming(false); setError(''); }}>{t('server.cancel')}</Button>
-          </div>
-          <p className="mt-2 text-xs text-muted">{t('server.renameHint')}</p>
-        </form>
-      ) : (
-        <PageTitle
-          title={<span className="flex items-center gap-3"><ServerBadge online={server.online} size={36} />{server.name}</span>}
-          action={<Button onClick={() => { setName(server.name); setRenaming(true); }}>{t('server.rename')}</Button>}
-        />
+      <PageTitle
+        title={<span className="flex items-center gap-3"><ServerBadge online={server.online} size={36} />{server.name}</span>}
+        action={working && (
+          <Link to={`${base}/activity`} className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-[13px] hover:border-line-strong">
+            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-fg" />{t('server.working')}
+          </Link>
+        )}
+      />
+
+      <nav className="-mt-2 mb-8 flex gap-1 overflow-x-auto border-b border-line text-[13px]" aria-label={server.name}>
+        {tabs.map((x) => (
+          <Link
+            key={x} to={x === 'overview' ? base : `${base}/${x}`}
+            aria-current={tab === x ? 'page' : undefined}
+            className={cx('relative shrink-0 px-3 pt-1 pb-2.5 whitespace-nowrap',
+              tab === x ? 'font-medium text-fg after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-fg' : 'text-muted hover:text-fg')}
+          >{t(`server.tab.${x}`)}</Link>
+        ))}
+      </nav>
+
+      {tab === 'overview' && (
+        <>
+          <Card>
+            <dl className="grid sm:grid-cols-2 lg:grid-cols-3">
+              {facts.map(([k, v]) => (
+                <div key={k} className="border-b border-line px-5 py-3.5 sm:[&:nth-last-child(-n+2)]:border-b-0 lg:[&:nth-last-child(-n+3)]:border-b-0">
+                  <dt className="text-xs text-muted">{k}</dt>
+                  <dd className="mt-1 truncate text-[13px]">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+          <Section title={t('mode.title')} description={t('mode.lead')}>
+            <ModePicker server={server} onChange={() => reload()} />
+          </Section>
+        </>
       )}
-      {error && <div className="mb-6"><ErrorText>{error}</ErrorText></div>}
 
-      <Card>
-        <dl className="grid sm:grid-cols-2 lg:grid-cols-3">
-          {facts.map(([k, v]) => (
-            <div key={k} className="border-b border-line px-5 py-3.5 sm:[&:nth-last-child(-n+2)]:border-b-0 lg:[&:nth-last-child(-n+3)]:border-b-0">
-              <dt className="text-xs text-muted">{k}</dt>
-              <dd className="mt-1 truncate text-[13px]">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      {tab === 'worlds' && (server.online
+        ? <WorldBackups serverId={server.id} serverName={server.name} />
+        : <Card><Empty>{t('server.worldsOffline')}</Empty></Card>)}
 
-      <Section title={t('live.title')} description={t('live.lead')}>
-        <LivePanel server={server.name} />
-      </Section>
-
-      {server.online && server.toolList.some((tool) => tool.name === 'list_world_backups') && (
-        <Section title={t('worlds.title')} description={t('worlds.lead')}>
-          <WorldBackups serverId={server.id} serverName={server.name} />
-        </Section>
+      {tab === 'activity' && (
+        <>
+          <LivePanel server={server.name} />
+          <Section
+            title={t('dash.recent')}
+            action={<Link to={`/dashboard/activity?server=${encodeURIComponent(server.name)}`} className="text-[13px] text-accent hover:underline">{t('dash.viewAll')}</Link>}
+          >
+            <Card>
+              {!activity ? <div className="px-5"><Spinner /></div>
+                : activity.length === 0 ? <Empty>{t('dash.noActivity')}</Empty>
+                : <ActivityTable rows={activity} showServer={false} />}
+            </Card>
+          </Section>
+        </>
       )}
 
-      <Section title={t('mode.title')} description={t('mode.lead')}>
-        <ModePicker server={server} onChange={() => reload()} />
-      </Section>
+      {tab === 'tools' && (
+        <>
+          <p className="mb-3 text-[13px] text-muted">
+            {!server.online ? t('server.allowedOffline')
+              : server.mode ? <>{t('server.toolsLead')} <Link to={base} className="text-accent hover:underline">{t(`mode.${server.mode}`)}</Link></>
+              : <span className="inline-flex flex-wrap items-center gap-1.5">{t('server.allowed')}: {server.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span>}
+          </p>
+          <Card>
+            {server.toolList.length === 0 ? <Empty>{t('server.toolsOffline')}</Empty> : (
+              <div className={table.wrap}>
+                <table className={table.table}>
+                  <thead>
+                    <tr>
+                      <th className={table.th}>{t('activity.tool')}</th>
+                      <th className={cx(table.th, 'hidden md:table-cell')}>{t('server.description')}</th>
+                      <th className={table.th}>{t('home.levels.level')}</th>
+                      <th className={table.th}>{t('server.allowedShort')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {server.toolList.map((tool) => {
+                      const state = toolState(server, tool.level);
+                      return (
+                        <tr key={tool.name} className={table.row}>
+                          <td className={cx(table.td, 'whitespace-nowrap')}><code className="font-mono text-[12.5px] font-medium">{tool.name}</code></td>
+                          <td className={cx(table.td, 'hidden max-w-[420px] text-muted md:table-cell')}><span className="line-clamp-1">{tool.description}</span></td>
+                          <td className={table.td}><LevelBadge level={tool.level} /></td>
+                          <td className={cx(table.td, 'whitespace-nowrap', state === 'run' ? 'text-fg' : state === 'approve' ? 'text-warn' : 'text-muted')}>
+                            {state === 'run' ? t('server.toolAllowed') : state === 'approve' ? t('server.toolApproval') : t('server.toolBlocked')}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
 
-      <Section
-        title={t('server.tools')}
-        description={server.online
-          ? (server.mode ? undefined : <span className="inline-flex flex-wrap items-center gap-1.5">{t('server.allowed')}: {server.allowed.map((l) => <LevelBadge key={l} level={l} />)}</span>)
-          : t('server.allowedOffline')}
-      >
-        <Card>
-          {server.toolList.length === 0 ? <Empty>{t('server.toolsOffline')}</Empty> : (
-            <div className={table.wrap}>
-              <table className={table.table}>
-                <thead>
-                  <tr>
-                    <th className={table.th}>{t('activity.tool')}</th>
-                    <th className={cx(table.th, 'hidden md:table-cell')}>{t('server.description')}</th>
-                    <th className={table.th}>{t('home.levels.level')}</th>
-                    <th className={table.th}>{t('server.allowedShort')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {server.toolList.map((tool) => {
-                    const state = toolState(server, tool.level);
-                    return (
-                      <tr key={tool.name} className={table.row}>
-                        <td className={cx(table.td, 'whitespace-nowrap')}><code className="font-mono text-[12.5px] font-medium">{tool.name}</code></td>
-                        <td className={cx(table.td, 'hidden max-w-[420px] text-muted md:table-cell')}><span className="line-clamp-1">{tool.description}</span></td>
-                        <td className={table.td}><LevelBadge level={tool.level} /></td>
-                        <td className={cx(table.td, 'whitespace-nowrap', state === 'run' ? 'text-fg' : state === 'approve' ? 'text-warn' : 'text-muted')}>
-                          {state === 'run' ? t('server.toolAllowed') : state === 'approve' ? t('server.toolApproval') : t('server.toolBlocked')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+      {tab === 'settings' && (
+        <div className="max-w-2xl space-y-6">
+          <Card className="px-5 py-5">
+            <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+              <label className="text-[13px] font-medium" htmlFor="server-name">{t('server.nameField')}</label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Input id="server-name" value={name} onChange={(e) => { setName(e.target.value); setRenamed(false); }} maxLength={32} className="w-72" />
+                <Button type="submit" variant="primary" busy={busy} disabled={!name.trim() || name.trim() === server.name}>{t('server.save')}</Button>
+                {renamed && <span className="inline-flex items-center gap-1 text-[13px] text-ok"><Check className="size-3.5" />{t('server.saved')}</span>}
+              </div>
+              <p className="mt-2 text-xs text-muted">{t('server.renameHint')}</p>
+            </form>
+          </Card>
+          <Card className="px-5 py-5">
+            <label className="text-[13px] font-medium" htmlFor="server-project">{t('project.field')}</label>
+            <div className="mt-2">
+              <Select id="server-project" value={server.projectId} onChange={(e) => move(e.target.value)} className="w-72 max-w-full">
+                {projects?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
             </div>
-          )}
-        </Card>
-      </Section>
-
-      <Section
-        title={t('dash.recent')}
-        action={<Link to={`/dashboard/activity?server=${encodeURIComponent(server.name)}`} className="text-[13px] text-accent hover:underline">{t('dash.viewAll')}</Link>}
-      >
-        <Card>
-          {!activity ? <div className="px-5"><Spinner /></div>
-            : activity.length === 0 ? <Empty>{t('dash.noActivity')}</Empty>
-            : <ActivityTable rows={activity} showServer={false} />}
-        </Card>
-      </Section>
-
-      <Section title={t('server.danger')}>
-        <Card className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <p className="max-w-xl text-[13px] text-muted">{t('server.removeBody')}</p>
-          <Button variant="danger-outline" onClick={() => setRemoving(true)}>{t('server.remove')}</Button>
-        </Card>
-      </Section>
+          </Card>
+          {error && <ErrorText>{error}</ErrorText>}
+          <Section title={t('server.danger')}>
+            <Card className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+              <p className="max-w-xl text-[13px] text-muted">{t('server.removeBody')}</p>
+              <Button variant="danger-outline" onClick={() => setRemoving(true)}>{t('server.remove')}</Button>
+            </Card>
+          </Section>
+        </div>
+      )}
 
       <Dialog
         open={removing} onClose={() => setRemoving(false)} onConfirm={remove} busy={busy}
@@ -629,6 +677,14 @@ export function ActivityPage() {
       setMore(r.length === PAGE);
     }, () => setRows([]));
   }, [server, current]);
+  // What the AI just did appears at the top without reloading.
+  useLiveDone(() => {
+    api.activity({ server: server || undefined, project, limit: PAGE }).then((r) => setRows((list) => {
+      if (!list) return r;
+      const known = new Set(list.map((a) => a.id));
+      return [...r.filter((a) => !known.has(a.id)), ...list];
+    }), () => {});
+  }, server || undefined);
 
   const loadMore = () => {
     if (!rows?.length) return;
@@ -652,6 +708,7 @@ export function ActivityPage() {
           </Select>
         }
       />
+      <div className="mb-6"><LivePanel server={server || undefined} /></div>
       <Card>
         {!rows ? <div className="px-5"><Spinner /></div>
           : rows.length === 0 ? <Empty>{t('dash.noActivity')}</Empty>
@@ -695,6 +752,7 @@ export function Apps() {
   return (
     <>
       <PageTitle title={t('apps.title')} description={t('apps.lead')} />
+      <McpUrlCard className="mb-6" />
       <Card>
         {!apps ? <div className="px-5"><Spinner /></div>
           : apps.length === 0 ? <Empty>{t('apps.none')}</Empty>

@@ -7,6 +7,7 @@ Escolha no painel, para cada servidor, com quanta liberdade a IA age.
 - O painel pode escolher até `max-mode` no `config.yml` do servidor, `auto` por padrão. O Acesso total exige aumentá-lo no próprio servidor, então quem tomar sua conta do CraftMCP não consegue dar carta branca à IA.
 - `allowed-levels` foi trocado por `mode`. Configurações antigas continuam funcionando: `[read]` vira Só olhar, `[read, modify]` Perguntar antes, e uma lista com `command` Automático.
 - Opções como `force-key-authentication = true` ou uma chave que indica um arquivo não são mais escondidas da IA como segredos. Palavras como `author` também não contam mais como segredos.
+- O painel ficou mais fácil de navegar. A página de um servidor foi dividida em abas (Visão geral, Mundos, Atividade, Ferramentas, Configurações). O que a IA está fazendo agora foi para Atividade, e o histórico de lá, a aba Atividade do servidor e os números da lista de servidores se atualizam sem recarregar. A URL do servidor MCP fica em Apps de IA, e na lista de servidores só até você conectar um app de IA.
 
 ## 0.3.2
 

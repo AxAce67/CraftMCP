@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Archive, Cloud, History, ShieldAlert } from 'lucide-react';
 import { api, ApiError, type LiveEvent } from '../api';
 import { useI18n } from '../i18n';
@@ -7,14 +7,34 @@ import { AppIcon, Button, buttonClass, Card, cx, Dialog, Spinner } from './ui';
 
 type Row = LiveEvent & { started: number };
 
-/** The AI's tool calls as they happen, for the whole account or one server. */
-export function useLive(server?: string): { rows: Row[]; connected: boolean } {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [connected, setConnected] = useState(false);
-  useEffect(() => {
-    const source = new EventSource('/api/v1/live');
-    source.onopen = () => setConnected(true);
-    source.onerror = () => setConnected(false);
+type LiveListener = { event: (e: LiveEvent) => void; state: (connected: boolean) => void };
+const listeners = new Set<LiveListener>();
+let source: EventSource | null = null;
+let liveConnected = false;
+let closeTimer: ReturnType<typeof setTimeout> | undefined;
+/** The latest calls, newest first, so a part of the page that starts listening later sees them too. */
+let recent: Row[] = [];
+
+function remember(list: Row[], e: LiveEvent): Row[] {
+  const before = list.find((r) => r.id === e.id);
+  const row: Row = { ...e, started: e.kind === 'start' ? e.at : before?.started ?? e.at - e.ms };
+  return [row, ...list.filter((r) => r.id !== e.id)];
+}
+
+/** One stream of the AI's tool calls for the whole page, however many parts of it listen. */
+function listen(l: LiveListener): () => void {
+  clearTimeout(closeTimer);
+  listeners.add(l);
+  if (!source) {
+    source = new EventSource('/api/v1/live');
+    source.onopen = () => {
+      liveConnected = true;
+      listeners.forEach((x) => x.state(true));
+    };
+    source.onerror = () => {
+      liveConnected = false;
+      listeners.forEach((x) => x.state(false));
+    };
     source.onmessage = (m) => {
       let e: LiveEvent;
       try {
@@ -22,16 +42,68 @@ export function useLive(server?: string): { rows: Row[]; connected: boolean } {
       } catch {
         return;
       }
-      if (server && e.server !== server) return;
-      setRows((list) => {
-        const before = list.find((r) => r.id === e.id);
-        const row: Row = { ...e, started: e.kind === 'start' ? e.at : before?.started ?? e.at - e.ms };
-        return [row, ...list.filter((r) => r.id !== e.id)].slice(0, 8);
-      });
+      recent = remember(recent, e).slice(0, 50);
+      listeners.forEach((x) => x.event(e));
     };
-    return () => source.close();
+  }
+  l.state(liveConnected);
+  return () => {
+    listeners.delete(l);
+    // Moving between pages should not drop and reopen the stream.
+    if (listeners.size === 0) {
+      closeTimer = setTimeout(() => {
+        if (listeners.size > 0 || !source) return;
+        source.close();
+        source = null;
+        liveConnected = false;
+        recent = [];
+      }, 5000);
+    }
+  };
+}
+
+/** The AI's tool calls as they happen, for the whole account or one server. */
+export function useLive(server?: string): { rows: Row[]; connected: boolean } {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    const mine = (r: LiveEvent) => !server || r.server === server;
+    setRows(recent.filter(mine).slice(0, 8));
+    return listen({
+      state: setConnected,
+      event: (e) => {
+        if (mine(e)) setRows((list) => remember(list, e).slice(0, 8));
+      },
+    });
   }, [server]);
   return { rows, connected };
+}
+
+/** Calls `done` shortly after the AI finishes something (on one server, if given), to show it without reloading. */
+export function useLiveDone(done: () => void, server?: string) {
+  const latest = useRef(done);
+  latest.current = done;
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = listen({
+      state: () => {},
+      event: (e) => {
+        if (e.kind !== 'end' || (server && e.server !== server)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => latest.current(), 400);
+      },
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [server]);
+}
+
+/** Whether the AI is doing something right now (on one server, if given). */
+export function useAiWorking(server?: string): boolean {
+  const { rows } = useLive(server);
+  return rows.some((r) => r.kind === 'start');
 }
 
 function elapsed(ms: number) {

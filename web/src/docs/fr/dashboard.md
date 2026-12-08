@@ -4,11 +4,11 @@ Le [tableau de bord]({{origin}}/dashboard) montre vos serveurs, ce que l’IA a 
 
 ## Serveurs {#servers}
 
-Chaque serveur connecté, s’il est en ligne, sa version et les outils qu’il propose. Ouvrez un serveur pour le renommer ou le retirer. Le retirer le déconnecte ; pour le reconnecter, exécutez `/craftmcp pair`.
+Les serveurs que vous avez connectés, avec leur état en ligne, leur mode d’IA et la version du plugin. Ouvrez un serveur pour voir ses onglets : **Aperçu** (son état et son [mode d’IA](/docs/levels#modes)), **Mondes**, **Activité**, **Outils** (si chacun s’exécute, demande une approbation ou est désactivé) et **Réglages** (renommer, déplacer vers un autre projet, retirer). Retirer un serveur le déconnecte ; lancez `/craftmcp pair` pour le reconnecter.
 
 ## En direct {#live}
 
-La vue d’ensemble et la page de chaque serveur montrent ce que l’IA fait en ce moment : chaque appel d’outil pendant qu’il s’exécute, avec sa durée, et les derniers terminés. Seuls le nom de l’outil, le serveur et l’application sont affichés.
+**Activité**, et l’onglet **Activité** de chaque serveur, montrent en haut ce que fait l’IA en ce moment : les outils en cours avec le temps écoulé, et les derniers terminés. L’historique en dessous s’allonge sans recharger. Quand l’IA travaille, la page du serveur l’indique aussi à côté de son nom.
 
 ## Sauvegardes des mondes {#worlds}
 
@@ -24,7 +24,7 @@ Les projets regroupent des serveurs, par exemple production et test. Chaque appl
 
 ## Approbations {#approvals}
 
-Les actions dangereuses en attente de réponse. Approuvez-les ou refusez-les ici, comme en jeu. Voir [Niveaux et approbations](/docs/levels#approve).
+Les actions qui attendent une réponse. Approuvez-les ou refusez-les ici, comme en jeu. Voir [Niveaux et approbations](/docs/levels#approve).
 
 ## Activité {#activity}
 
@@ -32,7 +32,7 @@ Ce que vos applications IA ont fait ces 90 derniers jours : heure, serveur, outi
 
 ## Applications IA {#apps}
 
-Les clients IA avec lesquels vous vous êtes connecté. Vous pouvez changer les projets que chaque application peut utiliser, ou la déconnecter. Une application déconnectée doit se reconnecter.
+L’URL du serveur MCP à ajouter à un client d’IA, et les clients d’IA connectés. Changez les projets que chaque application peut utiliser, ou déconnectez-la. Une application déconnectée doit se reconnecter.
 
 ## Paramètres {#settings}
 

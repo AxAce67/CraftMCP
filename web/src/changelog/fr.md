@@ -7,6 +7,7 @@ Choisissez sur le tableau de bord, pour chaque serveur, la liberté d’action d
 - Le tableau de bord peut choisir jusqu’à `max-mode` dans le `config.yml` du serveur, `auto` par défaut. L’accès complet demande de l’augmenter sur le serveur lui-même : quelqu’un qui prendrait votre compte CraftMCP ne pourrait pas laisser le champ libre à l’IA.
 - `allowed-levels` est remplacé par `mode`. Les anciennes configurations fonctionnent toujours : `[read]` devient Regarder seulement, `[read, modify]` Demander d’abord, et une liste avec `command` Automatique.
 - Des réglages comme `force-key-authentication = true` ou une clé qui désigne un fichier ne sont plus cachés à l’IA comme des secrets. Des mots comme `author` ne comptent plus non plus comme secrets.
+- Le tableau de bord est plus facile à parcourir. La page d’un serveur est découpée en onglets (Aperçu, Mondes, Activité, Outils, Réglages). Ce que fait l’IA en ce moment passe dans Activité, et l’historique, l’onglet Activité du serveur et les chiffres de la liste des serveurs se mettent à jour sans recharger. L’URL du serveur MCP est sur la page Applications d’IA, et sur la liste des serveurs seulement tant qu’aucune application n’est connectée.
 
 ## 0.3.2
 

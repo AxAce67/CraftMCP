@@ -4,11 +4,11 @@ O [painel]({{origin}}/dashboard) mostra seus servidores, o que a IA fez e quais 
 
 ## Servidores {#servers}
 
-Cada servidor conectado, se está online, sua versão e as ferramentas que oferece. Abra um servidor para renomeá-lo ou removê-lo. Remover desconecta o servidor; para conectá-lo de novo, execute `/craftmcp pair`.
+Os servidores que você conectou, com se estão online, o modo da IA e a versão do plugin. Abra um servidor para ver as abas: **Visão geral** (o estado e o [modo da IA](/docs/levels#modes)), **Mundos**, **Atividade**, **Ferramentas** (se cada uma executa, precisa de aprovação ou está desligada) e **Configurações** (renomear, mover para outro projeto, remover). Remover um servidor o desconecta; rode `/craftmcp pair` para conectá-lo de novo.
 
 ## Ao vivo {#live}
 
-A visão geral e a página de cada servidor mostram o que a IA está fazendo agora: cada chamada de ferramenta enquanto roda, com o tempo decorrido, e as últimas que terminaram. Só aparecem o nome da ferramenta, o servidor e o app.
+**Atividade**, e a aba **Atividade** de cada servidor, mostram no topo o que a IA está fazendo agora: as ferramentas em execução com o tempo decorrido e as últimas que terminaram. O histórico abaixo cresce sem recarregar. Enquanto a IA trabalha, a página do servidor também mostra isso ao lado do nome.
 
 ## Backups dos mundos {#worlds}
 
@@ -24,7 +24,7 @@ Projetos agrupam servidores, por exemplo produção e testes. Cada app de IA pod
 
 ## Aprovações {#approvals}
 
-Ações perigosas esperando resposta. Aprove ou recuse aqui, como no jogo. Veja [Níveis e aprovações](/docs/levels#approve).
+Ações esperando resposta. Aprove ou negue aqui, como no jogo. Veja [Níveis e aprovações](/docs/levels#approve).
 
 ## Atividade {#activity}
 
@@ -32,7 +32,7 @@ O que seus apps de IA fizeram nos últimos 90 dias: hora, servidor, ferramenta, 
 
 ## Apps de IA {#apps}
 
-Os clientes de IA com que você entrou. Você pode mudar quais projetos cada app pode usar, ou desconectá-lo. Um app desconectado precisa entrar de novo.
+A URL do servidor MCP para adicionar a um cliente de IA, e os clientes de IA que entraram. Mude quais projetos cada app pode usar, ou desconecte-o. Um app desconectado precisa entrar de novo.
 
 ## Configurações {#settings}
 

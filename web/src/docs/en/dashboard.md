@@ -4,11 +4,11 @@ The [dashboard]({{origin}}/dashboard) shows your servers, what the AI did and wh
 
 ## Servers {#servers}
 
-Each paired server, whether it is online, its version and the tools it offers. Open a server to rename it or remove it. Removing a server disconnects it; pair it again with `/craftmcp pair`.
+The servers you have connected, with whether they are online, their AI mode and the plugin version. Open a server to see its tabs: **Overview** (its state and [AI mode](/docs/levels#modes)), **Worlds**, **Activity**, **Tools** (whether each one runs, needs approval or is off) and **Settings** (rename, move to another project, remove). Removing a server disconnects it; run `/craftmcp pair` to connect it again.
 
 ## Live {#live}
 
-The overview and each server page show what the AI is doing right now: each tool call while it runs, with how long it has taken, and the last few that finished. Nothing but the tool's name, the server and the app is shown.
+**Activity**, and the **Activity** tab of each server, show at the top what the AI is doing right now: running tools with the time so far, and the last few that finished. The history below grows without reloading. While the AI is working, the server's page also says so next to its name.
 
 ## World backups {#worlds}
 
@@ -24,7 +24,7 @@ Projects group servers, for example production and testing. Each AI app can be l
 
 ## Approvals {#approvals}
 
-Dangerous actions waiting for an answer. Approve or deny them here, as in game. See [Levels and approvals](/docs/levels#approve).
+Actions waiting for an answer. Approve or deny them here, as in game. See [Levels and approvals](/docs/levels#approve).
 
 ## Activity {#activity}
 
@@ -32,7 +32,7 @@ What your AI apps did in the last 90 days: time, server, tool, app, result and t
 
 ## AI apps {#apps}
 
-The AI clients you signed in with. You can change which projects each app may use, or disconnect it. A disconnected app has to sign in again.
+The MCP server URL to add to an AI client, and the AI clients that have signed in. Change which projects each app may use, or disconnect it. A disconnected app has to sign in again.
 
 ## Settings {#settings}
 
