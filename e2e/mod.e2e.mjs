@@ -38,6 +38,8 @@ function startServer() {
 startServer();
 const cmd = (c) => server.stdin.write(c + '\n');
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
+// Lines with an error or exception, to show what went wrong.
+const errorLines = (log) => plain(log).split('\n').filter((l) => /Exception|\/ERROR\]/.test(l));
 async function wait(get, re, ms = 240000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -177,7 +179,7 @@ try {
   check('every call is in the audit log', audit.length >= 10 && audit.some((a) => a.outcome === 'denied') && audit.some((a) => a.outcome === 'approved'), `(${audit.length} entries)`);
   await client.close();
 
-  const errors = (plain(serverLog).match(/Exception|\/ERROR\]/g) || []).length;
+  const errors = errorLines(serverLog).length;
   check('no errors in the server log', errors === 0, `(${errors})`);
 
   const exited = new Promise((r) => server.once('exit', r));
@@ -200,8 +202,8 @@ try {
   const after = (await client2.callTool({ name: 'list_scheduled', arguments: {} })).content[0].text;
   check('scheduled commands are kept across the restart', after.includes('say kept') && after.includes('every 60 min'), after);
   await client2.close();
-  const errors2 = (plain(serverLog).match(/Exception|\/ERROR\]/g) || []).length;
-  check('no errors after the restore', errors2 === 0, `(${errors2})`);
+  const bad2 = errorLines(serverLog);
+  check('no errors after the restore', bad2.length === 0, `(${bad2.length})\n${bad2.slice(0, 20).join('\n')}`);
 } catch (e) {
   check('test ran to the end', false, e.message);
 } finally {
