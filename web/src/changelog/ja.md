@@ -1,0 +1,39 @@
+## 0.3.0
+
+どのサーバーでも同じツールが使えるようになりました。
+
+- NeoForge に対応しました。Fabric 版と同じく、サーバー側だけに入れる Mod です。
+- Fabric 版と NeoForge 版が Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3 で動くようになりました。jar は版ごとに分かれています（`CraftMCP-Fabric-0.3.0+1.21.1.jar` など）。ダウンロードページで Minecraft の版を選べます。
+- Mod 版にも Paper 版と同じツールがそろいました: `world_stats`、`world_settings`、`profile_server`（Mod ごとの時間）、`player_info`、`player_inventory`、`block_history`、詳細付きの `list_mods`、Modrinth からの `mod_updates` と `install_mod`、期限付きの BAN、1 つのディメンションでの範囲の巻き戻し（`dimension`）。
+- `block_history` が CoreProtect なしでも使えます。CraftMCP 自身がブロックログ（誰がどのブロックを壊した・置いた・使ったか）を残します。標準では 1 日 1 ファイルで 30 日分です（`config.yml` の `block-log`）。CoreProtect が入っていれば、これまでどおり CoreProtect を使います。
+- Velocity: `performance`（プロキシのメモリ、GC、CPU、スレッド）と `profile_server`（プロキシのネットワークとイベントのスレッドで、プラグインごとの時間）を追加しました。
+- `/download/fabric/<minecraft>` と `/download/neoforge/<minecraft>` で、その Minecraft の版に合う最新の jar を取れます。
+
+## 0.2.0
+
+ワールドとゲームの操作。
+
+- `restore_world`: バックアップからワールドを戻します。一部の範囲だけ（リージョンファイル単位）も戻せます。サーバーの動作中に予約し、次の起動時、ワールドを読み込む前に戻します。戻す前のワールドは `backups/worlds/replaced` に残ります。承認が必要です。予約は `cancel_world_restore` で取り消せます。
+- ワールドの毎日のバックアップ: `config.yml` の `world-backups.daily-at`（例: `"04:00"`）、`world-backups.keep`、`world-backups.worlds`。`/craftmcp backup [world]` ですぐにバックアップします。
+- ゲーム内の操作用に新しいツールを追加しました: `message_players`、`give_item`、`teleport_player`、`moderate_player`（警告、キック、期限付きまたは無期限の BAN、BAN 解除）、`world_rule`（時刻、天気、難易度、ゲームルール、ワールドボーダー）。キック、BAN、難易度、ゲームルール、ボーダーには承認が必要です。
+- `/craftmcp status` に予約中のワールドの巻き戻しが出ます。
+- 予約したコマンドが保存され、再起動後も残ります。サーバーが止まっている間に時刻が過ぎた 1 回限りのコマンドは捨て、繰り返しのコマンドは次の時刻に進めます。
+- Velocity: `message_players`（全員、1 つの裏のサーバー、または 1 人）、`send_players`（1 人、またはあるサーバーにいる全員。承認が必要）、`kick_player`。
+- Fabric に対応しました。Minecraft 26.3 用のサーバー側 Mod です（Fabric API と Java 25 が必要）。状態、性能、プレイヤー、Mod、各種リスト、コンソールと予約コマンド、ゲーム内の操作、ワールドのバックアップと巻き戻し（ワールド全体）、S3 へのコピー、ファイルとログに対応し、レベル、承認、監査ログも同じです。`/craftmcp` はゲーム内とコンソールで使えます。
+- Folia に対応しました。Paper 版のプラグインがそのまま Folia でも動きます。プレイヤーへの操作はそのプレイヤーのリージョンで実行され、`performance` はリージョンごとの TPS を、`profile_server` はリージョンのスレッドを調べます。Folia ではワールドをその場で保存できないため、バックアップには最後の自動保存の内容が入ります。
+- ワールドのバックアップを S3 互換のストレージ（AWS S3、Cloudflare R2、Backblaze B2、Wasabi、MinIO など）にもコピーできます。残す数は別に決められ、ストレージにしかないバックアップも `restore_world` で一覧・取得できます。
+- AI は、設定の拒否リストを変えても `plugins/CraftMCP/` を読めません。
+- ダッシュボード: AI のツール呼び出しを実行中に見られる画面（概要と各サーバー）と、各サーバーのページでのワールドのバックアップ（今すぐバックアップ、ワールドを戻す（その場またはゲーム内で承認）、予約の取り消し）を追加しました。
+- `world_rule`、`moderate_player`、`send_players` の基本のレベルを command にしました。command までを許可し dangerous を許可していないサーバーでも、危険のない部分は使えます。
+- 修正: Velocity で `list_players` をサーバーで絞り込めませんでした。リレーが `server` 引数を Minecraft サーバーの選択に使うためです。絞り込みの引数は `backend` になりました。
+
+## 0.1.0
+
+最初のリリースです。
+
+- サーバーを CraftMCP につなぐ Paper・Purpur（1.20.6〜26.x）と Velocity（3.4 以降）のプラグイン。ポートを開ける必要はありません。
+- AI が使えるツール: サーバーの状態とログ、ラグを調べるスタックプロファイラー、プレイヤーとインベントリ、ワールドの設定、設定ファイル（変更の前に毎回バックアップ）、コンソールコマンド、カウントダウン付きの予約コマンド。
+- プラグイン: Modrinth で更新を探し、承認のうえでインストール。
+- CoreProtect があれば、誰がブロックを変えたか。LuckPerms があれば、グループと権限。
+- ワールドの zip バックアップ。
+- 4 つのレベル（read、modify、command、dangerous）を `plugins/CraftMCP/config.yml` で設定。危険なコマンドは、ゲーム内、コンソール、ダッシュボードでの承認を待ちます。

@@ -1,0 +1,39 @@
+## 0.3.0
+
+어느 서버에서나 같은 도구를 쓸 수 있습니다.
+
+- NeoForge 지원: Fabric 버전처럼 서버에만 설치하는 모드입니다.
+- Fabric과 NeoForge가 이제 Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3에서 동작하며, 버전마다 jar가 따로 있습니다(`CraftMCP-Fabric-0.3.0+1.21.1.jar` 등). 다운로드 페이지에서 Minecraft 버전을 고릅니다.
+- 모드에도 Paper와 같은 도구가 있습니다: `world_stats`, `world_settings`, `profile_server`(모드별 시간), `player_info`, `player_inventory`, `block_history`, 상세 정보가 있는 `list_mods`, Modrinth에서 가져오는 `mod_updates`와 `install_mod`, 기한이 있는 차단, 한 차원에서의 영역 복원(`dimension`).
+- `block_history`를 CoreProtect 없이도 쓸 수 있습니다. CraftMCP가 직접 블록 로그(누가 어떤 블록을 부수고, 놓고, 사용했는지)를 남깁니다. 기본값은 하루에 파일 하나, 30일 보관입니다(`config.yml`의 `block-log`). CoreProtect가 설치되어 있으면 전처럼 CoreProtect를 사용합니다.
+- Velocity: `performance`(프록시의 메모리, 가비지 컬렉션, CPU, 스레드)와 `profile_server`(프록시의 네트워크·이벤트 스레드에서 플러그인별 시간)를 추가했습니다.
+- `/download/fabric/<minecraft>`와 `/download/neoforge/<minecraft>`는 해당 Minecraft 버전의 최신 jar로 연결됩니다.
+
+## 0.2.0
+
+월드와 게임.
+
+- `restore_world`: 백업에서 월드를 되돌립니다. 일부 영역만(리전 파일 단위) 되돌릴 수도 있습니다. 서버가 실행 중일 때 예약하고, 다음 시작 시 월드를 불러오기 전에 진행합니다. 원래 월드는 `backups/worlds/replaced`에 남습니다. 승인이 필요합니다. `cancel_world_restore`로 예약을 취소합니다.
+- 매일 월드 백업: `config.yml`의 `world-backups.daily-at`(예: `"04:00"`), `world-backups.keep`, `world-backups.worlds`. `/craftmcp backup [world]`로 바로 백업합니다.
+- 게임용 새 도구: `message_players`, `give_item`, `teleport_player`, `moderate_player`(경고, 추방, 기한 또는 영구 차단, 차단 해제), `world_rule`(시간, 날씨, 난이도, 게임 규칙, 월드 경계). 추방, 차단, 난이도, 게임 규칙, 경계에는 승인이 필요합니다.
+- `/craftmcp status`에 예약된 월드 복원이 표시됩니다.
+- 예약된 명령이 저장되어 재시작 후에도 남습니다. 서버가 꺼져 있는 동안 시간이 지난 일회성 명령은 버리고, 반복 명령은 다음 시간으로 넘어갑니다.
+- Velocity: `message_players`(모두, 백엔드 서버 하나, 또는 플레이어 한 명), `send_players`(플레이어 한 명, 또는 한 서버의 모두, 승인 필요), `kick_player`.
+- Fabric 지원: Minecraft 26.3용 서버 모드입니다(Fabric API, Java 25 필요). 상태, 성능, 플레이어, 모드, 접근 목록, 콘솔과 예약 명령, 게임 내 동작, 월드 백업과 복원(월드 전체), S3 복사, 파일과 로그를 지원하며, 레벨·승인·감사 로그도 같습니다. `/craftmcp`는 게임과 콘솔에서 쓸 수 있습니다.
+- Folia 지원: Paper 플러그인이 Folia에서도 동작합니다. 플레이어에 대한 작업은 그 플레이어의 리전에서 실행되고, `performance`는 리전별 TPS를, `profile_server`는 리전 스레드를 샘플링합니다. Folia는 요청 시 월드를 저장할 수 없으므로, 그곳의 월드 백업에는 마지막 자동 저장 내용이 들어갑니다.
+- 월드 백업을 S3 호환 스토리지(AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO 등)에도 복사할 수 있고, 보관 개수를 따로 정할 수 있습니다. 스토리지에만 있는 백업도 `restore_world`가 목록에 보여 주고 가져옵니다.
+- 설정의 거부 목록을 바꿔도 AI는 `plugins/CraftMCP/`를 절대 읽을 수 없습니다.
+- 대시보드: AI의 도구 호출을 실행 중에 보는 화면(개요와 각 서버), 그리고 각 서버 페이지의 월드 백업(지금 백업, 월드 되돌리기(그 자리 또는 게임에서 승인), 예약 취소)을 추가했습니다.
+- `world_rule`, `moderate_player`, `send_players`의 기본 레벨이 command가 되어, command는 허용하고 dangerous는 허용하지 않는 서버에서도 위험하지 않은 부분은 쓸 수 있습니다.
+- 수정: Velocity에서 `list_players`를 서버로 거를 수 없었습니다. 릴레이가 `server` 인수를 Minecraft 서버 선택에 쓰기 때문입니다. 이제 필터 이름은 `backend`입니다.
+
+## 0.1.0
+
+첫 릴리스입니다.
+
+- 서버를 CraftMCP에 연결하는 Paper, Purpur(1.20.6 – 26.x)와 Velocity(3.4+) 플러그인. 포트를 열 필요가 없습니다.
+- AI용 도구: 서버 상태와 로그, 렉을 찾는 스택 프로파일러, 플레이어와 인벤토리, 월드 설정, 설정 파일(변경 전마다 백업), 콘솔 명령, 카운트다운이 있는 예약 명령.
+- 플러그인: Modrinth에서 업데이트를 찾아 승인 후 설치.
+- CoreProtect가 있으면: 누가 블록을 바꿨는지. LuckPerms가 있으면: 그룹과 권한.
+- zip 파일로 월드 백업.
+- 네 가지 레벨(read, modify, command, dangerous)을 `plugins/CraftMCP/config.yml`에서 설정. 위험한 명령은 게임, 콘솔, 대시보드에서의 승인을 기다립니다.

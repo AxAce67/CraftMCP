@@ -1,0 +1,39 @@
+## 0.3.0
+
+所有伺服器上的工具都一樣了。
+
+- 支援 NeoForge：與 Fabric 版一樣，是只裝在伺服器端的模組。
+- Fabric 和 NeoForge 現在支援 Minecraft 1.21.1、1.21.11、26.1.2、26.2 和 26.3，每個版本一個 jar（`CraftMCP-Fabric-0.3.0+1.21.1.jar` 等）。下載頁面會讓你選擇 Minecraft 版本。
+- 模組擁有與 Paper 相同的工具：`world_stats`、`world_settings`、`profile_server`（每個模組的耗時）、`player_info`、`player_inventory`、`block_history`、附詳細資訊的 `list_mods`、來自 Modrinth 的 `mod_updates` 和 `install_mod`、有期限的封鎖，以及在單一維度中還原區域（`dimension`）。
+- `block_history` 不需要 CoreProtect 也能使用：CraftMCP 會自己記錄方塊日誌（誰破壞、放置或使用了哪些方塊），預設每天一個檔案，保留 30 天（`config.yml` 中的 `block-log`）。裝有 CoreProtect 時，仍像以前一樣使用 CoreProtect。
+- Velocity：新增 `performance`（代理的記憶體、垃圾回收、CPU、執行緒）和 `profile_server`（代理的網路與事件執行緒上每個插件的耗時）。
+- `/download/fabric/<minecraft>` 和 `/download/neoforge/<minecraft>` 會連到該 Minecraft 版本的最新 jar。
+
+## 0.2.0
+
+世界與遊戲。
+
+- `restore_world`：從備份還原世界，也可以只還原其中一個區域（以整個區域檔案為單位）。還原在伺服器運作時排定，在下次啟動、世界載入之前執行；原本的世界保留在 `backups/worlds/replaced`。需要核准。`cancel_world_restore` 可取消已排定的還原。
+- 每日世界備份：`config.yml` 中的 `world-backups.daily-at`（例如 `"04:00"`），以及 `world-backups.keep` 和 `world-backups.worlds`。`/craftmcp backup [world]` 立即備份。
+- 新的遊戲工具：`message_players`、`give_item`、`teleport_player`、`moderate_player`（警告、踢出、限時或永久封鎖、解除封鎖）和 `world_rule`（時間、天氣、難度、遊戲規則、世界邊界）。踢出、封鎖、難度、遊戲規則和邊界需要核准。
+- `/craftmcp status` 會顯示已排定的世界還原。
+- 排程指令會被儲存，重新啟動後依然存在。伺服器關閉期間已過時的一次性指令會被捨棄；重複指令則順延到下一次。
+- Velocity：`message_players`（所有人、某個後端伺服器或某位玩家）、`send_players`（一位玩家，或某伺服器上的所有人，需要核准）和 `kick_player`。
+- 支援 Fabric：適用於 Minecraft 26.3 的伺服器端模組（需要 Fabric API 和 Java 25）。支援狀態、效能、玩家、模組、存取清單、主控台與排程指令、遊戲內操作、世界備份與還原（整個世界）、S3 副本、檔案和日誌，等級、核准和稽核日誌也相同。`/craftmcp` 可在遊戲內和主控台使用。
+- 支援 Folia：Paper 插件也能在 Folia 上執行。對玩家的操作在該玩家所在的區域執行，`performance` 顯示每個區域的 TPS，`profile_server` 取樣區域執行緒。Folia 無法依要求儲存世界，因此那裡的世界備份包含最後一次自動儲存的內容。
+- 世界備份還可以複製到相容 S3 的儲存空間（AWS S3、Cloudflare R2、Backblaze B2、Wasabi、MinIO 等），並另外設定保留數量；只存在於儲存空間中的備份也能被 `restore_world` 列出和取回。
+- 即使修改設定中的禁止清單，AI 也永遠無法讀取 `plugins/CraftMCP/`。
+- 儀表板：即時查看 AI 正在執行的工具呼叫（總覽和每台伺服器），以及每台伺服器頁面上的世界備份：立即備份、還原世界（可在頁面上或遊戲內核准）、取消已排定的還原。
+- `world_rule`、`moderate_player` 和 `send_players` 的基本等級改為 command，因此允許 command 但不允許 dangerous 的伺服器仍可使用其中無害的部分。
+- 修正：在 Velocity 上，`list_players` 無法依伺服器篩選，因為中繼使用 `server` 參數來選擇 Minecraft 伺服器。該篩選參數現在叫 `backend`。
+
+## 0.1.0
+
+第一個版本。
+
+- 將伺服器連接到 CraftMCP 的 Paper、Purpur（1.20.6 – 26.x）和 Velocity（3.4+）插件，不需要開放連接埠。
+- 供 AI 使用的工具：伺服器狀態和日誌、排查延遲的堆疊分析器、玩家及其物品欄、世界設定、設定檔（每次修改前都會備份）、主控台指令，以及附倒數的排程指令。
+- 插件：在 Modrinth 上尋找更新並在核准後安裝。
+- 搭配 CoreProtect：誰改動了方塊。搭配 LuckPerms：群組和權限。
+- 以 zip 檔備份世界。
+- 四個等級（read、modify、command、dangerous），在 `plugins/CraftMCP/config.yml` 中設定。危險指令需要在遊戲內、主控台或儀表板上核准。

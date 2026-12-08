@@ -1,0 +1,39 @@
+## 0.3.0
+
+Las mismas herramientas en todas partes.
+
+- Soporte para NeoForge: un mod solo para el servidor, como el de Fabric.
+- Fabric y NeoForge funcionan ahora en Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 y 26.3, con un jar por versión (`CraftMCP-Fabric-0.3.0+1.21.1.jar`, ...). La página de descargas pregunta la versión de Minecraft.
+- Los mods tienen las mismas herramientas que Paper: `world_stats`, `world_settings`, `profile_server` (tiempo por mod), `player_info`, `player_inventory`, `block_history`, `list_mods` con detalles, `mod_updates` e `install_mod` desde Modrinth, baneos que terminan tras unos minutos y restauración de áreas en una dimensión (`dimension`).
+- `block_history` funciona sin CoreProtect: CraftMCP guarda su propio registro de bloques (quién rompió, colocó o usó qué bloques), un archivo por día durante 30 días por defecto (`block-log` en `config.yml`). Con CoreProtect instalado, se usa CoreProtect como antes.
+- Velocity: `performance` (memoria, recolección de basura, CPU e hilos del proxy) y `profile_server` (tiempo por plugin en los hilos de red y de eventos del proxy).
+- `/download/fabric/<minecraft>` y `/download/neoforge/<minecraft>` enlazan al jar más reciente para una versión de Minecraft.
+
+## 0.2.0
+
+Mundos y juego.
+
+- `restore_world`: devuelve un mundo a una copia de seguridad, o solo un área (archivos de región completos). La restauración se programa con el servidor en marcha y se hace en el siguiente arranque, antes de cargar los mundos; el mundo anterior se guarda en `backups/worlds/replaced`. Requiere aprobación. `cancel_world_restore` cancela una restauración programada.
+- Copias de seguridad diarias de mundos: `world-backups.daily-at` en `config.yml` (por ejemplo `"04:00"`), con `world-backups.keep` y `world-backups.worlds`. `/craftmcp backup [world]` hace una copia ahora.
+- Nuevas herramientas para el juego: `message_players`, `give_item`, `teleport_player`, `moderate_player` (advertir, expulsar, banear por un tiempo o para siempre, desbanear) y `world_rule` (hora, clima, dificultad, reglas del juego y borde del mundo). Expulsiones, baneos, dificultad, reglas del juego y el borde requieren aprobación.
+- `/craftmcp status` muestra una restauración de mundo programada.
+- Los comandos programados se guardan y vuelven tras un reinicio. Un comando de una sola vez cuya hora pasó con el servidor apagado se descarta; uno repetido pasa a su siguiente hora.
+- Velocity: `message_players` (todos, un servidor backend o un jugador), `send_players` (un jugador, o todos los de un servidor; requiere aprobación) y `kick_player`.
+- Soporte para Fabric: un mod de servidor para Minecraft 26.3 (con Fabric API, Java 25). Estado, rendimiento, jugadores, mods, listas de acceso, consola y comandos programados, acciones en el juego, copias y restauraciones de mundos (mundos completos), copias en S3, archivos y registros, con los mismos niveles, aprobaciones y registro de auditoría. `/craftmcp` en el juego y en la consola.
+- Soporte para Folia: el plugin de Paper también funciona en Folia. Lo que afecta a un jugador se ejecuta en su región, `performance` muestra el TPS de cada región y `profile_server` muestrea los hilos de región. Folia no puede guardar un mundo a petición, así que una copia de seguridad allí contiene lo último que se guardó automáticamente.
+- Las copias de seguridad de mundos también se pueden copiar a almacenamiento compatible con S3 (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, ...), con su propio número de copias; `restore_world` lista y descarga las copias que solo están en el almacenamiento.
+- La IA nunca puede leer `plugins/CraftMCP/`, aunque se cambie la lista de denegados de la configuración.
+- Panel: una vista en vivo de las llamadas de la IA mientras se ejecutan (resumen y cada servidor), y copias de seguridad de mundos en la página de cada servidor: copiar ahora, restaurar un mundo (con aprobación allí mismo o en el juego) y cancelar una restauración programada.
+- El nivel base de `world_rule`, `moderate_player` y `send_players` es ahora command, así que un servidor que permite comandos pero no acciones peligrosas puede usar sus partes inofensivas.
+- Corrección: en Velocity, `list_players` no podía filtrar por servidor, porque el relay usa el argumento `server` para elegir el servidor de Minecraft. El filtro se llama ahora `backend`.
+
+## 0.1.0
+
+La primera versión.
+
+- Plugins para Paper, Purpur (1.20.6 – 26.x) y Velocity (3.4+) que conectan tu servidor a CraftMCP, sin abrir puertos.
+- Herramientas para la IA: estado y registros del servidor, un perfilador de pilas para el lag, jugadores y sus inventarios, ajustes del mundo, archivos de configuración (con una copia antes de cada cambio), comandos de consola y comandos programados con cuenta atrás.
+- Plugins: buscar actualizaciones en Modrinth e instalarlas, con aprobación.
+- Con CoreProtect: quién cambió un bloque. Con LuckPerms: grupos y permisos.
+- Copias de seguridad de mundos en archivos zip.
+- Cuatro niveles (read, modify, command, dangerous), definidos en `plugins/CraftMCP/config.yml`. Los comandos peligrosos esperan aprobación en el juego, en la consola o en el panel.

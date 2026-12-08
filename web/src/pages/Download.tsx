@@ -7,6 +7,28 @@ import { useI18n } from '../i18n';
 import { GITHUB } from '../components/layout';
 import { buttonClass, CodeBlock, cx, lift, Rich, Spinner, useCopy } from '../components/ui';
 
+/** Translated release notes (src/changelog/<lang>.md, "## <version>" sections); English comes from GitHub. */
+const translated = import.meta.glob<string>('../changelog/*.md', { query: '?raw', import: 'default' });
+
+function useTranslatedNotes(lang: string): Record<string, string> {
+  const [map, setMap] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    const load = translated[`../changelog/${lang}.md`];
+    if (!load) { setMap({}); return; }
+    load().then((text) => {
+      const out: Record<string, string> = {};
+      for (const part of text.split(/^## /m).slice(1)) {
+        const nl = part.indexOf('\n');
+        out[part.slice(0, nl).trim()] = part.slice(nl + 1).trim();
+      }
+      if (live) setMap(out);
+    });
+    return () => { live = false; };
+  }, [lang]);
+  return map;
+}
+
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 /** Release notes: "## " headings, "- " bullets and paragraphs, shown as text (never as HTML). */
@@ -82,6 +104,7 @@ export default function Download() {
   const { t, lang } = useI18n();
   const [releases, setReleases] = useState<Release[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const notes = useTranslatedNotes(lang);
   useEffect(() => {
     api.releases().then((r) => setReleases(r.releases)).catch(() => setFailed(true));
   }, []);
@@ -130,7 +153,7 @@ export default function Download() {
                   {r.prerelease && <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">{t('download.pre')}</span>}
                   <p className="mt-1 text-[12.5px] text-muted">{date(r.date)}</p>
                 </div>
-                <Notes text={r.notes} />
+                <Notes text={notes[r.version] ?? r.notes} />
               </li>
             ))}
           </ol>
