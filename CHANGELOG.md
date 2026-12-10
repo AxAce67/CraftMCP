@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+
+- Fixed: on Paper 26.1 and newer, world backups held only the overworld's terrain. From 26.1 the nether, the end, `level.dat` and the player data are inside the world folder, and they were left out, so a restore did not bring them back. Now the whole world folder is backed up and restored as one, and an area restore takes the dimension it is in (e.g. `world_nether`).
+- Backups made on 26.1 or newer before this version hold only the overworld. Make a new backup after updating.
+
 ## 0.4.3
 
 - Fixed: on Paper and Velocity, `update_craftmcp` (the dashboard's update button) moved the old jar out and then failed before putting the new one in, leaving the server without CraftMCP. `install_plugin` could lose a plugin's jar the same way when updating it. Replacing a jar is now all or nothing: if anything fails, the old jar goes back.

@@ -1,3 +1,8 @@
+## 0.4.4
+
+- Corregido: en Paper 26.1 y posteriores, las copias de seguridad del mundo solo guardaban el terreno del Overworld. Desde 26.1, el Nether, el End, `level.dat` y los datos de los jugadores están dentro de la carpeta del mundo y quedaban fuera, así que una restauración no los recuperaba. Ahora toda la carpeta del mundo se guarda y se restaura de una vez, y la restauración de una zona indica su dimensión (p. ej. `world_nether`).
+- Las copias hechas en 26.1 o posteriores antes de esta versión solo contienen el Overworld. Haz una nueva copia tras actualizar.
+
 ## 0.4.3
 
 - Corregido: en Paper y Velocity, `update_craftmcp` (el botón de actualizar del panel) movía el jar antiguo y luego fallaba antes de poner el nuevo, dejando el servidor sin CraftMCP. `install_plugin` podía perder el jar de un plugin del mismo modo al actualizarlo. Ahora el cambio de jar es todo o nada: si algo falla, el jar antiguo vuelve a su sitio.
