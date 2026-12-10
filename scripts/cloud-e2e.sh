@@ -31,7 +31,7 @@ rm -rf "$DIR/world" "$DIR/world_nether" "$DIR/world_the_end" "$DIR/plugins" "$DI
 mkdir -p "$DIR/plugins/CraftMCP"
 cp "$ROOT"/plugin/paper/build/libs/CraftMCP-Paper-*.jar "$DIR/plugins/"
 echo "eula=true" >"$DIR/eula.txt"
-printf 'online-mode=false\nserver-port=25651\nview-distance=3\nsimulation-distance=3\n' >"$DIR/server.properties"
+printf 'online-mode=false\nwhite-list=false\nserver-port=25651\nview-distance=3\nsimulation-distance=3\n' >"$DIR/server.properties"
 cat >"$DIR/plugins/CraftMCP/config.yml" <<YAML
 relay:
   url: "ws://127.0.0.1:18788/agent"
