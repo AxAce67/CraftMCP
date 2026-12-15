@@ -76,6 +76,26 @@ async function client(token = CLIENT, legacy = false): Promise<AnyClient> {
 const text = (r: { content: unknown }) => (r.content as { text: string }[])[0].text;
 
 describe('relay', () => {
+  it('lets running calls finish when it closes, and idle servers go at once', async () => {
+    const busy = await agent('busy', [tool('silent')]);
+    const idle = await agent('idle');
+    const call = new Promise<string>((resolve) => busy.on('message', (d) => {
+      const msg = JSON.parse(d.toString());
+      if (msg.type === 'call') resolve(msg.id);
+    }));
+    const c = await client();
+    const answer = c.callTool({ name: 'silent', arguments: { server: 'busy', path: 'x' } });
+    const id = await call;
+    const idleGone = new Promise((resolve) => idle.once('close', resolve));
+    const closing = relay.close(1000);
+    await idleGone;
+    expect(busy.readyState).toBe(WebSocket.OPEN);
+    busy.send(JSON.stringify({ type: 'result', id, isError: false, text: 'finished' }));
+    expect(text(await answer)).toBe('finished');
+    await closing;
+    await expect(agent('late')).rejects.toThrow();
+  });
+
   it('offers the tools of one server as they are and routes calls', async () => {
     await agent('survival');
     const c = await client();
@@ -124,11 +144,11 @@ describe('relay', () => {
   it('times out silent servers and fails calls when a server leaves', async () => {
     const ws = await agent('survival', [tool('silent'), tool('read_file')]);
     const c = await client();
-    const slow = await c.callTool({ name: 'silent', arguments: { path: 'x' } });
+    const slow = await c.callTool({ name: 'silent', arguments: { server: 'busy', path: 'x' } });
     expect(slow.isError).toBe(true);
     expect(text(slow)).toMatch(/did not answer/);
 
-    const pending = c.callTool({ name: 'silent', arguments: { path: 'x' } });
+    const pending = c.callTool({ name: 'silent', arguments: { server: 'busy', path: 'x' } });
     await new Promise((r) => setTimeout(r, 100));
     ws.close();
     const gone = await pending;

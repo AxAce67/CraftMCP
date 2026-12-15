@@ -51,6 +51,6 @@ if (cloud) {
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
-    relay.close().finally(() => process.exit(0));
+    relay.close(30_000).finally(() => process.exit(0));
   });
 }

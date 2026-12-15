@@ -73,6 +73,10 @@ export class Agent {
     private readonly socket: WebSocket,
   ) {}
 
+  get busy(): boolean {
+    return this.pending.size > 0;
+  }
+
   call(tool: string, args: Record<string, unknown>, client: string, timeoutMs: number): Promise<ToolResult> {
     if (tool === 'update_craftmcp' && args.check !== true && BROKEN_UPDATE.has(this.info.plugin)) {
       return Promise.resolve({ isError: true, text: `update_craftmcp of CraftMCP ${this.info.plugin} can leave the server`
@@ -148,10 +152,6 @@ export class AgentRegistry extends EventEmitter {
   /** Every connected agent, of every account. */
   all(): Agent[] {
     return [...this.agents.values()];
-  }
-
-  owners(): string[] {
-    return [...this.agents.values()].map((a) => a.owner);
   }
 
   get(owner: string, name: string): Agent | undefined {

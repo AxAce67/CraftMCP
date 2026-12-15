@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import express, { type Express } from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -31,7 +32,8 @@ export interface Relay {
   http: HttpServer;
   registry: AgentRegistry;
   listen(): Promise<number>;
-  close(): Promise<void>;
+  /** @param drainMs how long running tool calls may take to finish; idle servers are let go at once */
+  close(drainMs?: number): Promise<void>;
   /** MCP over stdin/stdout for one account, for clients that start the relay themselves. */
   serveStdio(owner: string): void;
 }
@@ -113,14 +115,20 @@ export function createRelay(options: RelayOptions): Relay {
           resolve(typeof address === 'object' && address ? address.port : options.port);
         });
       }),
-    close: async () => {
-      for (const owner of new Set(registry.owners())) {
-        for (const agent of registry.list(owner)) agent.close('relay shutting down');
+    close: async (drainMs = 0) => {
+      const closed = new Promise<void>((resolve) => http.close(() => resolve()));
+      const deadline = Date.now() + drainMs;
+      while (registry.all().some((a) => a.busy) && Date.now() < deadline) {
+        for (const agent of registry.all()) if (!agent.busy) agent.close('relay restarting');
+        await sleep(100);
       }
+      for (const agent of registry.all()) agent.close('relay restarting');
+      // The answers of the last calls are still being written.
+      if (drainMs) await sleep(200);
       await handler.close();
       wss.close();
       http.closeAllConnections();
-      await new Promise<void>((resolve) => http.close(() => resolve()));
+      await closed;
     },
     serveStdio: (owner) => {
       serveStdio(() => createMcpServer(registry, owner, mcpOptions));

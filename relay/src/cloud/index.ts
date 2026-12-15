@@ -25,6 +25,8 @@ export interface CloudRelay {
 export async function startCloud(settings: CloudSettings, options: { host: string; port: number; timeoutMs: number },
                                  log: (m: string) => void): Promise<CloudRelay> {
   const db = new pg.Pool({ connectionString: settings.databaseUrl, max: 10 });
+  // Without a listener, an idle connection dropped by a database restart ends the process.
+  db.on('error', (e) => log(`idle database connection lost: ${e.message}`));
   const hooks: IdentityHooks = {};
   const identity = createIdentity(settings, db, log, hooks);
   const { runMigrations } = await getMigrations(identity.auth.options);
