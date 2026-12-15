@@ -9,7 +9,7 @@ export type Component = (typeof COMPONENTS)[number];
 export type State = 'up' | 'degraded' | 'down' | 'maintenance' | 'unknown';
 
 export interface StatusDay {
-  /** Start of the day, Unix seconds (UTC). */
+  /** Start of the day in Japan, Unix seconds. The rest are minutes. */
   ts: number;
   up: number;
   degraded: number;
@@ -34,11 +34,18 @@ interface KenerBar {
 }
 
 const DAYS = 90;
+const DAY = 86_400_000;
+const JST = 9 * 3_600_000;
+/** Minutes between two checks, where it is not one: Kener counts checks, not minutes. */
+const EVERY: Partial<Record<Component, number>> = { 'craftmcp-download': 5 };
 const TTL = 60_000;
 const ORDER: State[] = ['up', 'maintenance', 'unknown', 'degraded', 'down'];
 
 const state = (s: string | undefined): State =>
   s === 'UP' ? 'up' : s === 'DOWN' ? 'down' : s === 'DEGRADED' ? 'degraded' : s === 'MAINTENANCE' ? 'maintenance' : 'unknown';
+
+/** The next midnight in Japan, Unix seconds, so each bar is one day there. */
+export const endOfJstDay = (now: number) => (Math.floor((now + JST) / DAY + 1) * DAY - JST) / 1000;
 
 export class StatusSource {
   private cached: { at: number; report: StatusReport } | null = null;
@@ -56,8 +63,7 @@ export class StatusSource {
   private async load(): Promise<StatusReport> {
     let bars: Record<string, KenerBar> = {};
     try {
-      // The end of today in UTC, so each bar is one UTC day.
-      const endOfDay = Math.floor(Date.now() / 86_400_000) * 86_400 + 86_400;
+      const endOfDay = endOfJstDay(Date.now());
       const url = `${this.kener}/dashboard-apis/monitor-bars?days=${DAYS}&endOfDayTodayAtTz=${endOfDay}&tags=${COMPONENTS.join(',')}`;
       const res = await this.fetcher(url, { headers: { 'user-agent': 'CraftMCP-relay' }, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -72,13 +78,15 @@ export class StatusSource {
     }
     const components = COMPONENTS.map((id) => {
       const b = bars[id];
+      const every = EVERY[id] ?? 1;
       const uptime = b?.uptime !== undefined && b.uptime !== '-' ? Number.parseFloat(b.uptime) : null;
       return {
         id,
         state: state(b?.currentStatus),
         uptime: uptime !== null && Number.isFinite(uptime) ? uptime : null,
         days: (b?.uptimeData ?? []).map((d) => ({
-          ts: d.ts, up: d.countOfUp, degraded: d.countOfDegraded, down: d.countOfDown, maintenance: d.countOfMaintenance,
+          ts: d.ts, up: d.countOfUp * every, degraded: d.countOfDegraded * every, down: d.countOfDown * every,
+          maintenance: d.countOfMaintenance * every,
         })),
       };
     });
