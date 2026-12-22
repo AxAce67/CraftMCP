@@ -18,7 +18,7 @@ AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Pa
 
 いつも使っている AI に話しかけて、Minecraft サーバーの管理を頼めます。Claude、ChatGPT、Gemini、Cursor など、[MCP](https://modelcontextprotocol.io) に対応したアプリで使えます。
 
-AI はサーバーの中を調べ、許可した範囲で作業します。コンソールコマンドや危険な操作は、標準ではあなたが承認するまで実行しません。
+AI はサーバーの中を調べ、許可した範囲で作業します。コンソールコマンドや危険な操作は、初期設定ではあなたが承認するまで実行しません。
 
 ## できること
 
@@ -27,20 +27,20 @@ AI はサーバーの中を調べ、許可した範囲で作業します。コ�
 - 「今朝からサーバーが重い。原因を調べて」
 - 「古いプラグインを更新して」
 - 「描画距離を 12 に上げて」
-- 「昨日の夜、スポーンを壊したのはだれ？」
+- 「昨日の夜、スポーンを壊したのは誰？」
 - 「0, 0 の周りを昨日の状態に戻して」
 - 「朝 4 時に再起動して。10 分前にみんなに知らせて」
 - 「Alex が /home を使えないのはなぜ？」
 
 新しいプラグインは Modrinth から探します。設定ファイルは変える前のものを残すので、元に戻せます。ワールドのバックアップは、サーバーを動かしたまま取れます。Velocity のプロキシもつなげます。
 
-## はじめかた
+## はじめ方
 
 1. jar を `plugins/` に入れてサーバーを起動します。Fabric と NeoForge では、Minecraft のバージョンに合う jar を `mods/` に入れます（Fabric では Fabric API も入れます）。
 2. `/craftmcp pair` と打ち、出てきたリンクを開きます。Discord か、メールで届くコードでサインインします。
-3. AI アプリに、リモートの MCP サーバーとして `https://craftmcp.aki.sh/mcp` を足します。サインインの画面はアプリが開きます。
+3. AI アプリに、リモートの MCP サーバーとして `https://craftmcp.aki.sh/mcp` を追加します。サインインの画面はアプリが開きます。
 
-Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp` と打ちます。サーバーのほうからつなぎに行くので、ポートを開ける必要はありません。
+Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp` と打ちます。サーバー側から接続するので、ポートを開ける必要はありません。
 
 ## AI にどこまで任せるか
 
@@ -49,7 +49,7 @@ Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.ak
 | モード | AI がすること |
 |---|---|
 | 見るだけ | 調べるだけで、何も変えない |
-| 確認あり（標準） | 設定ファイルは変える。コンソールコマンドと危険な操作は、承認を待つ |
+| 確認あり（初期設定） | 設定ファイルは変える。コンソールコマンドと危険な操作は、承認を待つ |
 | 自動 | コマンドも実行する。危険な操作だけ、承認を待つ |
 | フルアクセス | 何でも確認なしで実行する |
 
@@ -67,9 +67,9 @@ craftmcp.aki.sh が保存するのは、メールアドレス、サーバーの�
 | `/craftmcp status` | つながっているか、今のモード |
 | `/craftmcp approve <ID>`、`deny <ID>` | 承認する、断る。チャットのボタンでもできる |
 | `/craftmcp backup [ワールド]` | ワールドを今すぐバックアップする |
-| `/craftmcp reload` | 設定を読み直す |
+| `/craftmcp reload` | 設定を再読み込みする |
 
-標準では OP が使えます。Velocity では、LuckPerms などで `craftmcp.approve` を付けた人が承認できます。
+初期設定では OP が使えます。Velocity では、LuckPerms などで `craftmcp.approve` を付けた人が承認できます。
 
 ## 設定
 
@@ -88,36 +88,36 @@ Paper では `plugins/CraftMCP/config.yml`、Velocity では `plugins/craftmcp/c
 | `world-backups.keep` | `5` | ワールドごとに残すバックアップの数 |
 | `world-backups.daily-at` | 空 | 毎日バックアップを取る時刻。例: `"04:00"` |
 
-## 安全のしくみ
+## 安全の仕組み
 
-- モード: 見るだけ・確認あり（標準）・自動・フルアクセス。ダッシュボードでサーバーごとに選べますが、上限はサーバー側の
-  `max-mode`（標準はフルアクセス）です。フルアクセスにするときは、もう一度本人確認をして、通知が届きます。
-- 承認: 危険なコマンド（op、stop、ban、fill、execute、権限プラグイン、CoreProtect の巻き戻しなど）とプラグインの導入は、`craftmcp.approve` を持つ人が
-  ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
-  承認待ちは Discord やメールで知らせることもできます。
-- 範囲: ファイルのツールが触れるのは `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。
-  サーバーフォルダーの外、リンクの先、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドを変えるのは
-  `restore_world` だけ、jar を変えるのは `install_plugin` だけで、どちらも承認が要ります。
-- 秘密の値: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
-- 変更前のバックアップ、回数制限、すべての操作の記録（`plugins/CraftMCP/audit.log`）。
+- **モード**: 任せる範囲を、サーバーごとにダッシュボードで選びます。選べる上限は、サーバー側の `max-mode` で決まります（初期設定は
+  フルアクセス）。フルアクセスにするときは、もう一度本人確認をし、メールで知らせます。
+- **承認**: 危険な操作は、`craftmcp.approve` の権限を持つ人が承認するまで実行しません。op、stop、ban、fill、execute などのコマンドと、
+  プラグインの導入がこれにあたります。承認待ちになったことを、Discord やメールで知らせることもできます。
+- **触れるファイル**: AI がファイルとして読み書きできるのは、`plugins/`、`config/`、`server.properties` などの設定ファイルだけです。サーバーの
+  フォルダーの外、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドの復元とプラグインの導入には専用のツールを使い、どちらも承認が必要です。
+- **パスワードなど**: パスワード、トークン、キー、Webhook は `<hidden:N>` という印に置き換えて AI に見せます。AI がファイルを書き換えても、
+  元の値は残ります。
+- **記録と控え**: 設定ファイルは、変える前のものを残します。AI の操作はすべて `plugins/CraftMCP/audit.log` に記録し、1 分間の回数にも上限が
+  あります。
 
 ## AI が使うツール
 
 | ツール | 内容 | 種類 |
 |---|---|---|
-| `server_status` | バージョン、TPS と処理時間、メモリ、ワールド、プラグイン | 閲覧 |
-| `performance` | 直近 100 tick の処理時間、GC、CPU、スレッド | 閲覧 |
-| `profile_server` | ラグの原因を探す。サーバースレッドを計測し、プラグインごと・処理の種類ごとの時間と重いメソッドを出す | 閲覧 |
-| `world_stats` | ワールドごとのエンティティとブロックエンティティの種類別の数、混んでいるチャンク、ラグに関わる設定 | 閲覧 |
+| `server_status` | バージョン、TPS、処理時間、メモリ、ワールド、プラグインを見る | 閲覧 |
+| `performance` | 直近 100 tick の処理時間、GC、CPU、スレッドを見る | 閲覧 |
+| `profile_server` | 重い原因を探す。プラグインや処理の種類ごとにかかった時間と、重いメソッドを出す | 閲覧 |
+| `world_stats` | ワールドごとに、エンティティの数、混んでいるチャンク、重さに関わる設定を見る | 閲覧 |
 | `world_settings` | ワールドごとのゲームルール、難易度、時刻、天気、スポーン地点、ワールドボーダー | 閲覧 |
 | `list_plugins` | プラグインの一覧。1 つを指定すると詳細、コマンド、使い方、権限 | 閲覧 |
 | `plugin_updates` | 入っているプラグインの新しい版を Modrinth で探す（送るのは jar のハッシュだけ） | 閲覧 |
-| `install_plugin` | Modrinth からプラグインを導入・更新（ハッシュを確認、古い jar は退避、再起動で反映） | 危険 |
-| `update_craftmcp` | CraftMCP 自身を GitHub のリリースから更新する（ハッシュを確認、再起動で反映） | 危険 |
+| `install_plugin` | Modrinth からプラグインを導入、更新する。ファイルが本物か確かめ、古い jar は残す。再起動で反映 | 危険 |
+| `update_craftmcp` | CraftMCP を GitHub のリリースから更新する。ファイルが本物か確かめる。再起動で反映 | 危険 |
 | `read_logs` | 最近のログ、エラーと警告（スタックトレース付き）、文字での検索 | 閲覧 |
 | `search_logs` | 過去数日分のログ（圧縮された `.log.gz` も）を検索 | 閲覧 |
-| `list_files`、`read_file` | 設定ファイル（秘密の値は伏せる） | 閲覧 |
-| `write_file` | 設定ファイルの書き換え（書く前にバックアップ、壊れた YAML・JSON は拒否） | 変更 |
+| `list_files`、`read_file` | 設定ファイルを見る。パスワードなどは隠す | 閲覧 |
+| `write_file` | 設定ファイルを書き換える。前のものは残し、書式が壊れた YAML と JSON は書き込まない | 変更 |
 | `list_backups`、`restore_backup` | 変更を元に戻す | 閲覧 / 変更 |
 | `list_players` | オンラインのプレイヤー | 閲覧 |
 | `player_info` | プレイヤー 1 人の詳細（オフラインでも）：最終ログイン、プレイ時間、OP、ホワイトリスト、BAN、位置、体力 | 閲覧 |
@@ -125,27 +125,27 @@ Paper では `plugins/CraftMCP/config.yml`、Velocity では `plugins/craftmcp/c
 | `player_inventory` | オンラインのプレイヤーの持ち物とエンダーチェスト | 閲覧 |
 | `message_players`、`give_item`、`teleport_player` | プレイヤーへのメッセージ、アイテムを渡す、テレポート | コマンド |
 | `moderate_player` | 警告、キック、BAN（期間つき・無期限）、BAN の解除 | コマンド（警告）/ 危険 |
-| `block_history` | CoreProtect があるとき：誰が、いつ、どこで、どのブロックを壊した・置いた・使ったか | 閲覧 |
-| `permissions` | LuckPerms があるとき：グループ、グループの権限とメンバー、プレイヤーのグループと権限の有無 | 閲覧 |
-| `backup_world`、`list_world_backups` | サーバーを動かしたままワールドを zip に（ワールドごとに新しい 5 個を残す。毎日自動でも取れる。S3 互換ストレージにもコピーできる） | 変更 / 閲覧 |
+| `block_history` | 誰が、いつ、どこで、どのブロックを壊したり置いたりしたか（CoreProtect が必要） | 閲覧 |
+| `permissions` | グループの権限とメンバー、プレイヤーのグループと権限（LuckPerms が必要） | 閲覧 |
+| `backup_world`、`list_world_backups` | サーバーを動かしたまま、ワールドをバックアップする。初期設定ではワールドごとに新しい 5 個を残す。毎日自動で取ることも、S3 互換のストレージにコピーすることもできる | 変更 / 閲覧 |
 | `restore_world`、`cancel_world_restore` | ワールド全体、または一部の範囲を、次の起動時にバックアップの状態へ戻す | 危険 / 変更 |
 | `world_rule` | 時刻と天気。難易度、ゲームルール、ワールドボーダー | コマンド / 危険 |
 | `run_command` | コンソールコマンドと、その結果 | コマンド / 危険 |
-| `schedule_command`、`list_scheduled`、`cancel_scheduled` | コマンドを後で・繰り返し実行。前もってプレイヤーに告知できる（再起動など） | コマンド / 危険 |
+| `schedule_command`、`list_scheduled`、`cancel_scheduled` | コマンドを決めた時間に、または繰り返し実行する。再起動などの前に、プレイヤーに知らせることもできる | コマンド / 危険 |
 
 Velocity では、プロキシそのものを 1 台のサーバーとしてつなぎます（裏のサーバーは、それぞれ Paper 版でつなぎます）。
-ファイル・ログ・バックアップのツールは同じで、ほかに次のツールがあります。
+ファイル、ログ、バックアップのツールは同じです。加えて、次のツールがあります。
 
 | ツール | 内容 | 種類 |
 |---|---|---|
-| `proxy_status` | プロキシのバージョン、メモリ、プレイヤー、裏のサーバーそれぞれの応答・バージョン・人数・遅延 | 閲覧 |
+| `proxy_status` | プロキシのバージョン、メモリ、プレイヤー、裏のサーバーそれぞれの応答、バージョン、人数、遅延 | 閲覧 |
 | `list_players` | プロキシ上のプレイヤーと、いるサーバー、ping、バージョン | 閲覧 |
 | `player_info` | プレイヤー 1 人のサーバー、接続、権限の有無 | 閲覧 |
 | `list_plugins` | プロキシのプラグイン。1 つを指定すると詳細と依存関係 | 閲覧 |
-| `plugin_updates`、`install_plugin` | プロキシのプラグインの新しい版を Modrinth で探す・導入する | 閲覧 / 危険 |
+| `plugin_updates`、`install_plugin` | プロキシのプラグインの新しい版を Modrinth で探す、導入する | 閲覧 / 危険 |
 | `permissions` | プロキシの LuckPerms | 閲覧 |
 | `run_command` | プロキシのコンソールコマンド（`glist`、`send` など）と、その結果 | コマンド / 危険 |
-| `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを後で・繰り返し実行 | コマンド / 危険 |
+| `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを決めた時間に、または繰り返し実行する | コマンド / 危険 |
 | `message_players`、`send_players`、`kick_player` | メッセージ、サーバー間でプレイヤーを移す、キック | コマンド / 危険 |
 
 Fabric と NeoForge（Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3）でも、Mod が Paper と同じツールを提供します。
@@ -160,17 +160,17 @@ Fabric と NeoForge（Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3）でも
 
 Node.js 22 以降が必要です。
 
-1. `cd relay && pnpm install && pnpm build` のあと `node relay/dist/main.js`。初回は `craftmcp-relay.json` に
-   2つのトークンを作り、どこに何を書くかを表示します。
-2. `plugins/CraftMCP/config.yml` の `relay.url`（例: `ws://127.0.0.1:8787/agent`）と `relay.token` を設定し、
-   `/craftmcp reload` のあと `/craftmcp status` で接続を確認します。
-3. AI クライアントに HTTP の MCP サーバーとして追加します: `http://127.0.0.1:8787/mcp`、ヘッダー
-   `Authorization: Bearer <clientToken>`。Claude Code の例:
+1. `cd relay && pnpm install && pnpm build` のあと `node relay/dist/main.js`。最初に起動したとき、
+   `craftmcp-relay.json` に 2 つのトークンを作り、どこに何を書くかを表示します。
+2. `plugins/CraftMCP/config.yml` の `relay.url`（例: `ws://127.0.0.1:8787/agent`）と `relay.token` を設定します。
+   `/craftmcp reload` と打ってから、`/craftmcp status` でつながったか確かめます。
+3. AI アプリに、HTTP の MCP サーバーとして `http://127.0.0.1:8787/mcp` を追加します。ヘッダーには
+   `Authorization: Bearer <clientToken>` を付けます。Claude Code では次のように打ちます。
    `claude mcp add --transport http craftmcp http://127.0.0.1:8787/mcp --header "Authorization: Bearer <clientToken>"`。
-   stdio にしか対応していないクライアントは、中継を `--stdio` 付きで起動します。
+   stdio にしか対応していないアプリでは、中継を `--stdio` 付きで起動します。
 
-公開版も同じコードを `--cloud` で起動したものです（PostgreSQL を使います。設定は `relay/Dockerfile` と
-`relay/src/cloud/settings.ts` を参照）。
+craftmcp.aki.sh も、同じコードを `--cloud` 付きで起動したものです。PostgreSQL を使います。設定は `relay/Dockerfile` と
+`relay/src/cloud/settings.ts` にあります。
 
 自分で動かす中継では、プラグインの設定の `mode`（`read`、`ask`、`auto`、`full`）で AI のモードを決めます。
 
