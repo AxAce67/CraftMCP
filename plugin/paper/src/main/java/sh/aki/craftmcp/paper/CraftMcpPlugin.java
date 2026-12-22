@@ -31,6 +31,7 @@ import sh.aki.craftmcp.paper.tools.BlockHistoryTool;
 import sh.aki.craftmcp.paper.tools.InventoryTool;
 import sh.aki.craftmcp.paper.tools.ProfileTool;
 import sh.aki.craftmcp.common.tools.WorldBackupTools;
+import sh.aki.craftmcp.paper.bstats.Metrics;
 import sh.aki.craftmcp.paper.tools.PaperWorldBackups;
 import sh.aki.craftmcp.paper.tools.CommandTool;
 import sh.aki.craftmcp.paper.tools.GameTools;
@@ -84,6 +85,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         cmd.setTabCompleter(this);
         getServer().getPluginManager().registerEvents(blockListener, this);
         start();
+        new Metrics(this, 36205);
     }
 
     @Override

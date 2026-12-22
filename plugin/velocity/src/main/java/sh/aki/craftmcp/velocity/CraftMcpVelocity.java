@@ -33,6 +33,7 @@ import sh.aki.craftmcp.common.tools.PermissionsTool;
 import sh.aki.craftmcp.common.tools.ScheduleTools;
 import sh.aki.craftmcp.common.tools.PluginUpdatesTool;
 import sh.aki.craftmcp.common.tools.SearchLogsTool;
+import sh.aki.craftmcp.velocity.bstats.Metrics;
 import sh.aki.craftmcp.velocity.tools.CommandTool;
 import sh.aki.craftmcp.velocity.tools.PlayerInfoTool;
 import sh.aki.craftmcp.velocity.tools.PlayersTool;
@@ -75,9 +76,11 @@ public final class CraftMcpVelocity implements CommandTool.Host {
     private Approvals approvals;
     private RelayClient relay;
     private Pairing pairing;
+    private final Metrics.Factory metrics;
 
     @Inject
-    public CraftMcpVelocity(ProxyServer proxy, org.slf4j.Logger logger, @DataDirectory Path dataDir) {
+    public CraftMcpVelocity(ProxyServer proxy, org.slf4j.Logger logger, @DataDirectory Path dataDir, Metrics.Factory metrics) {
+        this.metrics = metrics;
         this.proxy = proxy;
         this.dataDir = dataDir;
         this.log = julLogger(logger);
@@ -119,6 +122,7 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         proxy.getCommandManager().register(proxy.getCommandManager().metaBuilder("craftmcp").aliases("cmcp").plugin(this).build(),
                 new CraftMcpCommand());
         start();
+        metrics.make(this, 36206);
     }
 
     @Subscribe

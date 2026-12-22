@@ -183,6 +183,8 @@ Node.js 22 以降が必要です。
 | Fabric（Fabric API が必要） | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-Fabric-…+<Minecraft>` |
 | NeoForge | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-NeoForge-…+<Minecraft>` |
 
+Paper 版と Velocity 版は、サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします（Velocity では `config.txt` で `enabled=false`）。
+
 ## フォルダー構成
 
 | フォルダー | |
