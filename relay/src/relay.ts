@@ -80,16 +80,29 @@ export function createRelay(options: RelayOptions): Relay {
 
   const http = createServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
+  // Every socket needs an error listener: without one, a single broken connection ends the process.
+  wss.on('connection', (ws: WebSocket) => ws.on('error', () => ws.terminate()));
   http.on('upgrade', async (req, socket, head) => {
-    const url = new URL(req.url ?? '/', 'http://relay');
-    const open = options.sockets?.[url.pathname];
+    socket.on('error', () => socket.destroy());
+    let path: string;
+    try {
+      path = new URL(req.url ?? '/', 'http://relay').pathname;
+    } catch {
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      return;
+    }
+    const upgrade = (use: (ws: WebSocket) => void) => wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit('connection', ws, req);
+      use(ws);
+    });
+    const open = options.sockets?.[path];
     if (open) {
-      wss.handleUpgrade(req, socket, head, (ws) => open(ws, req));
+      upgrade((ws) => open(ws, req));
       return;
     }
     let identity = null;
     try {
-      identity = url.pathname === '/agent' ? await auth.agent(req) : null;
+      identity = path === '/agent' ? await auth.agent(req) : null;
     } catch (e) {
       log(`agent authentication failed: ${(e as Error).message}`);
       socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
@@ -101,7 +114,7 @@ export function createRelay(options: RelayOptions): Relay {
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, (ws) => registry.accept(ws, log, identity.owner, identity.name, identity.mode ?? null));
+    upgrade((ws) => registry.accept(ws, log, identity.owner, identity.name, identity.mode ?? null));
   });
 
   return {
