@@ -1,6 +1,6 @@
 いつも使っている AI に話しかけて、Minecraft サーバーの管理を頼めます。Claude、ChatGPT、Gemini、Cursor など、[MCP](https://modelcontextprotocol.io) に対応したアプリで使えます。
 
-AI はサーバーの中を調べ、許可した範囲で作業します。コンソールコマンドや危険な操作は、標準ではあなたが承認するまで実行しません。
+AI はサーバーの中を調べ、許可した範囲で作業します。コンソールコマンドや危険な操作は、初期設定ではあなたが承認するまで実行しません。
 
 ## できること
 
@@ -9,20 +9,20 @@ AI はサーバーの中を調べ、許可した範囲で作業します。コ�
 - 「今朝からサーバーが重い。原因を調べて」
 - 「古いプラグインを更新して」
 - 「描画距離を 12 に上げて」
-- 「昨日の夜、スポーンを壊したのはだれ？」
+- 「昨日の夜、スポーンを壊したのは誰？」
 - 「0, 0 の周りを昨日の状態に戻して」
 - 「朝 4 時に再起動して。10 分前にみんなに知らせて」
 - 「Alex が /home を使えないのはなぜ？」
 
 新しいプラグインは Modrinth から探します。設定ファイルは変える前のものを残すので、元に戻せます。ワールドのバックアップは、サーバーを動かしたまま取れます。Velocity のプロキシもつなげます。
 
-## はじめかた
+## はじめ方
 
 1. jar を `plugins/` に入れてサーバーを起動します。Fabric と NeoForge では、Minecraft のバージョンに合う jar を `mods/` に入れます（Fabric では Fabric API も入れます）。
 2. `/craftmcp pair` と打ち、出てきたリンクを開きます。Discord か、メールで届くコードでサインインします。
-3. AI アプリに、リモートの MCP サーバーとして `https://craftmcp.aki.sh/mcp` を足します。サインインの画面はアプリが開きます。
+3. AI アプリに、リモートの MCP サーバーとして `https://craftmcp.aki.sh/mcp` を追加します。サインインの画面はアプリが開きます。
 
-Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp` と打ちます。サーバーのほうからつなぎに行くので、ポートを開ける必要はありません。
+Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp` と打ちます。サーバー側から接続するので、ポートを開ける必要はありません。
 
 ## AI にどこまで任せるか
 
@@ -31,7 +31,7 @@ Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.ak
 | モード | AI がすること |
 |---|---|
 | 見るだけ | 調べるだけで、何も変えない |
-| 確認あり（標準） | 設定ファイルは変える。コンソールコマンドと危険な操作は、承認を待つ |
+| 確認あり（初期設定） | 設定ファイルは変える。コンソールコマンドと危険な操作は、承認を待つ |
 | 自動 | コマンドも実行する。危険な操作だけ、承認を待つ |
 | フルアクセス | 何でも確認なしで実行する |
 
@@ -49,9 +49,9 @@ craftmcp.aki.sh が保存するのは、メールアドレス、サーバーの�
 | `/craftmcp status` | つながっているか、今のモード |
 | `/craftmcp approve <ID>`、`deny <ID>` | 承認する、断る。チャットのボタンでもできる |
 | `/craftmcp backup [ワールド]` | ワールドを今すぐバックアップする |
-| `/craftmcp reload` | 設定を読み直す |
+| `/craftmcp reload` | 設定を再読み込みする |
 
-標準では OP が使えます。Velocity では、LuckPerms などで `craftmcp.approve` を付けた人が承認できます。
+初期設定では OP が使えます。Velocity では、LuckPerms などで `craftmcp.approve` を付けた人が承認できます。
 
 ## 動作環境
 
