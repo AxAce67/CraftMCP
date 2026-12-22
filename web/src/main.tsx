@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import './styles.css';
+import './errorTracking';
 import { I18nProvider, initialLang, loadLang } from './i18n';
 import { DashboardLayout, PublicLayout } from './components/layout';
 import Home from './pages/Home';

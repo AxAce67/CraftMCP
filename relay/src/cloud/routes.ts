@@ -20,6 +20,7 @@ import { AdminStats } from './admin.js';
 import { StatusSource } from './status.js';
 import type { ServerStore } from './servers.js';
 import type { CloudSettings } from './settings.js';
+import { reportError } from './errorTracking.js';
 
 interface Deps {
   settings: CloudSettings;
@@ -46,8 +47,21 @@ const FRESH_MS = 5 * 60_000;
 /** Paths the website (single-page app) answers. Anything else that asks for HTML gets its 404 page. */
 const PAGES = /^\/(|login|pair|consent|welcome|docs(\/[a-z-]+)?|download|status|terms|privacy|dashboard(\/.*)?)$/;
 
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
-  + "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const attr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const origin = (url: string) => new URL(url).origin;
+
+/** Analytics and error reporting are added only when the operator configures them. */
+function webPage({ sentryDsn, umami }: Pick<CloudSettings, 'sentryDsn' | 'umami'>, html: string) {
+  const tags = [
+    sentryDsn && `<meta name="sentry-dsn" content="${attr(sentryDsn)}" />`,
+    umami && `<script defer src="${attr(umami.src)}" data-website-id="${attr(umami.websiteId)}"></script>`,
+  ].filter(Boolean).join('\n    ');
+  const scripts = umami ? ` ${origin(umami.src)}` : '';
+  const connect = [umami && origin(umami.src), sentryDsn && origin(sentryDsn)].filter(Boolean).map((o) => ` ${o}`).join('');
+  const csp = `default-src 'self'; script-src 'self'${scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; `
+    + `font-src 'self'; connect-src 'self'${connect}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
+  return { html: html.replace('<!-- head-tags -->', tags), csp };
+}
 
 /** Serves a fetch-style handler from Express (GET only; used for metadata documents). */
 function fromFetch(handler: (request: Request) => Promise<Response>, origin: string) {
@@ -87,7 +101,10 @@ export function cloudRoutes(deps: Deps) {
   const user = (req: ExRequest) => (req as Authed).session.user;
   const wrap = (fn: (req: ExRequest, res: ExResponse) => Promise<unknown>) =>
     (req: ExRequest, res: ExResponse, next: NextFunction) => {
-      fn(req, res).catch(next);
+      fn(req, res).catch((e: unknown) => {
+        reportError(e);
+        next(e);
+      });
     };
 
   return (app: Express, registry: AgentRegistry) => {
@@ -703,6 +720,7 @@ export function cloudRoutes(deps: Deps) {
     const root = settings.webRoot;
     const index = root ? path.join(root, 'index.html') : '';
     if (root && fs.existsSync(index)) {
+      const page = webPage(settings, fs.readFileSync(index, 'utf8'));
       app.get('/account', (_req, res) => res.redirect(301, '/dashboard'));
       app.use('/assets', express.static(path.join(root, 'assets'), { immutable: true, maxAge: '365d' }), (_req, res) => {
         // Never cached, so a file missing for a moment (or from an older build) is not remembered by Cloudflare.
@@ -715,11 +733,11 @@ export function cloudRoutes(deps: Deps) {
           return;
         }
         res.status(PAGES.test(req.path) ? 200 : 404)
-          .set('content-security-policy', CSP)
+          .set('content-security-policy', page.csp)
           .set('x-frame-options', 'DENY')
           .set('referrer-policy', 'strict-origin-when-cross-origin')
           .set('cache-control', 'no-cache')
-          .sendFile(index);
+          .type('html').send(page.html);
       });
     } else {
       log('no website build found (set CRAFTMCP_WEB_ROOT); serving the API only');

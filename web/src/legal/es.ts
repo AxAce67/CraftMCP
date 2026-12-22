@@ -71,6 +71,7 @@ const es: LegalText = {
         'Llaves de acceso: la clave pública, su nombre y cuándo se añadió (las huellas, la cara y otros datos biométricos nunca salen de tu dispositivo ni se nos envían)',
         'Aceptación de los términos: qué versión aceptaste, cuándo y desde qué dirección IP',
         'Sesiones: una cookie de sesión, y la dirección IP y el navegador (user agent) desde los que iniciaste sesión',
+        'Uso del sitio y errores: páginas vistas, sitio de procedencia, tipo de dispositivo y navegador y país (Umami, sin cookies), y el detalle y lugar de los errores del sitio y los servidores (GlitchTip). Ambos funcionan en nuestros propios servidores y no se envía nada a servicios externos',
         'Servidores conectados: nombre, software del servidor y versión, cuándo se conectó por última vez, la lista de herramientas que ofrece y su token de conexión (guardado como hash)',
         'Apps de IA: el nombre de cada cliente de IA que autorizaste, la autorización y sus tokens de acceso',
         'Actividad: cuándo, en qué servidor, qué herramienta llamó qué IA, si funcionó y cuánto tardó',
@@ -98,7 +99,7 @@ const es: LegalText = {
         'Lo que llega a tu cliente de IA depende de lo que permitas en tu servidor. La información que llega a un cliente de IA se trata según la política de privacidad de ese proveedor.',
       ] },
       { title: 'Cookies', body: [
-        'Solo usamos una cookie que mantiene tu sesión iniciada y el almacenamiento de tu navegador para recordar tu idioma. No hay anuncios ni herramientas de analítica.',
+        'Solo usamos una cookie que mantiene tu sesión iniciada y el almacenamiento de tu navegador para recordar tu idioma. No hay anuncios. Las visitas se cuentan con Umami, que funciona en nuestro propio servidor y no usa cookies.',
       ] },
       { title: 'Seguridad', body: [
         'Todo el tráfico se cifra con HTTPS. Los tokens de conexión se guardan como hash, y el acceso administrativo a la base de datos solo se permite por vías restringidas. El plugin oculta los valores secretos, como contraseñas y tokens, antes de que nada llegue a la IA. De las llaves de acceso solo se guarda la clave pública.',

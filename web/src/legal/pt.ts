@@ -71,6 +71,7 @@ const pt: LegalText = {
         'Chaves de acesso: a chave pública, o nome e quando foi adicionada (digitais, rosto e outros dados biométricos nunca saem do seu dispositivo nem são enviados a nós)',
         'Aceite dos termos: qual versão você aceitou, quando e de qual endereço IP',
         'Sessões: um cookie de sessão, e o endereço IP e o navegador (user agent) usados para entrar',
+        'Uso do site e erros: páginas vistas, site de origem, tipo de dispositivo e navegador e país (Umami, sem cookies), e o detalhe e o local dos erros do site e dos servidores (GlitchTip). Ambos funcionam em nossos próprios servidores e nada é enviado a serviços externos',
         'Servidores conectados: nome, software do servidor e versão, quando se conectou pela última vez, a lista de ferramentas que oferece e o token de conexão (guardado como hash)',
         'Apps de IA: o nome de cada cliente de IA que você autorizou, a autorização e os tokens de acesso',
         'Atividade: quando, em qual servidor, qual ferramenta foi chamada por qual IA, se funcionou e quanto tempo levou',
@@ -98,7 +99,7 @@ const pt: LegalText = {
         'O que chega ao seu cliente de IA depende do que você permite no seu servidor. As informações que chegam a um cliente de IA são tratadas conforme a política de privacidade desse provedor.',
       ] },
       { title: 'Cookies', body: [
-        'Usamos apenas um cookie que mantém você conectado e o armazenamento do seu navegador para lembrar seu idioma. Não há anúncios nem ferramentas de análise.',
+        'Usamos apenas um cookie que mantém você conectado e o armazenamento do seu navegador para lembrar seu idioma. Não há anúncios. As visitas são contadas com o Umami, que funciona em nosso próprio servidor e não usa cookies.',
       ] },
       { title: 'Segurança', body: [
         'Todo o tráfego é criptografado com HTTPS. Os tokens de conexão são guardados como hash, e o acesso administrativo ao banco de dados só é permitido por caminhos restritos. O plugin oculta valores secretos, como senhas e tokens, antes que qualquer coisa chegue à IA. Das chaves de acesso, só a chave pública é guardada.',

@@ -71,6 +71,7 @@ const fr: LegalText = {
         'Clés d’accès : la clé publique, son nom et sa date d’ajout (les empreintes, le visage et les autres données biométriques ne quittent jamais votre appareil et ne nous sont jamais envoyés)',
         'Acceptation des conditions : la version acceptée, la date et l’adresse IP',
         'Sessions : un cookie de session, ainsi que l’adresse IP et le navigateur (user agent) depuis lesquels vous vous êtes connecté',
+        'Utilisation du site et erreurs : pages vues, site d’origine, type d’appareil et de navigateur et pays (Umami, sans cookies), ainsi que le détail et l’emplacement des erreurs du site et des serveurs (GlitchTip). Les deux fonctionnent sur nos propres serveurs et rien n’est envoyé à des services externes',
         'Serveurs connectés : nom, logiciel serveur et version, date de la dernière connexion, liste des outils proposés et jeton de connexion (stocké sous forme de hachage)',
         'Applications IA : le nom de chaque client IA que vous avez autorisé, l’autorisation et ses jetons d’accès',
         'Activité : quand, sur quel serveur, quel outil a été appelé par quelle IA, si l’appel a réussi et combien de temps il a pris',
@@ -98,7 +99,7 @@ const fr: LegalText = {
         'Ce qui parvient à votre client IA dépend de ce que vous autorisez sur votre serveur. Les informations qui parviennent à un client IA sont traitées selon la politique de confidentialité de ce fournisseur.',
       ] },
       { title: 'Cookies', body: [
-        'Nous utilisons uniquement un cookie qui vous garde connecté, et le stockage de votre navigateur pour mémoriser votre langue. Il n’y a ni publicité ni outil d’analyse d’audience.',
+        'Nous utilisons uniquement un cookie qui vous garde connecté, et le stockage de votre navigateur pour mémoriser votre langue. Il n’y a pas de publicité. Les visites sont comptées avec Umami, qui fonctionne sur notre propre serveur et n’utilise pas de cookies.',
       ] },
       { title: 'Sécurité', body: [
         'Tout le trafic est chiffré en HTTPS. Les jetons de connexion sont stockés sous forme de hachage, et l’accès administratif à la base de données n’est autorisé que par des chemins restreints. Le plugin masque les valeurs secrètes, comme les mots de passe et les jetons, avant que quoi que ce soit n’atteigne l’IA. Pour les clés d’accès, seule la clé publique est conservée.',

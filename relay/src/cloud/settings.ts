@@ -19,6 +19,8 @@ export interface CloudSettings {
   clientIpHeader?: string;
   /** The built website (web/dist). */
   webRoot?: string;
+  sentryDsn?: string;
+  umami?: { src: string; websiteId: string };
   /** GitHub repository (owner/name) whose releases the download page lists. */
   releasesRepo?: string;
   /** Accounts (verified email addresses, lower case) that see the site's own numbers, such as downloads. */
@@ -61,5 +63,9 @@ export function cloudSettings(env: NodeJS.ProcessEnv): CloudSettings {
     modrinthProject: env.CRAFTMCP_MODRINTH_PROJECT?.trim() || undefined,
     admins: (env.CRAFTMCP_ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
     webRoot: env.CRAFTMCP_WEB_ROOT?.trim() || fileURLToPath(new URL('../../../web/dist', import.meta.url)),
+    sentryDsn: env.SENTRY_DSN?.trim() || undefined,
+    umami: env.UMAMI_SRC?.trim() && env.UMAMI_WEBSITE_ID?.trim()
+      ? { src: env.UMAMI_SRC.trim(), websiteId: env.UMAMI_WEBSITE_ID.trim() }
+      : undefined,
   };
 }

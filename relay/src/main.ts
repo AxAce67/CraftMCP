@@ -16,6 +16,8 @@ if (cloud) {
   const { cloudSettings } = await import('./cloud/settings.js');
   const { startCloud } = await import('./cloud/index.js');
   const settings = cloudSettings(process.env);
+  const { startErrorTracking } = await import('./cloud/errorTracking.js');
+  await startErrorTracking(settings.sentryDsn);
   const started = await startCloud(settings, {
     host: process.env.CRAFTMCP_HOST ?? '0.0.0.0',
     port: Number(process.env.CRAFTMCP_PORT ?? 8787),

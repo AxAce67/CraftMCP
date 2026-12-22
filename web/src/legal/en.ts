@@ -71,6 +71,7 @@ const en: LegalText = {
         'Passkeys: the public key, its name and when it was added (fingerprints, faces and other biometrics never leave your device and are never sent to us)',
         'Agreement to the terms: which version you agreed to, when, and from which IP address',
         'Sessions: a session cookie, and the IP address and browser (user agent) you signed in from',
+        'Site usage and errors: pages viewed, referrer, device and browser type and country (Umami, no cookies), and the details and place of errors in the website and servers (GlitchTip). Both run on our own servers and nothing is sent to outside services',
         'Connected servers: name, server software and version, when it was last connected, the list of tools it offers, and its connection token (stored hashed)',
         'AI apps: the name of each AI client you allowed, the grant, and its access tokens',
         'Activity: when, on which server, which tool was called by which AI, whether it worked and how long it took',
@@ -98,7 +99,7 @@ const en: LegalText = {
         'What reaches your AI client depends on what you allow on your server. Information that reaches an AI client is handled under that provider’s privacy policy.',
       ] },
       { title: 'Cookies', body: [
-        'We only use a cookie that keeps you signed in, and your browser’s storage to remember your language. There are no ads and no analytics tools.',
+        'We only use a cookie that keeps you signed in, and your browser’s storage to remember your language. There are no ads. Page views are counted with Umami, which runs on our own server and uses no cookies.',
       ] },
       { title: 'Security', body: [
         'All traffic is encrypted with HTTPS. Connection tokens are stored hashed, and administrative access to the database is only allowed over restricted paths. The plugin hides secret values, such as passwords and tokens, before anything reaches the AI. For passkeys, only the public key is stored.',
