@@ -7,30 +7,104 @@
 
 A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur / Folia / Velocity / Fabric / NeoForge) safely
 
-[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/CraftMCP?include_prereleases&label=release)](https://github.com/AxAce67/CraftMCP/releases) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric%20%7C%20NeoForge-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 **English** | [日本語](README.ja.md)
 
 </div>
 
-Let AI assistants set up and manage Minecraft servers in plain language, safely. CraftMCP is an
-[MCP](https://modelcontextprotocol.io) server for any MCP client (Claude, ChatGPT, Gemini, Cursor, VS Code, ...)
-and a plugin that does the work on the server.
+Download: [CraftShelf](https://shelf.aki.sh/en/p/craftmcp) · [GitHub Releases](https://github.com/AxAce67/CraftMCP/releases) · [craftmcp.aki.sh](https://craftmcp.aki.sh/download)
 
-> Early development (all 5 stages in place): Paper and Velocity plugins, world backups and restores, the hosted relay
-> and dashboard at [craftmcp.aki.sh](https://craftmcp.aki.sh) (preview), and a relay you can run yourself.
+Ask the AI you already use to look after your Minecraft server. It works with Claude, ChatGPT, Gemini, Cursor and other apps that support [MCP](https://modelcontextprotocol.io).
 
-```
- AI client ── MCP ──> relay (TypeScript) ── WebSocket ──> CraftMCP plugin on Paper or Velocity
-```
+The AI looks around on your server and does the work, as far as you allow. By default, console commands and dangerous actions wait until you approve them.
 
-The plugin connects out to the relay, so the server needs no open port. It tells the relay which tools it has;
-the relay offers them to the AI.
+## What you can ask
 
-## What the AI can do
+For example:
 
-| Tool | | Level |
+- "The server has been lagging since this morning. Find out why."
+- "Update my old plugins."
+- "Raise the view distance to 12."
+- "Who broke the spawn last night?"
+- "Put the area around 0, 0 back to yesterday."
+- "Restart at 4 am and warn everyone 10 minutes before."
+- "Why can't Alex use /home?"
+
+New plugin versions come from Modrinth. The old config file is kept before each change, so you can undo it. Worlds are backed up while the server runs. Velocity proxies can be connected too.
+
+## Getting started
+
+1. Put the jar in `plugins/` and start the server. On Fabric and NeoForge, put the jar for your Minecraft version in `mods/` (on Fabric, add Fabric API too).
+2. Run `/craftmcp pair` and open the link it shows. Sign in with Discord or a code sent by email.
+3. In your AI app, add `https://craftmcp.aki.sh/mcp` as a remote MCP server. The app opens the sign-in page.
+
+In Claude Code, run `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`. Your server connects outwards, so you do not have to open a port.
+
+## How much the AI may do
+
+Choose one of four modes for each server on the [dashboard](https://craftmcp.aki.sh/dashboard).
+
+| Mode | What the AI does |
+|---|---|
+| Look only | Looks around and changes nothing |
+| Ask first (default) | Changes config files. Console commands and dangerous actions wait for approval |
+| Auto | Runs commands too. Only dangerous actions wait for approval |
+| Full access | Does everything without asking |
+
+Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. You can approve in the game's chat, in the console or on the dashboard. Without an answer within 90 seconds, nothing happens.
+
+Passwords and tokens in config files are hidden from the AI. Everything the AI does is recorded on your server.
+
+craftmcp.aki.sh stores your email address, your servers' names and versions, and which tool was used when. It does not store file contents, command output or your conversations. The record of used tools is deleted after 90 days. craftmcp.aki.sh is a free preview, and you can also run the relay yourself.
+
+## Commands and permissions
+
+| Command | |
+|---|---|
+| `/craftmcp pair` | Connect the server to your account |
+| `/craftmcp status` | Whether it is connected, and the current mode |
+| `/craftmcp approve <id>`, `deny <id>` | Approve or refuse. The buttons in chat do the same |
+| `/craftmcp backup [world]` | Back up worlds now |
+| `/craftmcp reload` | Read the settings again |
+
+By default operators can use these. On Velocity, people with `craftmcp.approve` from LuckPerms or a similar plugin can approve.
+
+## Configuration
+
+These are in `plugins/CraftMCP/config.yml` on Paper, `plugins/craftmcp/config.yml` on Velocity, and `config/craftmcp/config.yml` on Fabric
+and NeoForge, with comments. The ones you are most likely to change:
+
+| Option | Default | |
+|---|---|---|
+| `language` | `auto` | Language of the messages. `auto` is the language of each player's game |
+| `mode` | `ask` | The AI's mode (`read`, `ask`, `auto`, `full`). A choice on the dashboard comes first |
+| `max-mode` | `full` | The highest mode the dashboard can choose |
+| `calls-per-minute` | `60` | How many actions the AI can take per minute |
+| `files.allowed`, `files.denied` | | Where the AI can and cannot read and write |
+| `commands.dangerous` | | Commands that need approval |
+| `approval.timeout-seconds` | `90` | Seconds to wait for approval |
+| `world-backups.keep` | `5` | Backups kept for each world |
+| `world-backups.daily-at` | empty | Time for a daily backup, e.g. `"04:00"` |
+
+## Safety
+
+- Modes: look only, ask first (the default), auto, full access. Chosen per server on the dashboard, up to the
+  `max-mode` set on the server (`full` by default). Full access asks you to sign in again and sends a notification.
+- Approval: dangerous commands (op, stop, ban, fill, execute, permission plugins, CoreProtect rollbacks, ...) and plugin installs wait until someone with
+  `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
+  no. You can be told about waiting approvals on Discord or by email.
+- Scope: the file tools only touch config files in `plugins/`, `config/`, `server.properties` and similar.
+  Never outside the server folder, never through links, never jars or worlds, never CraftMCP's own settings.
+  Worlds only change through `restore_world`, and jars only through `install_plugin`, both with approval.
+- Secrets: passwords, tokens, keys and webhooks are shown as `<hidden:N>` and kept when the file is written.
+- Backups before every change, a rate limit, and an audit log of every call
+  (`plugins/CraftMCP/audit.log`).
+
+## The tools
+
+| Tool | | Kind |
 |---|---|---|
 | `server_status` | Version, TPS and tick time, memory, worlds, plugins | read |
 | `performance` | Tick times of the last 100 ticks, garbage collection, CPU, threads | read |
@@ -40,6 +114,7 @@ the relay offers them to the AI.
 | `list_plugins` | Installed plugins; for one plugin its details, commands, usage and permissions | read |
 | `plugin_updates` | Newer versions of the installed plugins on Modrinth (only the jars' hashes are sent) | read |
 | `install_plugin` | Install or update a plugin from Modrinth (hash checked, old jar moved aside, takes effect on restart) | dangerous |
+| `update_craftmcp` | Updates CraftMCP itself from its GitHub releases (hash checked, takes effect on restart) | dangerous |
 | `read_logs` | Recent log lines; errors and warnings with stack traces; text search | read |
 | `search_logs` | Search the logs of the last days, including archived `.log.gz` files | read |
 | `list_files`, `read_file` | Config files (secrets are hidden) | read |
@@ -62,7 +137,7 @@ the relay offers them to the AI.
 On Velocity, the proxy itself is connected as one server (pair each backend server with the Paper plugin).
 The file, log and backup tools are the same, plus:
 
-| Tool | | Level |
+| Tool | | Kind |
 |---|---|---|
 | `proxy_status` | Proxy version, memory, players; for each backend server whether it answers, its version, players and latency | read |
 | `list_players` | Players on the proxy with their server, ping and version | read |
@@ -78,45 +153,11 @@ On Fabric and NeoForge (Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3), the m
 mods in place of plugins (`list_mods`, `mod_updates`, `install_mod`). Where CoreProtect is not installed, including on the
 mods, `block_history` reads CraftMCP's own block log. See [Fabric and NeoForge servers](https://craftmcp.aki.sh/docs/fabric).
 
-## Safety
+## Running the relay yourself
 
-- **Modes**: look only, ask first (the default), auto, full access. Chosen per server on the dashboard, up to the
-  `max-mode` set on the server (`full` by default). Full access asks you to sign in again and sends a notification.
-- **Approval**: dangerous commands (op, stop, ban, fill, execute, permission plugins, CoreProtect rollbacks, ...) and plugin installs wait until someone with
-  `craftmcp.approve` clicks [Approve] in game or answers in the console, or you answer on the dashboard. No answer means
-  no. You can be told about waiting approvals on Discord or by email.
-- **Scope**: the file tools only touch config files in `plugins/`, `config/`, `server.properties` and similar.
-  Never outside the server folder, never through links, never jars or worlds, never CraftMCP's own settings.
-  Worlds only change through `restore_world`, and jars only through `install_plugin`, both with approval.
-- **Secrets**: passwords, tokens, keys and webhooks are shown as `<hidden:N>` and kept when the file is written.
-- **Backups** before every change, a **rate limit**, and an **audit log** of every call
-  (`plugins/CraftMCP/audit.log`).
-
-## Use it
-
-Requirements: Paper 1.20.6 – 26.x (or Purpur, Folia) or Velocity 3.4+ (including 4.x, which needs Java 25), Java 21+; or Fabric (with Fabric API) or NeoForge for Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 or 26.3 (26.x needs Java 25).
-Download `CraftMCP-Paper-*.jar` (on Velocity: `CraftMCP-Velocity-*.jar`) from
-[craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) or [Releases](https://github.com/AxAce67/CraftMCP/releases)
-and put it into `plugins/`, or build them with `./gradlew build` (into `plugin/*/build/libs/`). On Velocity the config is
-`plugins/craftmcp/config.yml`, and players need `craftmcp.approve` from a permission plugin such as LuckPerms to
-answer approvals (the console always can). On Fabric and NeoForge, put the jar for your Minecraft version
-(`CraftMCP-Fabric-<version>+<minecraft>.jar` with Fabric API, or `CraftMCP-NeoForge-<version>+<minecraft>.jar`) into
-`mods/`; the config is `config/craftmcp/config.yml`.
-
-### With the hosted relay (craftmcp.aki.sh)
-
-1. Run `/craftmcp pair` on the server (or in its console). It shows a code and a link.
-2. Open the link, sign in with Discord or an emailed code, and confirm. The server is now connected to your
-   account; `/craftmcp status` shows it.
-3. Add `https://craftmcp.aki.sh/mcp` to your AI client as a remote MCP server. It signs in with OAuth by itself.
-   For example, in Claude Code: `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`.
-
-The [dashboard](https://craftmcp.aki.sh/dashboard) shows your servers and their tools, what the AI did
-and which AI apps are connected. You can rename or remove a server and disconnect an app there.
-Servers can be grouped into projects such as production and testing, and each AI app can be limited to
-some projects (chosen when you allow it, or later on the dashboard).
-
-### With a relay you run yourself
+```
+ AI app ── MCP ──> relay ── WebSocket ──> CraftMCP on your server
+```
 
 Requires Node.js 22+.
 
@@ -133,6 +174,15 @@ The hosted relay is the same code started with `--cloud` (PostgreSQL, see `relay
 `relay/src/cloud/settings.ts` for its settings).
 
 With a relay you run yourself, set the mode with `mode` in the plugin config (`read`, `ask`, `auto` or `full`).
+
+## Requirements
+
+| Server | Versions | Java | Jar |
+|---|---|---|---|
+| Paper, Purpur, Folia | 1.20.6 to 26.3 | 21 or newer | `CraftMCP-Paper` |
+| Velocity | 3.4 or newer (4.x too) | 21 or newer (4.x: 25) | `CraftMCP-Velocity` |
+| Fabric (needs Fabric API) | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-Fabric-…+<minecraft>` |
+| NeoForge | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-NeoForge-…+<minecraft>` |
 
 ## Layout
 

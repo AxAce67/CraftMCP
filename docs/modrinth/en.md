@@ -1,0 +1,65 @@
+Ask the AI you already use to look after your Minecraft server. It works with Claude, ChatGPT, Gemini, Cursor and other apps that support [MCP](https://modelcontextprotocol.io).
+
+The AI looks around on your server and does the work, as far as you allow. By default, console commands and dangerous actions wait until you approve them.
+
+## What you can ask
+
+For example:
+
+- "The server has been lagging since this morning. Find out why."
+- "Update my old plugins."
+- "Raise the view distance to 12."
+- "Who broke the spawn last night?"
+- "Put the area around 0, 0 back to yesterday."
+- "Restart at 4 am and warn everyone 10 minutes before."
+- "Why can't Alex use /home?"
+
+New plugin versions come from Modrinth. The old config file is kept before each change, so you can undo it. Worlds are backed up while the server runs. Velocity proxies can be connected too.
+
+## Getting started
+
+1. Put the jar in `plugins/` and start the server. On Fabric and NeoForge, put the jar for your Minecraft version in `mods/` (on Fabric, add Fabric API too).
+2. Run `/craftmcp pair` and open the link it shows. Sign in with Discord or a code sent by email.
+3. In your AI app, add `https://craftmcp.aki.sh/mcp` as a remote MCP server. The app opens the sign-in page.
+
+In Claude Code, run `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`. Your server connects outwards, so you do not have to open a port.
+
+## How much the AI may do
+
+Choose one of four modes for each server on the [dashboard](https://craftmcp.aki.sh/dashboard).
+
+| Mode | What the AI does |
+|---|---|
+| Look only | Looks around and changes nothing |
+| Ask first (default) | Changes config files. Console commands and dangerous actions wait for approval |
+| Auto | Runs commands too. Only dangerous actions wait for approval |
+| Full access | Does everything without asking |
+
+Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. You can approve in the game's chat, in the console or on the dashboard. Without an answer within 90 seconds, nothing happens.
+
+Passwords and tokens in config files are hidden from the AI. Everything the AI does is recorded on your server.
+
+craftmcp.aki.sh stores your email address, your servers' names and versions, and which tool was used when. It does not store file contents, command output or your conversations. The record of used tools is deleted after 90 days. craftmcp.aki.sh is a free preview, and you can also run the relay yourself.
+
+## Commands
+
+| Command | |
+|---|---|
+| `/craftmcp pair` | Connect the server to your account |
+| `/craftmcp status` | Whether it is connected, and the current mode |
+| `/craftmcp approve <id>`, `deny <id>` | Approve or refuse. The buttons in chat do the same |
+| `/craftmcp backup [world]` | Back up worlds now |
+| `/craftmcp reload` | Read the settings again |
+
+By default operators can use these. On Velocity, people with `craftmcp.approve` from LuckPerms or a similar plugin can approve.
+
+## Requirements
+
+| Server | Versions | Java | Jar |
+|---|---|---|---|
+| Paper, Purpur, Folia | 1.20.6 to 26.3 | 21 or newer | `CraftMCP-Paper` |
+| Velocity | 3.4 or newer (4.x too) | 21 or newer (4.x: 25) | `CraftMCP-Velocity` |
+| Fabric (needs Fabric API) | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-Fabric-…+<minecraft>` |
+| NeoForge | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-NeoForge-…+<minecraft>` |
+
+The full guide is at [craftmcp.aki.sh/docs](https://craftmcp.aki.sh/docs). If something is wrong, please report it on [GitHub](https://github.com/AxAce67/CraftMCP/issues).

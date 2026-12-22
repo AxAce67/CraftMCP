@@ -7,30 +7,103 @@
 
 AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Paper / Purpur / Folia / Velocity / Fabric / NeoForge）の構築と管理を安全に任せられる、プラグインと MCP サーバー
 
-[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/CraftMCP?include_prereleases&label=release)](https://github.com/AxAce67/CraftMCP/releases) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric%20%7C%20NeoForge-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
 
 [English](README.md) | **日本語**
 
 </div>
 
-AI に話しかけるだけで、Minecraft サーバーの構築・設定・管理を安全に任せられるようにするプロジェクトです。
-MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cursor、VS Code など）からも使える
-[MCP](https://modelcontextprotocol.io) サーバーと、サーバー側で実際の作業をするプラグインでできています。
+ダウンロード: [CraftShelf](https://shelf.aki.sh/p/craftmcp) · [GitHub Releases](https://github.com/AxAce67/CraftMCP/releases) · [craftmcp.aki.sh](https://craftmcp.aki.sh/download)
 
-> 開発中です（全 5 段階がそろいました）。Paper と Velocity のプラグイン、ワールドのバックアップと巻き戻し、公開版の中継と
-> ダッシュボード [craftmcp.aki.sh](https://craftmcp.aki.sh)（お試し中）、自分で動かす中継ができています。
+いつも使っている AI に話しかけて、Minecraft サーバーの管理を頼めます。Claude、ChatGPT、Gemini、Cursor など、[MCP](https://modelcontextprotocol.io) に対応したアプリで使えます。
 
-```
- AI クライアント ── MCP ──> 中継（TypeScript） ── WebSocket ──> Paper・Velocity 上の CraftMCP プラグイン
-```
+AI はサーバーの中を調べ、許可した範囲で作業します。コンソールコマンドや危険な操作は、標準ではあなたが承認するまで実行しません。
 
-プラグインのほうから中継につなぐので、サーバー側のポート開放は不要です。プラグインは自分のツールを中継に伝え、
-中継がそれを AI に見せます。
+## できること
 
-## AI ができること
+たとえば、こんなふうに頼めます。
 
-| ツール | | レベル |
+- 「今朝からサーバーが重い。原因を調べて」
+- 「古いプラグインを更新して」
+- 「描画距離を 12 に上げて」
+- 「昨日の夜、スポーンを壊したのはだれ？」
+- 「0, 0 の周りを昨日の状態に戻して」
+- 「朝 4 時に再起動して。10 分前にみんなに知らせて」
+- 「Alex が /home を使えないのはなぜ？」
+
+新しいプラグインは Modrinth から探します。設定ファイルは変える前のものを残すので、元に戻せます。ワールドのバックアップは、サーバーを動かしたまま取れます。Velocity のプロキシもつなげます。
+
+## はじめかた
+
+1. jar を `plugins/` に入れてサーバーを起動します。Fabric と NeoForge では、Minecraft のバージョンに合う jar を `mods/` に入れます（Fabric では Fabric API も入れます）。
+2. `/craftmcp pair` と打ち、出てきたリンクを開きます。Discord か、メールで届くコードでサインインします。
+3. AI アプリに、リモートの MCP サーバーとして `https://craftmcp.aki.sh/mcp` を足します。サインインの画面はアプリが開きます。
+
+Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp` と打ちます。サーバーのほうからつなぎに行くので、ポートを開ける必要はありません。
+
+## AI にどこまで任せるか
+
+サーバーごとに、[ダッシュボード](https://craftmcp.aki.sh/dashboard)で 4 つから選びます。
+
+| モード | AI がすること |
+|---|---|
+| 見るだけ | 調べるだけで、何も変えない |
+| 確認あり（標準） | 設定ファイルは変える。コンソールコマンドと危険な操作は、承認を待つ |
+| 自動 | コマンドも実行する。危険な操作だけ、承認を待つ |
+| フルアクセス | 何でも確認なしで実行する |
+
+危険な操作は、op、stop、ban、fill、プラグインの導入、ワールドの復元などです。承認は、ゲームのチャット、コンソール、ダッシュボードのどれでもできます。90 秒以内に返事がなければ実行しません。
+
+設定ファイルにあるパスワードやトークンは、AI には隠します。AI の操作はすべてサーバーに記録します。
+
+craftmcp.aki.sh が保存するのは、メールアドレス、サーバーの名前とバージョン、どのツールをいつ使ったかです。ファイルの中身、コマンドの結果、AI との会話は保存しません。使った記録は 90 日で消えます。craftmcp.aki.sh はお試し中で、無料です。自分で中継を動かすこともできます。
+
+## コマンドと権限
+
+| コマンド | 内容 |
+|---|---|
+| `/craftmcp pair` | サーバーをアカウントにつなぐ |
+| `/craftmcp status` | つながっているか、今のモード |
+| `/craftmcp approve <ID>`、`deny <ID>` | 承認する、断る。チャットのボタンでもできる |
+| `/craftmcp backup [ワールド]` | ワールドを今すぐバックアップする |
+| `/craftmcp reload` | 設定を読み直す |
+
+標準では OP が使えます。Velocity では、LuckPerms などで `craftmcp.approve` を付けた人が承認できます。
+
+## 設定
+
+Paper では `plugins/CraftMCP/config.yml`、Velocity では `plugins/craftmcp/config.yml`、Fabric と NeoForge では `config/craftmcp/config.yml` にあります。
+ファイルの中に英語の説明も付いています。よく変えるものは次のとおりです。
+
+| 項目 | 初期設定 | 内容 |
+|---|---|---|
+| `language` | `auto` | メッセージの言語。`auto` はプレイヤーのゲームの言語 |
+| `mode` | `ask` | AI のモード（`read`、`ask`、`auto`、`full`）。ダッシュボードで選ぶと、そちらを使う |
+| `max-mode` | `full` | ダッシュボードで選べる一番上のモード |
+| `calls-per-minute` | `60` | 1 分間に AI が操作できる回数 |
+| `files.allowed`、`files.denied` | | AI が読み書きできる場所と、できない場所 |
+| `commands.dangerous` | | 承認が要るコマンド |
+| `approval.timeout-seconds` | `90` | 承認を待つ秒数 |
+| `world-backups.keep` | `5` | ワールドごとに残すバックアップの数 |
+| `world-backups.daily-at` | 空 | 毎日バックアップを取る時刻。例: `"04:00"` |
+
+## 安全のしくみ
+
+- モード: 見るだけ・確認あり（標準）・自動・フルアクセス。ダッシュボードでサーバーごとに選べますが、上限はサーバー側の
+  `max-mode`（標準はフルアクセス）です。フルアクセスにするときは、もう一度本人確認をして、通知が届きます。
+- 承認: 危険なコマンド（op、stop、ban、fill、execute、権限プラグイン、CoreProtect の巻き戻しなど）とプラグインの導入は、`craftmcp.approve` を持つ人が
+  ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
+  承認待ちは Discord やメールで知らせることもできます。
+- 範囲: ファイルのツールが触れるのは `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。
+  サーバーフォルダーの外、リンクの先、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドを変えるのは
+  `restore_world` だけ、jar を変えるのは `install_plugin` だけで、どちらも承認が要ります。
+- 秘密の値: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
+- 変更前のバックアップ、回数制限、すべての操作の記録（`plugins/CraftMCP/audit.log`）。
+
+## AI が使うツール
+
+| ツール | 内容 | 種類 |
 |---|---|---|
 | `server_status` | バージョン、TPS と処理時間、メモリ、ワールド、プラグイン | 閲覧 |
 | `performance` | 直近 100 tick の処理時間、GC、CPU、スレッド | 閲覧 |
@@ -40,6 +113,7 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 | `list_plugins` | プラグインの一覧。1 つを指定すると詳細、コマンド、使い方、権限 | 閲覧 |
 | `plugin_updates` | 入っているプラグインの新しい版を Modrinth で探す（送るのは jar のハッシュだけ） | 閲覧 |
 | `install_plugin` | Modrinth からプラグインを導入・更新（ハッシュを確認、古い jar は退避、再起動で反映） | 危険 |
+| `update_craftmcp` | CraftMCP 自身を GitHub のリリースから更新する（ハッシュを確認、再起動で反映） | 危険 |
 | `read_logs` | 最近のログ、エラーと警告（スタックトレース付き）、文字での検索 | 閲覧 |
 | `search_logs` | 過去数日分のログ（圧縮された `.log.gz` も）を検索 | 閲覧 |
 | `list_files`、`read_file` | 設定ファイル（秘密の値は伏せる） | 閲覧 |
@@ -62,7 +136,7 @@ MCP に対応したどの AI クライアント（Claude、ChatGPT、Gemini、Cu
 Velocity では、プロキシそのものを 1 台のサーバーとしてつなぎます（裏のサーバーは、それぞれ Paper 版でつなぎます）。
 ファイル・ログ・バックアップのツールは同じで、ほかに次のツールがあります。
 
-| ツール | | レベル |
+| ツール | 内容 | 種類 |
 |---|---|---|
 | `proxy_status` | プロキシのバージョン、メモリ、プレイヤー、裏のサーバーそれぞれの応答・バージョン・人数・遅延 | 閲覧 |
 | `list_players` | プロキシ上のプレイヤーと、いるサーバー、ping、バージョン | 閲覧 |
@@ -78,43 +152,11 @@ Fabric と NeoForge（Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3）でも
 プラグインの代わりに Mod を扱います（`list_mods`、`mod_updates`、`install_mod`）。CoreProtect がないサーバー（Mod 版を含む）では、
 `block_history` は CraftMCP 自身のブロックログを読みます。[Fabric・NeoForge サーバー](https://craftmcp.aki.sh/docs/fabric)を参照してください。
 
-## 安全のしくみ
+## 自分で中継を動かす
 
-- **モード**: 見るだけ・確認あり（標準）・自動・フルアクセス。ダッシュボードでサーバーごとに選べますが、上限はサーバー側の
-  `max-mode`（標準はフルアクセス）です。フルアクセスにするときは、もう一度本人確認をして、通知が届きます。
-- **承認**: 危険なコマンド（op、stop、ban、fill、execute、権限プラグイン、CoreProtect の巻き戻しなど）とプラグインの導入は、`craftmcp.approve` を持つ人が
-  ゲーム内の [承認] を押すか、コンソールかダッシュボードで答えるまで実行しません。返事がなければ実行しません。
-  承認待ちは Discord やメールで知らせることもできます。
-- **範囲**: ファイルのツールが触れるのは `plugins/`、`config/`、`server.properties` などの設定ファイルだけ。
-  サーバーフォルダーの外、リンクの先、jar、ワールド、CraftMCP 自身の設定には触れません。ワールドを変えるのは
-  `restore_world` だけ、jar を変えるのは `install_plugin` だけで、どちらも承認が要ります。
-- **秘密の値**: パスワード、トークン、キー、Webhook は `<hidden:N>` と表示し、書き戻すときは元の値を保ちます。
-- 変更前の**バックアップ**、**回数制限**、すべての操作の**記録**（`plugins/CraftMCP/audit.log`）。
-
-## 使い方
-
-必要なもの: Paper 1.20.6〜26.x（または Purpur、Folia）か Velocity 3.4 以降（4.x を含む。4.x は Java 25）、Java 21 以降。または Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3 の Fabric（Fabric API が必要）か NeoForge（26.x は Java 25）。
-[craftmcp.aki.sh/download](https://craftmcp.aki.sh/download) か [Releases](https://github.com/AxAce67/CraftMCP/releases)
-から `CraftMCP-Paper-*.jar`（Velocity は `CraftMCP-Velocity-*.jar`）をダウンロードし、`plugins/` に入れます。
-`./gradlew build` で作ることもできます（`plugin/*/build/libs/` にできます）。Velocity の設定は
-`plugins/craftmcp/config.yml` です。Velocity のプレイヤーに承認させるには、権限プラグイン（LuckPerms など）で
-`craftmcp.approve` を与えます（コンソールはいつでも答えられます）。Fabric と NeoForge では、Minecraft のバージョンに合う jar
-（Fabric API と一緒に `CraftMCP-Fabric-<バージョン>+<Minecraft>.jar`、または `CraftMCP-NeoForge-<バージョン>+<Minecraft>.jar`）を
-`mods/` に入れます。設定は `config/craftmcp/config.yml` です。
-
-### 公開版の中継（craftmcp.aki.sh）を使う
-
-1. サーバーで（またはコンソールで）`/craftmcp pair` を実行します。コードとリンクが表示されます。
-2. リンクを開き、Discord かメールのコードでサインインして確認します。これでサーバーがアカウントにつながり、
-   `/craftmcp status` に表示されます。
-3. AI クライアントに `https://craftmcp.aki.sh/mcp` をリモートの MCP サーバーとして追加します。サインイン（OAuth）は
-   クライアントが自分で進めます。Claude Code の例: `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`
-
-[ダッシュボード](https://craftmcp.aki.sh/dashboard)では、つないだサーバーとツール、AI が行った操作、接続中の AI アプリを確認できます。
-サーバーの名前の変更や解除、AI アプリの接続解除もここで行えます。サーバーは「本番」「テスト用」のような
-プロジェクトにまとめられ、AI アプリごとに使えるプロジェクトを絞れます（許可するときか、ダッシュボードで選びます）。
-
-### 自分で中継を動かす
+```
+ AI アプリ ── MCP ──> 中継 ── WebSocket ──> サーバーの CraftMCP
+```
 
 Node.js 22 以降が必要です。
 
@@ -131,6 +173,15 @@ Node.js 22 以降が必要です。
 `relay/src/cloud/settings.ts` を参照）。
 
 自分で動かす中継では、プラグインの設定の `mode`（`read`、`ask`、`auto`、`full`）で AI のモードを決めます。
+
+## 動作環境
+
+| サーバー | バージョン | Java | jar |
+|---|---|---|---|
+| Paper、Purpur、Folia | 1.20.6〜26.3 | 21 以降 | `CraftMCP-Paper` |
+| Velocity | 3.4 以降（4.x も可） | 21 以降（4.x は 25） | `CraftMCP-Velocity` |
+| Fabric（Fabric API が必要） | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-Fabric-…+<Minecraft>` |
+| NeoForge | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-NeoForge-…+<Minecraft>` |
 
 ## フォルダー構成
 
