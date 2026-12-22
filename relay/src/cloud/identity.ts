@@ -52,7 +52,7 @@ export function createIdentity(settings: CloudSettings, db: Pool, log: (m: strin
           after: async (user, ctx) => {
             const before = ctx?.context.session?.user.email;
             if (!before || !user.email || before.toLowerCase() === user.email.toLowerCase()) return;
-            await mail(before, mails.emailChanged(requestLang(ctx?.headers ?? ctx?.request?.headers), settings.publicUrl, before, user.email)).catch((e) => log(`could not tell ${before} about the email change: ${(e as Error).message}`));
+            await mail(before, mails.emailChanged(requestLang(ctx?.headers ?? ctx?.request?.headers), settings.publicUrl, before, user.email)).catch((e) => log(`could not tell the old address of user ${user.id} about the email change: ${(e as Error).message}`));
             log(`user ${user.id} changed their email address`);
           },
         },

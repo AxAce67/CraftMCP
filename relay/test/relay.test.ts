@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { connect } from 'node:net';
 import WebSocket from 'ws';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.js';
@@ -75,7 +76,28 @@ async function client(token = CLIENT, legacy = false): Promise<AnyClient> {
 
 const text = (r: { content: unknown }) => (r.content as { text: string }[])[0].text;
 
+/** Opens a raw connection asking for a WebSocket, sends bytes once it answers, and hangs up. */
+const raw = (path: string, headers = '', then?: Buffer) => new Promise<string>((resolve) => {
+  let answer = '';
+  const s = connect(port, '127.0.0.1', () => s.write(`GET ${path} HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n`
+    + `Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n${headers}\r\n`));
+  s.on('error', () => {});
+  s.on('data', (d) => {
+    if (!answer && then) s.write(then);
+    answer += d.toString('latin1');
+  });
+  s.on('close', () => resolve(answer));
+  setTimeout(() => s.destroy(), 1000);
+});
+
 describe('relay', () => {
+  // An unhandled error here would fail the whole test run, as it would end the relay.
+  it('survives broken connections', async () => {
+    expect(await raw('//')).toContain('400');
+    expect(await raw('/agent', `Authorization: Bearer ${AGENT}\r\n`, Buffer.from([0xff, 0x80, 0, 0, 0, 0]))).toContain('101');
+    expect((await fetch(`http://127.0.0.1:${port}/health`)).status).toBe(200);
+  });
+
   it('lets running calls finish when it closes, and idle servers go at once', async () => {
     const busy = await agent('busy', [tool('silent')]);
     const idle = await agent('idle');
