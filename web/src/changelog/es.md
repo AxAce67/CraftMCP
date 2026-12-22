@@ -1,3 +1,12 @@
+## 0.4.5
+
+- Corregido: algunas formas de escribir un comando de consola esquivaban la comprobación que pide tu aprobación o rechaza el comando. Los comandos programados se comprueban igual y no se ejecutan en el modo Solo mirar.
+- Corregido: algunas contraseñas, tokens y direcciones de webhook de los archivos de configuración no se ocultaban a la IA.
+- Corregido: la copia de seguridad de un mundo ahora avisa si no pudo leer algún archivo, y al borrar copias antiguas solo se eliminan las creadas por CraftMCP.
+- Corregido: si la restauración de una zona falla a medias, el mundo vuelve a como estaba. También se restauran los chunks grandes guardados en archivos propios.
+- Corregido: una conexión defectuosa podía detener el relay para todos. Si usas tu propio relay, actualízalo.
+- Las versiones de Paper y Velocity envían estadísticas de uso anónimas a bStats. Se desactiva en `plugins/bStats/config.yml` (en Velocity, `config.txt`).
+
 ## 0.4.4
 
 - Corregido: en Paper 26.1 y posteriores, las copias de seguridad del mundo solo guardaban el terreno del Overworld. Desde 26.1, el Nether, el End, `level.dat` y los datos de los jugadores están dentro de la carpeta del mundo y quedaban fuera, así que una restauración no los recuperaba. Ahora toda la carpeta del mundo se guarda y se restaura de una vez, y la restauración de una zona indica su dimensión (p. ej. `world_nether`).

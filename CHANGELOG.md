@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.5
+
+- Fixed: some ways of writing a console command got past the check that asks for your approval or refuses the command. Scheduled commands are checked the same way, and do not run in Look only.
+- Fixed: some passwords, tokens and webhook addresses in config files were not hidden from the AI.
+- Fixed: a world backup now says when it could not read some files, and only backups made by CraftMCP are deleted when old ones are cleared.
+- Fixed: when restoring an area of a world failed halfway, the world is put back as it was. Large chunks stored in their own files are restored too.
+- Fixed: a broken connection could stop the relay for everyone. If you run your own relay, update it.
+- The Paper and Velocity versions send anonymous usage statistics to bStats. Turn it off in `plugins/bStats/config.yml` (on Velocity, `config.txt`).
+
 ## 0.4.4
 
 - Fixed: on Paper 26.1 and newer, world backups held only the overworld's terrain. From 26.1 the nether, the end, `level.dat` and the player data are inside the world folder, and they were left out, so a restore did not bring them back. Now the whole world folder is backed up and restored as one, and an area restore takes the dimension it is in (e.g. `world_nether`).
