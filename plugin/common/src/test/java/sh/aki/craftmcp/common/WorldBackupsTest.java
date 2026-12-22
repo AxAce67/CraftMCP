@@ -56,4 +56,22 @@ class WorldBackupsTest {
         assertEquals(List.of("world-20210101-000000.zip"), b.backup(world, "world").removed());
         assertTrue(Files.exists(b.dir().resolve("world-20200101-000000.zip")));
     }
+
+    @Test
+    void saysWhatItCouldNotRead() throws Exception {
+        Path world = root.resolve("world");
+        Files.createDirectories(world);
+        Files.writeString(world.resolve("level.dat"), "level");
+        Path locked = Files.writeString(world.resolve("r.0.0.mca"), "region");
+        org.junit.jupiter.api.Assumptions.assumeTrue(locked.toFile().setReadable(false) && !Files.isReadable(locked));
+        WorldBackups b = new WorldBackups(root.resolve("backups/worlds"), 1);
+        Files.createDirectories(b.dir());
+        Files.writeString(b.dir().resolve("world-20200101-000000.zip"), "");
+        WorldBackups.Made made = b.backup(world, "world");
+        assertEquals(List.of("r.0.0.mca"), made.unreadable());
+        assertEquals(List.of(), made.removed(), "the last complete backup stays");
+        try (ZipFile z = new ZipFile(made.zip().toFile())) {
+            assertEquals(1, z.size());
+        }
+    }
 }

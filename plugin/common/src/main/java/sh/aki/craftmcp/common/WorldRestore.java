@@ -41,6 +41,8 @@ public final class WorldRestore {
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final Pattern REGION = Pattern.compile("(?:.*/)?(?:region|entities|poi)/r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
+    /** A chunk too large for its region file has a file of its own, named after the chunk. */
+    private static final Pattern LARGE_CHUNK = Pattern.compile("(?:.*/)?(?:region|entities|poi)/c\\.(-?\\d+)\\.(-?\\d+)\\.mcc");
     private static final int MAX_REGIONS = 64;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -99,8 +101,7 @@ public final class WorldRestore {
                 }
                 inside = rel.substring(within.length() + 1);
             }
-            Matcher m = REGION.matcher(inside);
-            return m.matches() && regions().contains(m.group(1) + "." + m.group(2));
+            return inArea(inside, regions());
         }
 
         @Override
@@ -232,7 +233,7 @@ public final class WorldRestore {
                 lines.add("Restored " + (p.area() == null ? restoreWhole(p, stamp) : restoreArea(p, stamp)));
             } catch (IOException | RuntimeException e) {
                 lines.add("Could not restore " + p.world() + " from " + p.zip() + ": " + e.getMessage()
-                        + ". The world was left as it was.");
+                        + (e instanceof HalfDone ? "" : ". The world was left as it was."));
             }
         }
         try {
@@ -284,10 +285,43 @@ public final class WorldRestore {
                 + (kept == null ? "" : "; the world as it was is in " + root.relativize(kept).toString().replace('\\', '/'));
     }
 
+    /** An area restore failed, and so did putting back what it had already changed. */
+    private static final class HalfDone extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        HalfDone(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     private String restoreArea(Plan p, String stamp) throws IOException {
-        Path zip = backupFile(p.zip());
         Path dir = worldDir(p);
         Path kept = keepSlot(p, stamp);
+        List<String> touched = new ArrayList<>();
+        try {
+            return restoreArea(p, dir, kept, touched);
+        } catch (IOException | RuntimeException e) {
+            for (String rel : touched) {
+                try {
+                    if (Files.exists(kept.resolve(rel))) {
+                        Files.copy(kept.resolve(rel), dir.resolve(rel), StandardCopyOption.REPLACE_EXISTING);
+                    } else if (Files.isRegularFile(dir.resolve(rel))) {
+                        Files.delete(dir.resolve(rel));
+                    }
+                } catch (IOException again) {
+                    e.addSuppressed(again);
+                    throw new HalfDone(e.getMessage() + ". Part of the area was already replaced and could not be put back ("
+                            + again.getMessage() + "); the files as they were are in "
+                            + root.relativize(kept).toString().replace('\\', '/'), e);
+                }
+            }
+            throw e;
+        }
+    }
+
+    /** {@code touched} gets every file that is about to change, once its old version is kept. */
+    private String restoreArea(Plan p, Path dir, Path kept, List<String> touched) throws IOException {
+        Path zip = backupFile(p.zip());
         Set<String> fromBackup = new HashSet<>();
         int put = 0;
         int removed = 0;
@@ -301,8 +335,9 @@ public final class WorldRestore {
                 }
                 fromBackup.add(rel);
                 keep(dir, kept, rel);
+                touched.add(rel);
                 extract(z, entry, dir, rel);
-                put++;
+                put += rel.endsWith(".mca") ? 1 : 0;
             }
         }
         // Region files that exist now but not in the backup: that land was not generated yet, so it goes too.
@@ -315,8 +350,9 @@ public final class WorldRestore {
             }
             for (String rel : now) {
                 keep(dir, kept, rel);
+                touched.add(rel);
                 Files.delete(dir.resolve(rel));
-                removed++;
+                removed += rel.endsWith(".mca") ? 1 : 0;
             }
         }
         return p.world() + " " + p.area() + " from " + p.zip() + " (" + put + " region files put back"
@@ -388,7 +424,12 @@ public final class WorldRestore {
 
     static boolean inArea(String rel, Set<String> regions) {
         Matcher m = REGION.matcher(rel);
-        return m.matches() && regions.contains(m.group(1) + "." + m.group(2));
+        if (m.matches()) {
+            return regions.contains(m.group(1) + "." + m.group(2));
+        }
+        Matcher c = LARGE_CHUNK.matcher(rel);
+        return c.matches() && regions.contains(Math.floorDiv(Integer.parseInt(c.group(1)), 32) + "."
+                + Math.floorDiv(Integer.parseInt(c.group(2)), 32));
     }
 
     /** Writes one entry below dir, refusing names that would land outside it. */

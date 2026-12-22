@@ -42,7 +42,8 @@ public abstract class WorldBackupTools {
     private final WorldBackups backups;
     private final WorldRestore restore;
     private final Path root;
-    private final AtomicBoolean running = new AtomicBoolean();
+    /** One for the server, not per instance: /craftmcp reload makes a new instance while a backup may still run. */
+    private static final AtomicBoolean RUNNING = new AtomicBoolean();
     private ScheduledExecutorService daily;
     private final ObjectStore storage;
     private final int storageKeep;
@@ -73,7 +74,8 @@ public abstract class WorldBackupTools {
         String name = m.zip().getFileName().toString();
         try {
             String key = storage.put(m.zip(), name);
-            List<String> gone = storage.prune(name.replaceAll("\\d{8}-\\d{6}\\.zip$", ""), storageKeep);
+            List<String> gone = m.unreadable().isEmpty()
+                    ? storage.prune(name.replaceAll("\\d{8}-\\d{6}\\.zip$", ""), storageKeep) : List.of();
             StringBuilder s = new StringBuilder("  copied to s3://").append(storage.config().bucket()).append('/').append(key).append('\n');
             gone.forEach(g -> s.append("  removed the old copy ").append(g).append('\n'));
             return s.toString();
@@ -169,7 +171,7 @@ public abstract class WorldBackupTools {
 
     /** Backs up worlds now: the ones named, or all when the list is empty. */
     public CompletableFuture<ToolResult> backupNow(List<String> only) {
-        if (!running.compareAndSet(false, true)) {
+        if (!RUNNING.compareAndSet(false, true)) {
             return CompletableFuture.completedFuture(ToolResult.error("A backup is already running."));
         }
         return pause(only).thenCompose(paused -> {
@@ -186,6 +188,12 @@ public abstract class WorldBackupTools {
                                 .append(root.relativize(m.zip()).toString().replace('\\', '/')).append(" (")
                                 .append(WorldBackups.human(m.bytes())).append(", ").append(m.files()).append(" files)\n");
                         m.removed().forEach(r -> s.append("  removed the old backup ").append(r).append('\n'));
+                        if (!m.unreadable().isEmpty()) {
+                            failed = true;
+                            s.append("  NOT COMPLETE: ").append(m.unreadable().size()).append(" files could not be read and are not in it: ")
+                                    .append(String.join(", ", m.unreadable().subList(0, Math.min(10, m.unreadable().size()))))
+                                    .append(m.unreadable().size() > 10 ? ", ..." : "").append(". Older backups were kept. Try again.\n");
+                        }
                         s.append(upload(m, w.name()));
                     } catch (IOException e) {
                         failed = true;
@@ -195,7 +203,7 @@ public abstract class WorldBackupTools {
                 s.append(note());
                 return failed ? ToolResult.error(s.toString().strip()) : ToolResult.ok(s.toString().strip());
             }).whenComplete((r, e) -> resume(paused));
-        }).whenComplete((r, e) -> running.set(false));
+        }).whenComplete((r, e) -> RUNNING.set(false));
     }
 
     private final class Backup extends SimpleTool {

@@ -250,6 +250,7 @@ public final class ModCore {
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), ModCore::checkConfig));
         Guard guard = new Guard(settings.mode(), settings.maxMode(), settings.perMinute(), approvals,
                 new AuditLog(dataDir.resolve("audit.log"), log));
+        schedule.allowedWhen(() -> guard.mode().allows(sh.aki.craftmcp.common.Level.COMMAND));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
         relay.start();
         log.info("CraftMCP " + version + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");

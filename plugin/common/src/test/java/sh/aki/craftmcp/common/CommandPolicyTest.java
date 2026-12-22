@@ -41,4 +41,17 @@ class CommandPolicyTest {
         assertFalse(empty.isDangerous("say hi"));
         assertFalse(empty.isDangerous("velocity version"));
     }
+
+    /** What the server would run is what is judged, whatever stands before the command. */
+    @Test
+    void spacesAndSlashesHideNothing() {
+        for (String c : new String[]{"/ op x", "/ minecraft:op x", " / stop", "/ / op x", "/\top x", "op\tx", "op\u00a0x",
+                "\u00a0op x", "/\nstop", "// op x", "/ co  rollback u:x", "co\trollback u:x"}) {
+            assertTrue(policy.isDangerous(c), c);
+        }
+        assertEquals("op x", CommandPolicy.clean("/ / op x "));
+        assertEquals("//set stone", CommandPolicy.clean(" //set stone"));
+        assertEquals("say a  b", CommandPolicy.clean("/say a  b"));
+        assertFalse(policy.isDangerous("/ say hi"));
+    }
 }

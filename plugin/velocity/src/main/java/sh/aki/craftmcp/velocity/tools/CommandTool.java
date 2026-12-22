@@ -51,7 +51,7 @@ public final class CommandTool extends SimpleTool {
     @Override
     public Level level(JsonObject args) {
         String command = Schema.string(args, "command", "");
-        if (command.isBlank()) {
+        if (CommandPolicy.clean(command).isEmpty()) {
             throw new IllegalArgumentException("command is empty");
         }
         return policy.isDangerous(command) ? Level.DANGEROUS : Level.COMMAND;
@@ -59,7 +59,7 @@ public final class CommandTool extends SimpleTool {
 
     @Override
     public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
-        String command = stripSlash(Schema.string(args, "command", ""));
+        String command = CommandPolicy.clean(Schema.string(args, "command", ""));
         List<String> output = Collections.synchronizedList(new ArrayList<>());
         CommandSource source = new Recorder(c -> output.add(PlainTextComponentSerializer.plainText()
                 .serialize(GlobalTranslator.render(c, Locale.ENGLISH))));
@@ -80,11 +80,6 @@ public final class CommandTool extends SimpleTool {
             }, outputMillis);
         });
         return result;
-    }
-
-    private static String stripSlash(String c) {
-        String s = c.strip();
-        return s.startsWith("/") ? s.substring(1) : s;
     }
 
     /** Acts like the console: may do anything, and keeps what it is told. */

@@ -2,6 +2,7 @@ package sh.aki.craftmcp.common.tools;
 
 import com.google.gson.JsonObject;
 import sh.aki.craftmcp.common.CallContext;
+import sh.aki.craftmcp.common.CommandPolicy;
 import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.Schema;
 import sh.aki.craftmcp.common.Tool;
@@ -19,6 +20,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
@@ -71,6 +73,8 @@ public final class ScheduleTools {
         this.store = store;
         load();
     }
+
+    private volatile BooleanSupplier allowed = () -> true;
 
     private static final com.google.gson.Gson GSON = new com.google.gson.Gson();
 
@@ -131,13 +135,18 @@ public final class ScheduleTools {
         return List.of(new Schedule(), new ListJobs(), new Cancel());
     }
 
+    /** Asked when a job comes due: whether the server's mode still lets a command run. */
+    public void allowedWhen(BooleanSupplier allowed) {
+        this.allowed = allowed;
+    }
+
     public void shutdown() {
         timer.shutdownNow();
         jobs.clear();
     }
 
     private static String commandOf(JsonObject args) {
-        String c = Schema.string(args, "command", "").strip();
+        String c = CommandPolicy.clean(Schema.string(args, "command", ""));
         if (c.isEmpty()) {
             throw new IllegalArgumentException("command is empty");
         }
@@ -162,7 +171,11 @@ public final class ScheduleTools {
                 if (at >= 0) {
                     String text = job.announce().contains("{time}") ? job.announce().replace("{time}", in(w))
                             : job.announce() + " (" + in(w) + ")";
-                    job.futures().add(timer.schedule(() -> broadcast.accept(text), at, TimeUnit.MILLISECONDS));
+                    job.futures().add(timer.schedule(() -> {
+                        if (allowed.getAsBoolean()) {
+                            broadcast.accept(text);
+                        }
+                    }, at, TimeUnit.MILLISECONDS));
                 }
             }
         }
@@ -180,6 +193,11 @@ public final class ScheduleTools {
             jobs.remove(job.id());
         }
         save();
+        if (!allowed.getAsBoolean()) {
+            log.warning("Skipped scheduled AI command #" + job.id() + " (" + job.command() + "): the server is now in"
+                    + " the look-only mode");
+            return;
+        }
         JsonObject args = new JsonObject();
         args.addProperty("command", job.command());
         log.info("Running scheduled AI command #" + job.id() + " (" + job.client() + "): " + job.command());

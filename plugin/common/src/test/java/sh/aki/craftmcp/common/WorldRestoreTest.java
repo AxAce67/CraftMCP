@@ -167,4 +167,27 @@ class WorldRestoreTest {
         assertTrue(r.apply().isEmpty());
         assertEquals("new", Files.readString(w.resolve("level.dat")));
     }
+
+    @Test
+    void largeChunksBelongToTheirArea() {
+        assertTrue(WorldRestore.inArea("region/c.31.5.mcc", Set.of("0.0")));
+        assertTrue(WorldRestore.inArea("dimensions/minecraft/the_nether/region/c.-1.-33.mcc", Set.of("-1.-2")));
+        assertFalse(WorldRestore.inArea("region/c.32.5.mcc", Set.of("0.0")));
+    }
+
+    @Test
+    void anAreaRestoreThatFailsHalfwayChangesNothing() throws Exception {
+        java.util.LinkedHashMap<String, String> entries = new java.util.LinkedHashMap<>();
+        entries.put("world/region/r.0.0.mca", "old region");
+        entries.put("world/entities/r.0.0.mca", "new land");
+        entries.put("world/poi/r.0.0.mca", "old poi");
+        zip("world-20261201-040000.zip", entries);
+        Path w = world(Map.of("region/r.0.0.mca", "new region", "level.dat", "x"));
+        Files.createDirectories(w.resolve("poi/r.0.0.mca/in-the-way")); // the last file cannot be written
+        restore().plan("world-20261201-040000.zip", "world", w, new WorldRestore.Area(0, 0, 1, 1), "claude");
+        String line = restore().apply().get(0);
+        assertTrue(line.startsWith("Could not restore") && line.endsWith("The world was left as it was."), line);
+        assertEquals("new region", Files.readString(w.resolve("region/r.0.0.mca")));
+        assertFalse(Files.exists(w.resolve("entities/r.0.0.mca")));
+    }
 }

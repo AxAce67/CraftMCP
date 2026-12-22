@@ -166,9 +166,14 @@ public final class ObjectStore {
         send("DELETE", key, Map.of(), HttpRequest.BodyPublishers.noBody(), 204);
     }
 
-    /** Deletes all but the newest {@code keep} objects starting with {@code start}; returns what was deleted. */
+    /**
+     * Deletes all but the newest {@code keep} backups named {@code start} and a time; returns what was deleted. Other
+     * names stay: "world-" is also how the backups of a world called world-2 start.
+     */
     public List<String> prune(String start, int keep) throws IOException {
-        List<Item> all = list(start);
+        String from = config.prefix() + start;
+        List<Item> all = list(start).stream()
+                .filter(i -> i.key().startsWith(from) && i.key().substring(from.length()).matches("\\d{8}-\\d{6}\\.zip")).toList();
         List<String> gone = new ArrayList<>();
         for (int i = 0; i < all.size() - keep; i++) {
             delete(all.get(i).key());

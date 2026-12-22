@@ -34,7 +34,7 @@ public final class CommandTool extends SimpleTool {
     @Override
     public Level level(JsonObject args) {
         String command = Schema.string(args, "command", "");
-        if (command.isBlank()) {
+        if (CommandPolicy.clean(command).isEmpty()) {
             throw new IllegalArgumentException("command is empty");
         }
         return policy.isDangerous(command) ? Level.DANGEROUS : Level.COMMAND;
@@ -42,11 +42,7 @@ public final class CommandTool extends SimpleTool {
 
     @Override
     public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
-        String command = Schema.string(args, "command", "").strip();
-        if (command.startsWith("/") && !command.startsWith("//")) {
-            command = command.substring(1);
-        }
-        String c = command;
+        String c = CommandPolicy.clean(Schema.string(args, "command", ""));
         log.info("AI (" + (context == null ? "?" : context.client()) + ") ran: " + c);
         return console.run(c, outputTicks * 50L).handle((ran, e) -> {
             if (e != null) {

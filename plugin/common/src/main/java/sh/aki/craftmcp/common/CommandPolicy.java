@@ -32,12 +32,26 @@ public final class CommandPolicy {
                 .map(s -> s.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT)).distinct().toList();
     }
 
-    /** The command's label without a leading slash or a namespace, in lower case. */
-    public static String label(String command) {
-        String c = command.strip();
-        while (c.startsWith("/") && c.length() > 1 && c.charAt(1) != '/') {
-            c = c.substring(1);
+    /**
+     * The command as it is judged and as it must be run: one leading slash and all space around it gone, however often
+     * they repeat, and every kind of space a plain one. The server skips spaces before a command, so anything left
+     * there could make it run a command that was not the one judged.
+     */
+    public static String clean(String command) {
+        StringBuilder plain = new StringBuilder(command.length());
+        for (char c : command.toCharArray()) {
+            plain.append(Character.isWhitespace(c) || Character.isSpaceChar(c) || Character.isISOControl(c) ? ' ' : c);
         }
+        String s = plain.toString().strip();
+        while (s.startsWith("/") && !s.startsWith("//")) {
+            s = s.substring(1).strip();
+        }
+        return s;
+    }
+
+    /** The command's label without a leading slash, in lower case. */
+    public static String label(String command) {
+        String c = clean(command);
         int space = c.indexOf(' ');
         return (space < 0 ? c : c.substring(0, space)).toLowerCase(Locale.ROOT);
     }
@@ -52,7 +66,7 @@ public final class CommandPolicy {
         if (label.startsWith("/") || dangerous.contains(label) || dangerous.contains(bare)) {
             return true;
         }
-        String[] words = command.strip().replaceFirst("^/+", "").split("\\s+");
+        String[] words = clean(command).split(" +");
         if (words.length < 2) {
             return false;
         }

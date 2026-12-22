@@ -182,6 +182,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.addAll(FileTools.all(paths, backups, settings.maxFileKb(), CraftMcpPlugin::checkYaml));
         Guard guard = new Guard(settings.mode(), settings.maxMode(), settings.perMinute(), approvals,
                 new AuditLog(getDataFolder().toPath().resolve("audit.log"), getLogger()));
+        schedule.allowedWhen(() -> guard.mode().allows(sh.aki.craftmcp.common.Level.COMMAND));
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, getLogger()).withApprovals(approvals);
         relay.start();
         getLogger().info("CraftMCP " + getPluginMeta().getVersion() + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");

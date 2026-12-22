@@ -118,4 +118,14 @@ class ScheduleToolsTest {
         a.addProperty("id", id);
         return a;
     }
+
+    @Test
+    void skipsJobsWhenTheModeWasLowered() throws Exception {
+        ScheduleTools s = new ScheduleTools(fakeCommand, said::add, Logger.getLogger("test"), 300, null);
+        s.allowedWhen(() -> false);
+        s.tools().get(0).call(args("stop", 1, "Restart in {time}"), new CallContext("1", "Claude")).get();
+        Thread.sleep(600);
+        assertTrue(ran.isEmpty() && said.isEmpty(), ran + " " + said);
+        s.shutdown();
+    }
 }

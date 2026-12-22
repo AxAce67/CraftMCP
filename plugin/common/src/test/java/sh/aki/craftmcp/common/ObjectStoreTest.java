@@ -79,4 +79,36 @@ class ObjectStoreTest {
         assertEquals(2, s.list("world-").size());
         assertEquals(1, s.list("world_nether-").size());
     }
+
+    /** Backups of a world called world-2 start like those of world. */
+    @Test
+    void pruneLeavesOtherWorldsAlone() throws Exception {
+        List<String> keys = new java.util.concurrent.CopyOnWriteArrayList<>(List.of("p/world-20261201-040000.zip",
+                "p/world-20261202-040000.zip", "p/world-2-20261101-040000.zip", "p/world-2-20261102-040000.zip"));
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            byte[] body = new byte[0];
+            if (ex.getRequestMethod().equals("DELETE")) {
+                keys.remove(ex.getRequestURI().getPath().substring("/b/".length()));
+            } else {
+                StringBuilder s = new StringBuilder("<ListBucketResult>");
+                keys.forEach(k -> s.append("<Contents><Key>").append(k).append("</Key><Size>1</Size><LastModified>")
+                        .append("2026-12-01T00:00:00Z</LastModified></Contents>"));
+                body = s.append("</ListBucketResult>").toString().getBytes();
+            }
+            ex.sendResponseHeaders(body.length == 0 ? 204 : 200, body.length == 0 ? -1 : body.length);
+            ex.getResponseBody().write(body);
+            ex.close();
+        });
+        server.start();
+        try {
+            ObjectStore s = new ObjectStore(new ObjectStore.Config("http://127.0.0.1:" + server.getAddress().getPort(),
+                    "us-east-1", "b", "a", "s", "p/", true));
+            assertEquals(List.of("p/world-20261201-040000.zip"), s.prune("world-", 1));
+            assertEquals(3, keys.size());
+        } finally {
+            server.stop(0);
+        }
+    }
 }

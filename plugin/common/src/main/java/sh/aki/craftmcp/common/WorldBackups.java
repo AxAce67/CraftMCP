@@ -5,6 +5,7 @@ import java.io.OutputStream;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -23,6 +24,8 @@ public final class WorldBackups {
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final List<String> SKIP = List.of("session.lock");
+    /** Files up to this size are read before they are added, so one that cannot be read leaves nothing half in the zip. */
+    private static final long WHOLE = 256L * 1024 * 1024;
 
     private final Path dir;
     private final int keep;
@@ -42,7 +45,8 @@ public final class WorldBackups {
         return dir;
     }
 
-    public record Made(Path zip, long bytes, int files, List<String> removed) {
+    /** {@code unreadable}: files that could not be read and are not in the zip. */
+    public record Made(Path zip, long bytes, int files, List<String> removed, List<String> unreadable) {
     }
 
     public static long size(Path folder) throws IOException {
@@ -57,7 +61,10 @@ public final class WorldBackups {
         return total.get();
     }
 
-    /** Zips one world folder; refuses when the disk might run out. */
+    /**
+     * Zips one world folder; refuses when the disk might run out. A file that cannot be read is left out and reported,
+     * and older backups then stay, as this one is not complete.
+     */
     public Made backup(Path world, String name) throws IOException {
         Files.createDirectories(dir);
         long size = size(world);
@@ -70,6 +77,7 @@ public final class WorldBackups {
         Path zip = dir.resolve(safe + "-" + STAMP.format(LocalDateTime.now()) + ".zip");
         Path part = dir.resolve(zip.getFileName() + ".part");
         int[] files = {0};
+        List<String> unreadable = new ArrayList<>();
         try (OutputStream out = Files.newOutputStream(part); ZipOutputStream z = new ZipOutputStream(out)) {
             Files.walkFileTree(world, new SimpleFileVisitor<>() {
                 @Override
@@ -77,15 +85,34 @@ public final class WorldBackups {
                     if (SKIP.contains(file.getFileName().toString()) || attrs.isSymbolicLink()) {
                         return FileVisitResult.CONTINUE;
                     }
-                    String entry = safe + "/" + world.relativize(file).toString().replace('\\', '/');
-                    z.putNextEntry(new ZipEntry(entry));
-                    try {
+                    String rel = world.relativize(file).toString().replace('\\', '/');
+                    byte[] whole = null;
+                    if (attrs.size() <= WHOLE) {
+                        try {
+                            whole = Files.readAllBytes(file);
+                        } catch (NoSuchFileException e) {
+                            return FileVisitResult.CONTINUE; // the server removed it meanwhile
+                        } catch (IOException e) {
+                            unreadable.add(rel);
+                            return FileVisitResult.CONTINUE;
+                        }
+                    }
+                    z.putNextEntry(new ZipEntry(safe + "/" + rel));
+                    if (whole != null) {
+                        z.write(whole);
+                    } else {
                         Files.copy(file, z);
-                    } catch (IOException e) {
-                        // a region file being written; the next backup will have it
                     }
                     z.closeEntry();
                     files[0]++;
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException e) {
+                    if (!(e instanceof NoSuchFileException)) {
+                        unreadable.add(world.relativize(file).toString().replace('\\', '/'));
+                    }
                     return FileVisitResult.CONTINUE;
                 }
             });
@@ -94,7 +121,7 @@ public final class WorldBackups {
             throw e;
         }
         Files.move(part, zip);
-        return new Made(zip, Files.size(zip), files[0], prune(safe));
+        return new Made(zip, Files.size(zip), files[0], unreadable.isEmpty() ? prune(safe) : List.of(), List.copyOf(unreadable));
     }
 
     private List<String> prune(String safe) throws IOException {

@@ -136,6 +136,7 @@ public final class RelayClient implements WebSocket.Listener {
     @Override
     public void onOpen(WebSocket ws) {
         socket = ws;
+        partial.setLength(0); // a message the last connection did not finish
         JsonObject hello = json("hello");
         hello.addProperty("protocol", PROTOCOL);
         JsonObject server = new JsonObject();
