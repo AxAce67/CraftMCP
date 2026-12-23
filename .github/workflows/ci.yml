@@ -105,6 +105,7 @@ jobs:
       actions: read
       contents: read
       packages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -140,13 +141,23 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/AxAce67/CraftMCP
           cache-from: type=gha,scope=relay
           cache-to: type=gha,mode=max,scope=relay
+      # The server drops addresses on public block lists, and shared GitHub runners are often on them.
+      - name: Join Tailscale
+        if: steps.changed.outputs.deploy
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: ${{ secrets.DEPLOY_TAILNET_HOST }}
       - if: steps.changed.outputs.deploy
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SSH_HOST: ${{ secrets.DEPLOY_HOST }}
+          TAILNET_HOST: ${{ secrets.DEPLOY_TAILNET_HOST }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy)
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "craftmcp-deploy@$SSH_HOST" relay
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o HostKeyAlias="$SSH_HOST" "craftmcp-deploy@$TAILNET_HOST" relay
