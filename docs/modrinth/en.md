@@ -35,9 +35,17 @@ Choose one of four modes for each server on the [dashboard](https://craftmcp.aki
 | Auto | Runs commands too. Only dangerous actions wait for approval |
 | Full access | Does everything without asking |
 
+![Approving a command in game](https://shelf.aki.sh/media/68e679a611333104ddd9c75169f102c3defd31736130db69eaded39483bd8fa2)
+
 Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. You can approve in the game's chat, in the console or on the dashboard. Without an answer within 90 seconds, nothing happens.
 
+The dashboard lists what is waiting for approval.
+
+![Waiting approvals on the dashboard](https://shelf.aki.sh/media/b4feeff8833a946a4c3644dac5868729314bd5b429f845ff6c03e4d0394c1f0f)
+
 Passwords and tokens in config files are hidden from the AI. Everything the AI does is recorded on your server.
+
+![What the AI did](https://shelf.aki.sh/media/4743902e932cdd370d79649899238f5e58f625956ec6181e3fd13237a5e311ce)
 
 craftmcp.aki.sh stores your email address, your servers' names and versions, and which tool was used when. It does not store file contents, command output or your conversations. The record of used tools is deleted after 90 days. craftmcp.aki.sh is a free preview, and you can also run the relay yourself.
 
