@@ -1,3 +1,15 @@
+## 0.4.6
+
+- Corrigé : l’IA pouvait approuver ses propres demandes en lisant le numéro dans le journal du serveur. Mettez à jour si vous utilisez le mode Automatique.
+- Corrigé : `return run`, les alias de `commands.yml` et les autres noms d’une commande échappaient à la vérification qui demande votre accord. Les messages qui lancent une commande au clic et les blocs de commande la demandent aussi.
+- Modifier `spigot.yml` et `config/paper-global.yml` demande maintenant une approbation.
+- Les demandes montrent tout ce que l’IA a demandé, et toujours le vrai fichier ou plugin. Un bannissement de durée peu claire est refusé.
+- Les nouveaux serveurs demandent aussi avant `worldborder set`, `fillbiome`, `place`, `damage` et quelques autres. Sur les serveurs existants, ajoutez-les à `commands.dangerous` dans `config.yml`.
+- Corrigé : quand la connexion se coupait sans prévenir, le plugin ne le remarquait pas. Il se reconnecte maintenant en deux minutes environ. Deux serveurs avec le même jeton (un dossier copié) ne s’expulsent plus sans fin.
+- Corrigé : `read_logs` ne pouvait pas lire un journal aux caractères abîmés, et une recherche montrait aussi des erreurs sans rapport.
+- Un `max-mode` inconnu vaut maintenant `mode`, et non `full`.
+- Corrigé : certaines applications d’IA s’affichaient comme « unknown client ».
+
 ## 0.4.5
 
 - Corrigé : certaines façons d’écrire une commande de console échappaient à la vérification qui demande votre accord ou refuse la commande. Les commandes planifiées sont vérifiées de la même façon et ne s’exécutent pas en mode Regarder seulement.

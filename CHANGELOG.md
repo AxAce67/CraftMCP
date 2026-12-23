@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.6
+
+- Fixed: the AI could approve its own requests by reading the number in the server log. Please update if you use the Auto mode.
+- Fixed: `return run`, aliases from `commands.yml` and other names of a command got past the check that asks for your approval. Chat messages with a click that runs a command, and command blocks, now ask too.
+- Changing `spigot.yml` and `config/paper-global.yml` now needs approval.
+- Approval requests show everything the AI asked for, and always the real file or plugin. A ban with an unclear length is refused.
+- New servers also ask before `worldborder set`, `fillbiome`, `place`, `damage` and a few more. On existing servers, add them to `commands.dangerous` in `config.yml`.
+- Fixed: when the connection died silently, the plugin did not notice. It now reconnects within about two minutes. Two servers with the same token (a copied folder) no longer keep throwing each other out.
+- Fixed: `read_logs` could not read a log with broken characters, and a search also showed unrelated errors.
+- An unknown `max-mode` now means the same as `mode`, not `full`.
+- Fixed: some AI apps were shown as "unknown client".
+
 ## 0.4.5
 
 - Fixed: some ways of writing a console command got past the check that asks for your approval or refuses the command. Scheduled commands are checked the same way, and do not run in Look only.

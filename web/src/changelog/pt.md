@@ -1,3 +1,15 @@
+## 0.4.6
+
+- Corrigido: a IA podia aprovar os próprios pedidos lendo o número no log do servidor. Atualize se você usa o modo Automático.
+- Corrigido: `return run`, os aliases do `commands.yml` e outros nomes de um comando escapavam da verificação que pede sua aprovação. Mensagens que executam um comando ao clicar e blocos de comando também pedem.
+- Alterar `spigot.yml` e `config/paper-global.yml` agora precisa de aprovação.
+- Os pedidos mostram tudo o que a IA pediu e sempre o arquivo ou plugin real. Um banimento de duração pouco clara é recusado.
+- Servidores novos também perguntam antes de `worldborder set`, `fillbiome`, `place`, `damage` e alguns outros. Nos existentes, adicione-os a `commands.dangerous` no `config.yml`.
+- Corrigido: quando a conexão caía sem aviso, o plugin não percebia. Agora ele reconecta em cerca de dois minutos. Dois servidores com o mesmo token (uma pasta copiada) não ficam mais se derrubando.
+- Corrigido: `read_logs` não conseguia ler um log com caracteres quebrados, e a busca mostrava erros sem relação.
+- Um `max-mode` desconhecido agora equivale a `mode`, e não a `full`.
+- Corrigido: alguns aplicativos de IA apareciam como "unknown client".
+
 ## 0.4.5
 
 - Corrigido: algumas formas de escrever um comando de console escapavam da verificação que pede sua aprovação ou recusa o comando. Os comandos agendados passam pela mesma verificação e não são executados no modo Só olhar.
