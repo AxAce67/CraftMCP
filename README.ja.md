@@ -20,6 +20,8 @@ AI（Claude、ChatGPT、Gemini、Cursor など）に Minecraft サーバー（Pa
 
 AI はサーバーの中を調べ、許可した範囲で作業します。コンソールコマンドや危険な操作は、初期設定ではあなたが承認するまで実行しません。
 
+<img src=".github/images/ja/approve.jpg" width="100%" alt="AI が頼んだコマンドをゲームの中で承認する">
+
 ## できること
 
 たとえば、こんなふうに頼めます。

@@ -20,6 +20,8 @@ Ask the AI you already use to look after your Minecraft server. It works with Cl
 
 The AI looks around on your server and does the work, as far as you allow. By default, console commands and dangerous actions wait until you approve them.
 
+<img src=".github/images/en/approve.jpg" width="100%" alt="Approving a command in game">
+
 ## What you can ask
 
 For example:
