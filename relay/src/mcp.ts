@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Server, CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server';
+import { Server } from '@modelcontextprotocol/server';
 import type { Agent, AgentRegistry, ToolSpec } from './agents.js';
 
 export const VERSION = '0.4.5';
@@ -74,12 +74,22 @@ export interface McpOptions {
 }
 
 /**
+ * The app's name from its User-Agent ("claude-code/2.1.0 (cli)" is claude-code). A 2025-era client says its name only
+ * when it connects, and each later request is served on its own. The names of plain HTTP libraries say nothing.
+ */
+export function userAgentName(userAgent: string | null | undefined): string | undefined {
+  const name = /^[A-Za-z0-9][\w.@ -]{0,59}?(?=\/|\s*\(|$)/.exec(userAgent?.trim() ?? '')?.[0];
+  return name && !/^(node|node-fetch|undici|mozilla|axios|python.*|go-http-client|okhttp|curl|java.*|bun|deno|reqwest)$/i.test(name)
+    ? name : undefined;
+}
+
+/**
  * An MCP server for one account. The relay builds one per request (or per stdio connection); it only ever sees
  * the servers of {@code owner}, and of those only the ones in {@code scope} when it is given (the app was limited to
  * some projects). The scope maps each server's name to its project, which list_servers shows.
  */
 export function createMcpServer(registry: AgentRegistry, owner: string, options: McpOptions, clientId = '',
-                                scope?: Record<string, string>, clientName?: string): Server {
+                                scope?: Record<string, string>, clientName?: string, userAgent?: string | null): Server {
   const visible = () => registry.list(owner).filter((a) => !scope || Object.hasOwn(scope, a.info.name));
   const server = new Server(
     {
@@ -143,8 +153,7 @@ export function createMcpServer(registry: AgentRegistry, owner: string, options:
     }
     if (!agent) return error('No Minecraft server is connected.');
     if (!agent.tools.some((t) => t.name === name)) return error(`The server ${agent.info.name} has no tool ${name}.`);
-    const meta = request.params._meta as Record<string, { name?: string }> | undefined;
-    const client = clientName ?? meta?.[CLIENT_INFO_META_KEY]?.name ?? server.getClientVersion()?.name ?? 'unknown client';
+    const client = clientName ?? server.getClientVersion()?.name ?? userAgentName(userAgent) ?? 'unknown client';
     options.log(`${client} -> ${agent.info.name}: ${name}`);
     const started = Date.now();
     const id = randomUUID();

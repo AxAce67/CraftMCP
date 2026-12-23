@@ -61,15 +61,15 @@ interface AnyClient {
 }
 
 /** A current (2026-07-28) client, or a 2025-era one with legacy = true. */
-async function client(token = CLIENT, legacy = false): Promise<AnyClient> {
+async function client(token = CLIENT, legacy = false, userAgent = 'node'): Promise<AnyClient> {
   const url = new URL(`http://127.0.0.1:${port}/mcp`);
-  const requestInit = { headers: { authorization: `Bearer ${token}` } };
+  const requestInit = { headers: { authorization: `Bearer ${token}`, 'user-agent': userAgent } };
   if (legacy) {
     const c = new LegacyClient({ name: 'legacy-client', version: '1.0.0' });
     await c.connect(new LegacyTransport(url, { requestInit }));
     return c as unknown as AnyClient;
   }
-  const c = new Client({ name: 'test-client', version: '1.0.0' });
+  const c = new Client({ name: 'test-client', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
   await c.connect(new StreamableHTTPClientTransport(url, { requestInit }));
   return c as unknown as AnyClient;
 }
@@ -156,6 +156,20 @@ describe('relay', () => {
     expect((await c.listTools()).tools.map((t) => t.name)).toEqual(['list_servers', 'read_file']);
     expect(text(await c.callTool({ name: 'read_file', arguments: { path: 'x' } }))).toBe('survival:read_file:{"path":"x"}');
     await c.close();
+  });
+
+  it('tells the server which app calls, also for 2025-era clients', async () => {
+    const calls: string[] = [];
+    (await agent('survival')).on('message', (d) => {
+      const m = JSON.parse(d.toString());
+      if (m.type === 'call') calls.push(m.client);
+    });
+    for (const [legacy, userAgent] of [[false, 'x/1'], [true, 'claude-code/2.1.0 (cli)'], [true, 'node']] as const) {
+      const c = await client(CLIENT, legacy, userAgent);
+      await c.callTool({ name: 'read_file', arguments: { path: 'x' } });
+      await c.close();
+    }
+    expect(calls).toEqual(['test-client', 'claude-code', 'unknown client']);
   });
 
   it('rejects wrong tokens', async () => {

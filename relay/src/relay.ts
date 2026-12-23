@@ -47,7 +47,8 @@ export function createRelay(options: RelayOptions): Relay {
 
   const handler = createMcpHandler((ctx) =>
     createMcpServer(registry, String(ctx.authInfo?.extra?.owner ?? ''), mcpOptions, ctx.authInfo?.clientId ?? '',
-      ctx.authInfo?.extra?.scope as Record<string, string> | undefined, ctx.authInfo?.extra?.clientName as string | undefined), {
+      ctx.authInfo?.extra?.scope as Record<string, string> | undefined, ctx.authInfo?.extra?.clientName as string | undefined,
+      ctx.requestInfo?.headers.get('user-agent')), {
     onerror: (e) => log(`MCP: ${e.message}`),
   });
   const mcp = toNodeHandler({

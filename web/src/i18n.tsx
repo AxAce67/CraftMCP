@@ -60,6 +60,13 @@ export function initialLang(): Lang {
   return 'en';
 }
 
+/** "{n} server|{n} servers": the first for one, the second for every other number, as the language counts. */
+export function counted(text: string, lang: Lang, n: string | number | undefined): string {
+  const forms = text.split('|');
+  if (forms.length < 2) return text;
+  return new Intl.PluralRules(lang).select(Number(n)) === 'one' ? forms[0] : forms[1];
+}
+
 interface I18n {
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -82,7 +89,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   };
   const t = (key: Key, vars?: Record<string, string | number>) =>
-    (loaded[lang] ?? en)[key].replace(/\{(\w+)\}/g, (_, v: string) => String(vars?.[v] ?? ''));
+    counted((loaded[lang] ?? en)[key], lang, vars?.n).replace(/\{(\w+)\}/g, (_, v: string) => String(vars?.[v] ?? ''));
   return <Context.Provider value={{ lang, setLang, t }}>{children}</Context.Provider>;
 }
 
