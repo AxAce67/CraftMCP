@@ -63,7 +63,8 @@ public record Settings(String language, URI relayUrl, String relayToken, String 
             try {
                 maxMode = Mode.parse(max);
             } catch (IllegalArgumentException e) {
-                warnings.add("max-mode: unknown mode " + max + " (read, ask, auto or full); using full");
+                warnings.add("max-mode: unknown mode " + max + " (read, ask, auto or full); using " + mode.id());
+                maxMode = mode;
             }
         }
         if (mode.compareTo(maxMode) > 0) {

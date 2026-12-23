@@ -57,7 +57,7 @@ public abstract class ApprovalQueue implements Guard.Approver {
         if (preview != null && preview.length() > MAX_PREVIEW) {
             preview = preview.substring(0, MAX_PREVIEW) + "\n…";
         }
-        String summary = tool.name() + " " + summary(args) + changes(preview);
+        String summary = tool.name() + " " + summary(tool.schema(), args) + changes(preview);
         int timeout = timeoutSeconds();
         Pending p = new Pending(id, ctx.client(), tool.name(), summary, System.currentTimeMillis() + timeout * 1000L,
                 new CompletableFuture<>(), preview);
@@ -91,21 +91,47 @@ public abstract class ApprovalQueue implements Guard.Approver {
         return " (+" + added + " -" + removed + " lines)";
     }
 
-    /** What the call does, short enough for chat: the command, or the arguments without a file's whole content. */
-    static String summary(JsonObject args) {
-        if (args.has("command")) {
-            return args.get("command").getAsString();
+    private static final int MAX_COMMAND = 300;
+    private static final int MAX_VALUE = 80;
+
+    /**
+     * What the call does, short enough for chat. Every argument is there, in the order of the tool's schema: the AI
+     * writes them, and none may push another out of sight. A file's content is only counted (the preview shows it).
+     */
+    static String summary(JsonObject schema, JsonObject args) {
+        List<String> names = schema.has("properties")
+                ? new ArrayList<>(schema.getAsJsonObject("properties").keySet()) : new ArrayList<>();
+        String main = "";
+        if (names.contains("command") && args.has("command")) {
+            main = shown(CommandPolicy.clean(text(args, "command")), MAX_COMMAND);
+            names.remove("command");
+        } else if (names.contains("path") && args.has("path")) {
+            main = shown(text(args, "path"), MAX_COMMAND);
+            names.remove("path");
+            names.remove("content");
+            if (names.remove("id") && args.has("id")) {
+                main += " <- backup " + shown(text(args, "id"), MAX_VALUE);
+            }
         }
-        if (args.has("path") && args.get("path").isJsonPrimitive()) {
-            String path = args.get("path").getAsString();
-            return args.has("id") && args.get("id").isJsonPrimitive() ? path + " <- backup " + args.get("id").getAsString() : path;
+        List<String> others = new ArrayList<>();
+        for (String name : names) {
+            if (args.has(name)) {
+                others.add(name + ": " + (name.equals("content") ? "<" + text(args, name).length() + " characters>"
+                        : shown(text(args, name), MAX_VALUE)));
+            }
         }
-        JsonObject shown = args.deepCopy();
-        if (shown.has("content") && shown.get("content").isJsonPrimitive()) {
-            shown.addProperty("content", "<" + shown.get("content").getAsString().length() + " characters>");
-        }
-        String s = shown.toString();
-        return s.length() > 300 ? s.substring(0, 300) + "…" : s;
+        String rest = String.join(", ", others);
+        return main.isEmpty() ? rest : rest.isEmpty() ? main : main + " (" + rest + ")";
+    }
+
+    private static String text(JsonObject args, String name) {
+        return args.get(name).isJsonPrimitive() ? args.get(name).getAsString() : args.get(name).toString();
+    }
+
+    /** On one line, without colours or characters that cannot be seen, and saying so when it is cut. */
+    static String shown(String s, int max) {
+        String line = s.replaceAll("[\\s\\p{Z}\\p{Cntrl}\\p{Cf}]+", " ").replace('\u00a7', '&').strip();
+        return line.length() <= max ? line : line.substring(0, max) + "… (" + (line.length() - max) + " more characters)";
     }
 
     /**

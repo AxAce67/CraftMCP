@@ -173,7 +173,7 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         if (Bukkit.getPluginManager().isPluginEnabled("LuckPerms")) {
             tools.add(new PermissionsTool());
         }
-        CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks());
+        CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands(), CraftMcpPlugin::aliases), settings.outputTicks());
         tools.add(command);
         schedule = new ScheduleTools(command, message -> sh.aki.craftmcp.paper.Tasks.global(this,
                 () -> Bukkit.broadcast(Component.text(message))), getLogger(),
@@ -188,6 +188,21 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, getLogger()).withApprovals(approvals);
         relay.start();
         getLogger().info("CraftMCP " + getPluginMeta().getVersion() + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");
+    }
+
+    /** What a label runs: the command's own name when it is an alias, and the lines of an alias in commands.yml. */
+    private static List<String> aliases(String label) {
+        List<String> runs = new ArrayList<>();
+        Command c = Bukkit.getCommandMap().getCommand(label);
+        if (c != null) {
+            runs.add(c.getName());
+        }
+        Bukkit.getCommandAliases().forEach((name, lines) -> {
+            if (name.equalsIgnoreCase(label)) {
+                runs.addAll(List.of(lines));
+            }
+        });
+        return runs;
     }
 
     /** Why YAML text is invalid, by Bukkit's own parser, or null. */
@@ -245,6 +260,12 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         String sub = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         boolean answering = sub.equals("approve") || sub.equals("deny");
         if (!sender.hasPermission(answering ? "craftmcp.approve" : "craftmcp.admin")) {
+            messages.send(sender, "error.no-permission");
+            return true;
+        }
+        // Only a person answers a request, never a command the AI or a command block runs.
+        if (answering && !(sender instanceof org.bukkit.entity.Player || sender instanceof org.bukkit.command.ConsoleCommandSender
+                || sender instanceof org.bukkit.command.RemoteConsoleCommandSender)) {
             messages.send(sender, "error.no-permission");
             return true;
         }

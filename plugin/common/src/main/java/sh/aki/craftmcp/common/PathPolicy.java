@@ -24,7 +24,7 @@ public final class PathPolicy {
      * permissions, rename a dangerous command, or open RCON. Writing them always needs a person's approval.
      */
     private static final List<String> SENSITIVE = List.of("server.properties", "permissions.yml", "commands.yml",
-            "bukkit.yml", "ops.json", "whitelist.json", "banned-players.json", "banned-ips.json", "velocity.toml",
+            "bukkit.yml", "spigot.yml", "paper.yml", "config/paper-global.yml", "config/fabricproxy-lite.toml", "ops.json", "whitelist.json", "banned-players.json", "banned-ips.json", "velocity.toml",
             "plugins/luckperms/", "config/luckperms/", "plugins/permissionsex/", "plugins/groupmanager/",
             "plugins/ultrapermissions/", "plugins/essentials/", "plugins/authme/", "plugins/floodgate/",
             "plugins/geyser-spigot/", "plugins/geyser-velocity/", "config/geyser/", "config/floodgate/",
@@ -68,14 +68,9 @@ public final class PathPolicy {
         if (!isAllowed(rel) || !EXTENSIONS.stream().anyMatch(rel::endsWith)) {
             return Optional.empty();
         }
-        // Symbolic links could point anywhere; the real location must pass too. For a file in folders that do not
-        // exist yet, the nearest folder that does is resolved, so a link above them cannot lead outside.
+        // Symbolic links could point anywhere; the real location must pass too.
         try {
-            Path existing = p;
-            while (!Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
-                existing = existing.getParent();
-            }
-            Path real = existing.toRealPath().resolve(existing.relativize(p)).normalize();
+            Path real = real(p);
             Path realRoot = root.toRealPath();
             if (!real.startsWith(realRoot) || real.equals(realRoot)
                     || !isAllowed(clean(realRoot.relativize(real).toString()))) {
@@ -99,7 +94,29 @@ public final class PathPolicy {
         if (!p.startsWith(root)) {
             return false;
         }
-        String r = clean(root.relativize(p).toString());
+        if (isSensitive(clean(root.relativize(p).toString()))) {
+            return true;
+        }
+        // The same file under another name: a link, or a spelling the file system takes for the same.
+        try {
+            Path real = real(p);
+            Path realRoot = root.toRealPath();
+            return !real.startsWith(realRoot) || isSensitive(clean(realRoot.relativize(real).toString()));
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** Where the path really is. Of a file in folders that do not exist yet, the nearest folder that does is resolved. */
+    private static Path real(Path p) throws java.io.IOException {
+        Path existing = p;
+        while (!Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
+            existing = existing.getParent();
+        }
+        return existing.toRealPath().resolve(existing.relativize(p)).normalize();
+    }
+
+    private static boolean isSensitive(String r) {
         return SENSITIVE.stream().anyMatch(d -> d.endsWith("/") ? r.startsWith(d) : r.equals(d));
     }
 

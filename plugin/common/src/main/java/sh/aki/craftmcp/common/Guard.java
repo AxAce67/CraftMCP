@@ -58,14 +58,20 @@ public final class Guard {
         return mode();
     }
 
-    public CompletableFuture<ToolResult> run(Tool tool, JsonObject args, CallContext ctx) {
+    public CompletableFuture<ToolResult> run(Tool tool, JsonObject given, CallContext ctx) {
         Mode mode = mode();
         Level level;
+        JsonObject args = given;
         try {
+            args = Schema.checked(tool.schema(), given);
             level = tool.level(args);
         } catch (RuntimeException e) {
             return done(ctx, tool, Level.READ, args, "invalid", ToolResult.error("Invalid arguments: " + e.getMessage()));
         }
+        return run(tool, args, ctx, mode, level);
+    }
+
+    private CompletableFuture<ToolResult> run(Tool tool, JsonObject args, CallContext ctx, Mode mode, Level level) {
         if (!mode.allows(level)) {
             return done(ctx, tool, level, args, "not allowed", ToolResult.error("This server is in the '" + mode.id()
                     + "' mode, where the AI may only look. The owner can choose another mode for the server on the"

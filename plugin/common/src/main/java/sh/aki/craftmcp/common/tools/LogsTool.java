@@ -6,11 +6,13 @@ import sh.aki.craftmcp.common.Level;
 import sh.aki.craftmcp.common.Schema;
 import sh.aki.craftmcp.common.ToolResult;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -38,37 +40,42 @@ public final class LogsTool extends SimpleTool {
         int lines = Math.max(1, Math.min(MAX_LINES, Schema.integer(args, "lines", 100)));
         String level = Schema.string(args, "level", "all").toLowerCase(Locale.ROOT);
         String contains = Schema.string(args, "contains", "").toLowerCase(Locale.ROOT);
+        if (!List.of("all", "warn", "error").contains(level)) {
+            return CompletableFuture.completedFuture(ToolResult.error("level must be all, warn or error"));
+        }
         return offMain(() -> {
-            List<String> all;
-            try {
-                all = Files.readAllLines(latest, StandardCharsets.UTF_8);
+            // The newest matching lines only: a log can be far larger than the memory.
+            ArrayDeque<String> tail = new ArrayDeque<>();
+            boolean inTrace = false;
+            // Read as SearchLogsTool does: a byte that is not UTF-8 must not keep the rest from being read.
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(Files.newInputStream(latest), StandardCharsets.UTF_8))) {
+                String raw;
+                while ((raw = r.readLine()) != null) {
+                    String line = ANSI.matcher(raw).replaceAll("");
+                    boolean found = contains.isEmpty() || line.toLowerCase(Locale.ROOT).contains(contains);
+                    boolean wanted;
+                    if (line.startsWith("[")) {
+                        wanted = found && switch (level) {
+                            case "error" -> line.contains("ERROR]") || line.contains("SEVERE]");
+                            case "warn" -> line.contains("ERROR]") || line.contains("SEVERE]") || line.contains("WARN]");
+                            default -> true;
+                        };
+                        inTrace = wanted;
+                    } else {
+                        // The lines below a match belong to it: a stack trace.
+                        wanted = inTrace || (found && level.equals("all"));
+                    }
+                    if (wanted) {
+                        tail.addLast(line);
+                        if (tail.size() > lines) {
+                            tail.removeFirst();
+                        }
+                    }
+                }
             } catch (IOException e) {
                 return ToolResult.error("Could not read logs/latest.log: " + e.getMessage());
             }
-            List<String> picked = new ArrayList<>();
-            boolean inTrace = false;
-            for (String raw : all) {
-                String line = ANSI.matcher(raw).replaceAll("");
-                boolean header = line.startsWith("[");
-                boolean wanted = switch (level) {
-                    case "error" -> line.contains("ERROR]") || line.contains("SEVERE]");
-                    case "warn" -> line.contains("ERROR]") || line.contains("SEVERE]") || line.contains("WARN]");
-                    default -> true;
-                };
-                if (header) {
-                    inTrace = wanted;
-                } else if (inTrace && !level.equals("all")) {
-                    wanted = true;
-                }
-                if (wanted && (contains.isEmpty() || line.toLowerCase(Locale.ROOT).contains(contains) || (!header && inTrace))) {
-                    picked.add(line);
-                }
-            }
-            List<String> tail = picked.subList(Math.max(0, picked.size() - lines), picked.size());
-            if (tail.isEmpty()) {
-                return ToolResult.ok("No matching log lines.");
-            }
-            return ToolResult.ok(String.join("\n", tail));
+            return ToolResult.ok(tail.isEmpty() ? "No matching log lines." : String.join("\n", tail));
         });
     }
 }

@@ -76,10 +76,10 @@ class PathPolicyTest {
         PathPolicy p = policy();
         for (String s : new String[]{"server.properties", "./permissions.yml", "commands.yml", "plugins/LuckPerms/config.yml",
                 "plugins/luckperms/yaml-storage/users/x.yml", "plugins/Essentials/userdata/x.yml", "config/luckperms/a.conf",
-                "plugins/x/../LuckPerms/a.yml"}) {
+                "plugins/x/../LuckPerms/a.yml", "spigot.yml", "config/paper-global.yml"}) {
             assertTrue(p.needsApproval(s), s);
         }
-        for (String s : new String[]{"plugins/Essentials2/config.yml", "plugins/dynmap/configuration.txt", "config/paper-global.yml"}) {
+        for (String s : new String[]{"plugins/Essentials2/config.yml", "plugins/dynmap/configuration.txt", "config/paper-world-defaults.yml"}) {
             assertFalse(p.needsApproval(s), s);
         }
     }

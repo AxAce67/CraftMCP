@@ -141,6 +141,16 @@ try {
     cmd(`craftmcp approve ${ids[ids.length - 1][1]}`);
     return pending;
   };
+  // the AI reads the number of its own request in the log, and must not be able to answer it
+  serverLog = '';
+  const mallory = call('run_command', { command: 'op Mallory' });
+  await wait(() => serverLog, /wants to run.*#(\d{4})/, 15000);
+  const own = /#(\d{4})/.exec(plain(serverLog))[1];
+  const answer = call('run_command', { command: `cmcp approve ${own}` });
+  await wait(() => serverLog, /wants to run run_command cmcp approve.*#(\d{4})/, 15000);
+  for (const i of [/wants to run run_command cmcp approve.*#(\d{4})/.exec(plain(serverLog))[1], own]) cmd(`craftmcp deny ${i}`);
+  check('the AI cannot approve its own request', (await answer).isError && (await mallory).isError
+    && !fs.readFileSync(path.join(dir, 'ops.json'), 'utf8').includes('Mallory'));
   check('world_rule sets the time', !(await call('world_rule', { setting: 'time', value: 'noon' })).isError);
   serverLog = '';
   const rule = await approveNext(call('world_rule', { setting: 'gamerule', rule: 'keepInventory', value: 'true' }));

@@ -1,7 +1,11 @@
 package sh.aki.craftmcp.common;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+
+import java.math.BigDecimal;
+import java.util.Map;
 
 /** A small builder for the JSON Schemas of tool arguments. */
 public final class Schema {
@@ -50,6 +54,51 @@ public final class Schema {
         }
         o.addProperty("additionalProperties", false);
         return o;
+    }
+
+    /**
+     * The arguments as the schema wants them. One the tool does not have is refused rather than ignored: whoever
+     * approves the call would see it and could take it for something the call does. So is a number that is not one,
+     * which would otherwise count as left out. Ones given as null are left out.
+     *
+     * @throws IllegalArgumentException if they do not fit
+     */
+    public static JsonObject checked(JsonObject schema, JsonObject args) {
+        JsonObject known = schema.has("properties") ? schema.getAsJsonObject("properties") : new JsonObject();
+        JsonObject out = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : args.entrySet()) {
+            String name = e.getKey();
+            JsonElement value = e.getValue();
+            if (!known.has(name)) {
+                throw new IllegalArgumentException("there is no argument " + name + (known.isEmpty() ? ""
+                        : "; this tool takes " + String.join(", ", known.keySet())));
+            }
+            if (value.isJsonNull()) {
+                continue;
+            }
+            String type = known.getAsJsonObject(name).get("type").getAsString();
+            if (!value.isJsonPrimitive()) {
+                throw new IllegalArgumentException(name + " must be a " + type);
+            }
+            String text = value.getAsString().strip();
+            switch (type) {
+                case "integer" -> {
+                    try {
+                        out.addProperty(name, new BigDecimal(text).intValueExact());
+                    } catch (ArithmeticException | NumberFormatException x) {
+                        throw new IllegalArgumentException(name + " must be a whole number");
+                    }
+                }
+                case "boolean" -> {
+                    if (!text.equalsIgnoreCase("true") && !text.equalsIgnoreCase("false")) {
+                        throw new IllegalArgumentException(name + " must be true or false");
+                    }
+                    out.addProperty(name, Boolean.parseBoolean(text));
+                }
+                default -> out.add(name, value);
+            }
+        }
+        return out;
     }
 
     public static String string(JsonObject args, String name, String fallback) {

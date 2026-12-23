@@ -201,7 +201,7 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         }
         tools.add(new LogsTool(root));
         tools.add(new SearchLogsTool(root));
-        CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands()), settings.outputTicks() * 50L);
+        CommandTool command = new CommandTool(this, new CommandPolicy(settings.dangerousCommands(), this::aliases), settings.outputTicks() * 50L);
         tools.add(command);
         schedule = new ScheduleTools(command, message -> proxy.sendMessage(Component.text(message)), log,
                 dataDir.resolve("scheduled.json"));
@@ -213,6 +213,12 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         relay = new RelayClient(settings.relayUrl(), settings.relayToken(), serverInfo(), tools, guard, log).withApprovals(approvals);
         relay.start();
         log.info("CraftMCP " + BuildInfo.VERSION + ": " + tools.size() + " tools, mode " + guard.mode().id() + " (the dashboard may choose up to " + guard.max().id() + ")");
+    }
+
+    /** Every name of the command: velocity.toml and config.yml may know it by another. */
+    private List<String> aliases(String label) {
+        com.velocitypowered.api.command.CommandMeta meta = proxy.getCommandManager().getCommandMeta(label);
+        return meta == null ? List.of() : List.copyOf(meta.getAliases());
     }
 
     private static Map<?, ?> yamlMap(String text) {
@@ -260,6 +266,11 @@ public final class CraftMcpVelocity implements CommandTool.Host {
                 return;
             }
             if (!sender.hasPermission(answering ? "craftmcp.approve" : "craftmcp.admin")) {
+                messages.send(sender, "error.no-permission");
+                return;
+            }
+            // Only a person answers a request, never a command the AI runs.
+            if (answering && !(sender instanceof Player || sender instanceof com.velocitypowered.api.proxy.ConsoleCommandSource)) {
                 messages.send(sender, "error.no-permission");
                 return;
             }

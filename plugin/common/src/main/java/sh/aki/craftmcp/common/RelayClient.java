@@ -51,6 +51,13 @@ public final class RelayClient implements WebSocket.Listener {
     private volatile String lastError = "";
     private CompletableFuture<?> sending = CompletableFuture.completedFuture(null);
     private long backoffMs = 1000;
+    /** When something last arrived (System.nanoTime), to notice a connection that died without a word. */
+    private volatile long heard;
+    private static final long SILENT_SECONDS = 90;
+    /** Another server connected with this server's token; trying again at once would only throw it out in turn. */
+    private static final long REPLACED_MS = 5 * 60_000;
+    /** The relay takes messages up to 4 MB. */
+    private static final int MAX_RESULT = 1_000_000;
 
     private volatile ApprovalQueue approvals;
     /** The relay said it shows approval requests on the dashboard. */
@@ -75,7 +82,12 @@ public final class RelayClient implements WebSocket.Listener {
     public void start() {
         timer.execute(this::connect);
         timer.scheduleAtFixedRate(() -> {
-            if (ready) {
+            WebSocket ws = socket;
+            if (ws != null && System.nanoTime() - heard > TimeUnit.SECONDS.toNanos(SILENT_SECONDS)) {
+                // The relay answers every ping. Nothing for this long: the network is gone, and nobody says so.
+                ws.abort();
+                failed(ws, new java.io.IOException("the relay stopped answering"));
+            } else if (ready) {
                 send(json("ping"));
             }
         }, 30, 30, TimeUnit.SECONDS);
@@ -108,13 +120,18 @@ public final class RelayClient implements WebSocket.Listener {
                 .buildAsync(uri, this)
                 .whenComplete((ws, error) -> {
                     if (error != null) {
-                        failed(error.getCause() != null ? error.getCause() : error);
+                        failed(null, error.getCause() != null ? error.getCause() : error);
                     }
                 });
     }
 
-    private void failed(Throwable error) {
+    /** @param ws the connection that failed, or null when none was made */
+    private synchronized void failed(WebSocket ws, Throwable error) {
+        if (ws != socket) {
+            return; // an older connection, given up already
+        }
         ready = false;
+        remoteApprovals = false;
         socket = null;
         String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
         if (!message.equals(lastError)) {
@@ -135,6 +152,7 @@ public final class RelayClient implements WebSocket.Listener {
 
     @Override
     public void onOpen(WebSocket ws) {
+        heard = System.nanoTime();
         socket = ws;
         partial.setLength(0); // a message the last connection did not finish
         JsonObject hello = json("hello");
@@ -166,6 +184,7 @@ public final class RelayClient implements WebSocket.Listener {
 
     @Override
     public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
+        heard = System.nanoTime();
         partial.append(data);
         if (last) {
             String text = partial.toString();
@@ -232,15 +251,21 @@ public final class RelayClient implements WebSocket.Listener {
                 ? msg.getAsJsonObject("arguments") : new JsonObject();
         String client = msg.has("client") ? msg.get("client").getAsString() : "unknown";
         Tool tool = tools.get(name);
-        CompletableFuture<ToolResult> result = tool == null
-                ? CompletableFuture.completedFuture(ToolResult.error("Unknown tool " + name))
-                : guard.run(tool, args, new CallContext(id, client));
+        CompletableFuture<ToolResult> result;
+        try {
+            result = tool == null ? CompletableFuture.completedFuture(ToolResult.error("Unknown tool " + name))
+                    : guard.run(tool, args, new CallContext(id, client));
+        } catch (RuntimeException e) {
+            result = CompletableFuture.failedFuture(e); // the AI is waiting for an answer
+        }
         result.whenComplete((r, error) -> {
             ToolResult out = error != null ? ToolResult.error("Failed: " + error.getMessage()) : r;
             JsonObject reply = json("result");
             reply.addProperty("id", id);
             reply.addProperty("isError", out.error());
-            reply.addProperty("text", out.text());
+            String text = out.text();
+            reply.addProperty("text", text.length() <= MAX_RESULT ? text : text.substring(0, MAX_RESULT) + "\n… (cut: "
+                    + (text.length() - MAX_RESULT) + " more characters)");
             send(reply);
         });
     }
@@ -297,13 +322,23 @@ public final class RelayClient implements WebSocket.Listener {
     }
 
     @Override
-    public CompletionStage<?> onClose(WebSocket ws, int status, String reason) {
+    public synchronized CompletionStage<?> onClose(WebSocket ws, int status, String reason) {
+        if (ws != socket) {
+            return null;
+        }
         ready = false;
         remoteApprovals = false;
         socket = null;
         if (!stopped) {
             lastError = "closed: " + (reason.isEmpty() ? status : reason);
-            log.warning("CraftMCP relay connection closed (" + (reason.isEmpty() ? status : reason) + "), reconnecting");
+            if (reason.startsWith("replaced by")) {
+                backoffMs = REPLACED_MS;
+                log.warning("CraftMCP: another server connected as " + info.name() + ", so this one was disconnected."
+                        + " Was the server folder copied? Two servers cannot share one relay.token: run /craftmcp pair on"
+                        + " one of them. Trying again in 5 minutes.");
+            } else {
+                log.warning("CraftMCP relay connection closed (" + (reason.isEmpty() ? status : reason) + "), reconnecting");
+            }
             retry();
         }
         return null;
@@ -311,7 +346,7 @@ public final class RelayClient implements WebSocket.Listener {
 
     @Override
     public void onError(WebSocket ws, Throwable error) {
-        failed(error);
+        failed(ws, error);
     }
 
     private static JsonObject json(String type) {
