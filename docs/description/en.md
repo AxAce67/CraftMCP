@@ -84,6 +84,32 @@ You can also run the relay yourself.
 
 By default operators can use these. On Velocity, people with `craftmcp.approve` from LuckPerms or a similar plugin can approve.
 
+## Troubleshooting
+
+### The server does not connect
+
+`/craftmcp status` shows whether it is connected and the latest error. If it has never been connected, run `/craftmcp pair`, open the link in a browser and follow it to the end. The code expires after 10 minutes; run the command again for a new one.
+
+If your firewall blocks outgoing connections, allow port 443 of `craftmcp.aki.sh`.
+
+### I copied a server folder and one of the two disconnects
+
+The copy uses the same key, so both cannot be connected at once. Run `/craftmcp pair` again on one of them.
+
+### The AI does not see the server
+
+Check on the [dashboard](https://craftmcp.aki.sh/dashboard) that the server is online. If it is, start a new conversation in the AI app or restart the app.
+
+### The AI says it is not allowed
+
+Change the server's mode on the dashboard. To choose a mode that is not available, raise `max-mode` in `config.yml` and run `/craftmcp reload`.
+
+### No message asks for approval
+
+Only people with the `craftmcp.approve` permission see it. Operators have it from the start. If nobody answers within 90 seconds, the action is not run.
+
+More answers are on [Troubleshooting](https://craftmcp.aki.sh/docs/troubleshooting).
+
 ## Requirements
 
 | Server | Versions | Java | Jar |
