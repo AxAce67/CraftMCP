@@ -1,3 +1,8 @@
+## 0.4.7
+
+- Nuevo aspecto del chat: una marca muestra si algo funcionó, `/craftmcp status` y la ayuda se leen mejor, y se puede hacer clic en los comandos.
+- La ayuda en Velocity ya no muestra `backup`, que solo existe en los servidores.
+
 ## 0.4.6
 
 - Corregido: la IA podía aprobar sus propias solicitudes leyendo el número en el registro del servidor. Actualiza si usas el modo Automático.

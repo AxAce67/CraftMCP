@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.7
 
 - New look for the chat: a mark shows whether something worked, `/craftmcp status` and the help are easier to read, and commands can be clicked.
 - The help on Velocity no longer lists `backup`, which only servers have.
