@@ -4,7 +4,7 @@ The AI looks around on your server and does the work, as far as you allow. By de
 
 ## What you can ask
 
-For example:
+### For example
 
 - "The server has been lagging since this morning. Find out why."
 - "Update my old plugins."
@@ -14,7 +14,12 @@ For example:
 - "Restart at 4 am and warn everyone 10 minutes before."
 - "Why can't Alex use /home?"
 
-New plugin versions come from Modrinth. The old config file is kept before each change, so you can undo it. Worlds are backed up while the server runs. Velocity proxies can be connected too.
+### How it works
+
+- The old config file is kept before each change, so you can undo it
+- Worlds are backed up while the server runs
+- New plugin versions come from Modrinth
+- Velocity proxies can be connected too
 
 ## Getting started
 
@@ -35,19 +40,37 @@ Choose one of four modes for each server on the [dashboard](https://craftmcp.aki
 | Auto | Runs commands too. Only dangerous actions wait for approval |
 | Full access | Does everything without asking |
 
+### Approve dangerous actions
+
 ![Approving a command in game](https://shelf.aki.sh/media/68e679a611333104ddd9c75169f102c3defd31736130db69eaded39483bd8fa2)
 
-Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. You can approve in the game's chat, in the console or on the dashboard. Without an answer within 90 seconds, nothing happens.
+Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. Without an answer within 90 seconds, nothing happens.
 
-The dashboard lists what is waiting for approval.
+You can approve in the game's chat, in the console or on the dashboard.
+
+### See everything that waits
 
 ![Waiting approvals on the dashboard](https://shelf.aki.sh/media/b4feeff8833a946a4c3644dac5868729314bd5b429f845ff6c03e4d0394c1f0f)
 
-Passwords and tokens in config files are hidden from the AI. Everything the AI does is recorded on your server.
+The dashboard lists what is waiting for approval. For config files, you see what would change before you decide.
+
+### Look back later
 
 ![What the AI did](https://shelf.aki.sh/media/4743902e932cdd370d79649899238f5e58f625956ec6181e3fd13237a5e311ce)
 
-craftmcp.aki.sh stores your email address, your servers' names and versions, and which tool was used when. It does not store file contents, command output or your conversations. The record of used tools is deleted after 90 days. craftmcp.aki.sh is a free preview, and you can also run the relay yourself.
+Everything the AI does is recorded on your server. Passwords and tokens in config files are hidden from the AI.
+
+## What is stored
+
+craftmcp.aki.sh is the relay between your AI app and your server. It is a free preview.
+
+| Stored | Not stored |
+|---|---|
+| Your email address | File contents |
+| Your servers' names and versions | Command output |
+| Which tool was used when (deleted after 90 days) | Your conversations with the AI |
+
+You can also run the relay yourself.
 
 ## Commands
 
