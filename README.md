@@ -5,7 +5,7 @@
   <img src=".github/logo.svg" alt="CraftMCP" height="56">
 </picture>
 
-A plugin and MCP server that let AI assistants (Claude, ChatGPT, Gemini, Cursor, ...) build and manage Minecraft servers (Paper / Purpur / Folia / Velocity / Fabric / NeoForge) safely
+Lets an AI build and manage your server when you talk to it (Minecraft plugin, Paper / Purpur / Folia / Velocity / Fabric / NeoForge)
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/CraftMCP/ci.yml?branch=main&label=build)](https://github.com/AxAce67/CraftMCP/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/CraftMCP?include_prereleases&label=release)](https://github.com/AxAce67/CraftMCP/releases) [![license](https://img.shields.io/github/license/AxAce67/CraftMCP)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Velocity%20%7C%20Fabric%20%7C%20NeoForge-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00) ![MCP](https://img.shields.io/badge/MCP-2026--07--28-6E56CF)
