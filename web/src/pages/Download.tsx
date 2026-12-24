@@ -29,6 +29,9 @@ function useTranslatedNotes(lang: string): Record<string, string> {
   return map;
 }
 
+/** The English part of a GitHub release: without the lines on downloading above it and the Japanese below. */
+const english = (notes: string) => notes.replace(/\r/g, '').split(/^-{3,}$/m)[0].split(/\n{2,}/).filter((p) => !/^(\*\*(Download|ダウンロード):|See the \[README\])/.test(p)).join('\n\n');
+
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 /** Release notes: "## " headings, "- " bullets and paragraphs, shown as text (never as HTML). */
@@ -153,7 +156,7 @@ export default function Download() {
                   {r.prerelease && <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">{t('download.pre')}</span>}
                   <p className="mt-1 text-[12.5px] text-muted">{date(r.date)}</p>
                 </div>
-                <Notes text={notes[r.version] ?? r.notes} />
+                <Notes text={notes[r.version] ?? english(r.notes)} />
               </li>
             ))}
           </ol>

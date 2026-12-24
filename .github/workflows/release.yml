@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v0.1.0 (matching `version` in gradle.properties) to build the plugin and publish a GitHub release.
-# The notes come from that version's section in CHANGELOG.md.
+# The notes are .github/release-notes.md and that version's sections in CHANGELOG.md and web/src/changelog/ja.md.
 on:
   push:
     tags: ['v*']
@@ -40,14 +40,21 @@ jobs:
           cat dist/SHA256SUMS
       - name: Release notes
         run: |
-          awk -v v="$VERSION" '
-            /^## / { if (found) exit; if (index($0, "## " v) == 1 || index($0, "## [" v "]") == 1) { found = 1; next } }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "::error::no section for $VERSION in CHANGELOG.md"
-            exit 1
-          fi
+          section() {
+            awk -v v="$VERSION" '/^## / { if (found) exit; if ($2 == v) { found = 1; next } } found { print }' "$1"
+          }
+          for f in CHANGELOG.md web/src/changelog/ja.md; do
+            if [ -z "$(section "$f")" ]; then
+              echo "::error::no section for $VERSION in $f"
+              exit 1
+            fi
+          done
+          {
+            cat .github/release-notes.md
+            section CHANGELOG.md
+            printf '\n---\n\n## 日本語\n'
+            section web/src/changelog/ja.md
+          } > notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

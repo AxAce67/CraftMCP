@@ -1,0 +1,3 @@
+**Download:** pick the jar for your server and Minecraft version below. Put it in `plugins/` (or `mods/`), in place of the old jar, and restart the server. Please report problems in the [issues](https://github.com/AxAce67/CraftMCP/issues). See the [README](https://github.com/AxAce67/CraftMCP#readme) and the [changelog](https://github.com/AxAce67/CraftMCP/blob/main/CHANGELOG.md).
+
+**ダウンロード:** サーバーの種類と Minecraft のバージョンに合う jar を下から選んで `plugins/`（Mod は `mods/`）に入れ、古い jar があれば入れ替えて、サーバーを再起動してください。問題があれば [Issues](https://github.com/AxAce67/CraftMCP/issues) で教えてください。詳しくは [日本語の README](https://github.com/AxAce67/CraftMCP/blob/main/README.ja.md) と [変更履歴](https://github.com/AxAce67/CraftMCP/blob/main/CHANGELOG.md) をご覧ください。
