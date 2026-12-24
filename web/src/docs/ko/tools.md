@@ -58,8 +58,8 @@ AI가 사용할 수 있는 도구와 각각에 필요한 단계입니다. 도구
 | 도구 | 하는 일 | 단계 |
 |---|---|---|
 | `list_plugins` | 설치된 플러그인. 하나에 대해서는 상세 정보, 명령어, 권한 | read |
-| `plugin_updates` | 설치된 플러그인의 Modrinth 새 버전. jar의 해시만 보냅니다 | read |
-| `install_plugin` | Modrinth에서 플러그인 설치 또는 업데이트. 다운로드를 해시로 확인하고, 예전 jar는 `plugins/CraftMCP/old-jars`로 옮기며, 다음 재시작 때 적용됩니다 | dangerous |
+| `plugin_updates` | 설치된 플러그인의 새 버전을 [CraftShelf](https://shelf.aki.sh)와 Modrinth에서 찾기. Modrinth에 jar의 해시만 보냅니다 | read |
+| `install_plugin` | CraftShelf나 Modrinth에서 플러그인 설치 또는 업데이트. 다운로드를 해시로 확인하고, 예전 jar는 `plugins/CraftMCP/old-jars`로 옮기며, 다음 재시작 때 적용됩니다 | dangerous |
 | `update_craftmcp` | CraftMCP 자체를 GitHub 릴리스에서 업데이트(Paper, Velocity, Fabric, NeoForge). jar는 릴리스의 SHA-256과 대조하고, 예전 jar는 `old-jars`로 옮기며, 다음 재시작 때 적용됩니다. `check`를 붙이면 새 버전이 있는지만 답합니다 | dangerous(`check`면 read) |
 
 ## 명령어 {#commands}
@@ -87,7 +87,7 @@ AI는 명령어(`run_command`)와 설정 파일(`read_file`, `write_file`)을 �
 
 ## Fabric·NeoForge {#mods}
 
-Paper와 같은 도구를 쓰며, 플러그인 대신 모드를 다룹니다: `list_mods`, `mod_updates`, `install_mod`(Modrinth에서). [Fabric·NeoForge 서버](/docs/fabric)를 참고하세요.
+Paper와 같은 도구를 쓰며, 플러그인 대신 모드를 다룹니다: `list_mods`, `mod_updates`, `install_mod`(CraftShelf나 Modrinth에서). [Fabric·NeoForge 서버](/docs/fabric)를 참고하세요.
 
 ## Velocity {#velocity}
 
@@ -99,7 +99,7 @@ Paper와 같은 도구를 쓰며, 플러그인 대신 모드를 다룹니다: `l
 | `list_players` | 프록시의 플레이어와 접속한 서버, 핑, 버전 | read |
 | `player_info` | 한 플레이어: 접속한 서버, 연결 상태, 권한 보유 여부 | read |
 | `list_plugins` | 프록시의 플러그인과 의존성 | read |
-| `plugin_updates`, `install_plugin` | 프록시 플러그인의 Modrinth 업데이트와 설치 | read / dangerous |
+| `plugin_updates`, `install_plugin` | 프록시 플러그인의 CraftShelf 및 Modrinth 업데이트와 설치 | read / dangerous |
 | `permissions` | 프록시에 LuckPerms가 있을 때 | read |
 | `run_command`, `schedule_command` | `glist`, `send` 같은 프록시 명령어 | command / dangerous |
 | `message_players` | 모두, 한 백엔드 서버의 플레이어, 또는 한 플레이어에게 채팅 메시지를 보냄 | command |

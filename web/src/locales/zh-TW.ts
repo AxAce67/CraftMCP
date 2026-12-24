@@ -123,7 +123,7 @@ const zhTW: Dictionary = {
   'home.can.files.body': '讀取並修改任何外掛的設定檔。每次修改前都會備份，可以復原；機密值一律隱藏。',
   'home.can.files.ask': '關閉重生點保護，並縮短物品消失的時間。',
   'home.can.plugins.title': '外掛',
-  'home.can.plugins.body': '已安裝的外掛與用法、哪些在 Modrinth 上有更新，以及安裝或更新它們。',
+  'home.can.plugins.body': '已安裝的外掛與用法、哪些在 CraftShelf 和 Modrinth 上有更新，以及安裝或更新它們。',
   'home.can.plugins.ask': '有適用於這個版本的新 EssentialsX 嗎？有的話裝上。',
   'home.can.players.title': '玩家',
   'home.can.players.body': '線上玩家、單一玩家的紀錄與封鎖狀況、白名單、管理員與封鎖清單，以及玩家身上的物品。還能傳訊息、給物品、傳送、警告、踢出與封鎖。',

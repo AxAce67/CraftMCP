@@ -19,7 +19,7 @@ CraftMCP 也提供 Fabric 與 NeoForge 的伺服器端模組。連線方式、�
 與 Paper 相同的[工具](/docs/tools)，只是以模組取代外掛：
 
 - `list_mods`：所有模組，或某個模組的說明、作者、相依、jar 與設定檔。
-- `mod_updates` 與 `install_mod`：在 Modrinth 上尋找適用於此載入器與 Minecraft 版本的新版本並安裝（舊 jar 移到 `config/craftmcp/old-jars`）。
+- `mod_updates` 與 `install_mod`：在 CraftShelf 和 Modrinth 上尋找適用於此載入器與 Minecraft 版本的新版本並安裝（舊 jar 移到 `config/craftmcp/old-jars`）。
 - `profile_server` 顯示每個模組佔用的時間。
 - 模組沒有 CoreProtect，因此 `block_history` 讀取 CraftMCP 自己的[方塊日誌](/docs/config#block-log)。
 

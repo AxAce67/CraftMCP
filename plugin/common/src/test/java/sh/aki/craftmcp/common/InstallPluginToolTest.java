@@ -74,7 +74,7 @@ class InstallPluginToolTest {
         Files.writeString(plugins.resolve("TickCap-1.0.jar"), "old");
         Files.writeString(plugins.resolve("Other.jar"), "other");
         return new InstallPluginTool(plugins, plugins.resolve("CraftMCP/old-jars"), List.of("paper"), "1.21.4",
-                new Modrinth(host + "/v2", "test"), List.of(host + "/cdn/"));
+                new CraftShelf(host + "/shelf", "test"), new Modrinth(host + "/v2", "test"), List.of(host + "/cdn/"));
     }
 
     private static JsonObject args(String project) {
@@ -121,7 +121,7 @@ class InstallPluginToolTest {
     @Test
     void explainsAnUnknownProject() throws Exception {
         ToolResult r = tool("new").call(args("nothing-here"), null).get();
-        assertTrue(r.error() && r.text().contains("no Modrinth project"), r.text());
+        assertTrue(r.error() && r.text().contains("no CraftShelf or Modrinth project"), r.text());
     }
 
 }

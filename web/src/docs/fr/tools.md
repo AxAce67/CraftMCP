@@ -58,8 +58,8 @@ Un monde utilisé ne peut pas être remplacé : `restore_world` planifie donc la
 | Outil | Ce qu’il fait | Niveau |
 |---|---|---|
 | `list_plugins` | Plugins installés ; pour l’un d’eux, ses détails, commandes et permissions | read |
-| `plugin_updates` | Versions plus récentes des plugins installés sur Modrinth. Seules les empreintes des jars sont envoyées | read |
-| `install_plugin` | Installe ou met à jour un plugin depuis Modrinth. Le téléchargement est vérifié par son empreinte, l’ancien jar est déplacé dans `plugins/CraftMCP/old-jars`, et le changement prend effet au prochain redémarrage | dangerous |
+| `plugin_updates` | Versions plus récentes des plugins installés sur [CraftShelf](https://shelf.aki.sh) et Modrinth. Seules les empreintes des jars sont envoyées, à Modrinth | read |
+| `install_plugin` | Installe ou met à jour un plugin depuis CraftShelf ou Modrinth. Le téléchargement est vérifié par son empreinte, l’ancien jar est déplacé dans `plugins/CraftMCP/old-jars`, et le changement prend effet au prochain redémarrage | dangerous |
 | `update_craftmcp` | Met à jour CraftMCP lui-même depuis ses versions GitHub, sur Paper, Velocity, Fabric et NeoForge. Le jar est vérifié avec les SHA-256 de la version, l’ancien jar est déplacé dans `old-jars`, et la mise à jour s’applique au prochain redémarrage. Avec `check`, indique seulement s’il existe une version plus récente | dangerous (read avec `check`) |
 
 ## Commandes {#commands}
@@ -87,7 +87,7 @@ L’IA peut aussi utiliser n’importe quel plugin via ses commandes (`run_comma
 
 ## Sur Fabric et NeoForge {#mods}
 
-Les mêmes outils que sur Paper, avec des mods à la place des plugins : `list_mods`, `mod_updates` et `install_mod` (depuis Modrinth). Voir [Serveurs Fabric et NeoForge](/docs/fabric).
+Les mêmes outils que sur Paper, avec des mods à la place des plugins : `list_mods`, `mod_updates` et `install_mod` (depuis CraftShelf ou Modrinth). Voir [Serveurs Fabric et NeoForge](/docs/fabric).
 
 ## Sur Velocity {#velocity}
 
@@ -99,7 +99,7 @@ Le proxy dispose des mêmes outils de journaux, de fichiers et de sauvegardes, p
 | `list_players` | Les joueurs du proxy avec leur serveur, leur ping et leur version | read |
 | `player_info` | Un joueur : serveur, connexion, et s’il a une permission | read |
 | `list_plugins` | Les plugins du proxy et leurs dépendances | read |
-| `plugin_updates`, `install_plugin` | Mises à jour des plugins du proxy sur Modrinth, et leur installation | read / dangerous |
+| `plugin_updates`, `install_plugin` | Mises à jour des plugins du proxy sur CraftShelf et Modrinth, et leur installation | read / dangerous |
 | `permissions` | Avec LuckPerms sur le proxy | read |
 | `run_command`, `schedule_command` | Commandes du proxy comme `glist` et `send` | command / dangerous |
 | `message_players` | Messages dans le chat à tous, aux joueurs d’un serveur, ou à un joueur | command |

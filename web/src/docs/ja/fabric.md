@@ -19,7 +19,7 @@ CraftMCP は Fabric と NeoForge のサーバー用 Mod としても使えます
 Paper と同じ[ツール](/docs/tools)が使えます。プラグインの代わりに Mod を扱います。
 
 - `list_mods`: すべての Mod の一覧、または 1 つの Mod の説明、作者、依存、jar、設定ファイル。
-- `mod_updates` と `install_mod`: このローダーと Minecraft バージョン向けの新しい版を Modrinth で探し、入れます（古い jar は `config/craftmcp/old-jars` に移します）。
+- `mod_updates` と `install_mod`: このローダーと Minecraft バージョン向けの新しい版を CraftShelf と Modrinth で探し、入れます（古い jar は `config/craftmcp/old-jars` に移します）。
 - `profile_server` は Mod ごとにかかった時間を出します。
 - Mod 版には CoreProtect がないため、`block_history` は CraftMCP 自身の[ブロックログ](/docs/config#block-log)を読みます。
 

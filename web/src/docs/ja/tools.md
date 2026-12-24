@@ -58,8 +58,8 @@ AI が使えるツールと、それぞれに必要な段階です。ツール�
 | ツール | できること | 段階 |
 |---|---|---|
 | `list_plugins` | 入っているプラグイン。1 つについては詳細、コマンド、権限 | read |
-| `plugin_updates` | 入っているプラグインの Modrinth 上の新しい版。送るのは jar のハッシュだけです | read |
-| `install_plugin` | Modrinth からプラグインを導入・更新する。ダウンロードはハッシュで確かめ、古い jar は `plugins/CraftMCP/old-jars` に移し、次の再起動で読み込まれます | dangerous |
+| `plugin_updates` | 入っているプラグインの新しい版を [CraftShelf](https://shelf.aki.sh) と Modrinth で探す。Modrinth に送るのは jar のハッシュだけです | read |
+| `install_plugin` | CraftShelf か Modrinth からプラグインを導入・更新する。ダウンロードはハッシュで確かめ、古い jar は `plugins/CraftMCP/old-jars` に移し、次の再起動で読み込まれます | dangerous |
 | `update_craftmcp` | CraftMCP 自身を GitHub のリリースから更新する（Paper・Velocity・Fabric・NeoForge）。jar はリリースの SHA-256 と照らし合わせ、古い jar は `old-jars` に移し、次の再起動で読み込まれます。`check` を付けると、新しい版があるかだけを答えます | dangerous（`check` なら read） |
 
 ## コマンド {#commands}
@@ -87,7 +87,7 @@ CoreProtect がなくても、`block_history` は CraftMCP 自身の[ブロッ�
 
 ## Fabric・NeoForge {#mods}
 
-Paper と同じツールが使えます。プラグインの代わりに Mod を扱い、`list_mods`、`mod_updates`、`install_mod`（Modrinth から）があります。[Fabric・NeoForge サーバー](/docs/fabric)を参照してください。
+Paper と同じツールが使えます。プラグインの代わりに Mod を扱い、`list_mods`、`mod_updates`、`install_mod`（CraftShelf か Modrinth から）があります。[Fabric・NeoForge サーバー](/docs/fabric)を参照してください。
 
 ## Velocity {#velocity}
 
@@ -99,7 +99,7 @@ Paper と同じツールが使えます。プラグインの代わりに Mod を
 | `list_players` | プロキシのプレイヤーと、その接続先、Ping、バージョン | read |
 | `player_info` | 1 人の接続先と接続の状態、権限を持っているか | read |
 | `list_plugins` | プロキシのプラグインと依存関係 | read |
-| `plugin_updates`、`install_plugin` | プロキシのプラグインの Modrinth 上の更新と導入 | read / dangerous |
+| `plugin_updates`、`install_plugin` | プロキシのプラグインの CraftShelf と Modrinth 上の更新と導入 | read / dangerous |
 | `permissions` | プロキシに LuckPerms があるとき | read |
 | `run_command`、`schedule_command` | `glist` や `send` などのプロキシのコマンド | command / dangerous |
 | `message_players` | 全員、1 つの裏のサーバーにいる人、または 1 人にチャットでメッセージを送る | command |

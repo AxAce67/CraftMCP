@@ -34,7 +34,7 @@ AI はサーバーの中を調べ、許可した範囲で作業します。コ�
 - 「朝 4 時に再起動して。10 分前にみんなに知らせて」
 - 「Alex が /home を使えないのはなぜ？」
 
-新しいプラグインは Modrinth から探します。設定ファイルは変える前のものを残すので、元に戻せます。ワールドのバックアップは、サーバーを動かしたまま取れます。Velocity のプロキシもつなげます。
+新しいプラグインは [CraftShelf](https://shelf.aki.sh) と Modrinth から探します。設定ファイルは変える前のものを残すので、元に戻せます。ワールドのバックアップは、サーバーを動かしたまま取れます。Velocity のプロキシもつなげます。
 
 ## はじめ方
 
@@ -113,8 +113,8 @@ Paper では `plugins/CraftMCP/config.yml`、Velocity では `plugins/craftmcp/c
 | `world_stats` | ワールドごとに、エンティティの数、混んでいるチャンク、重さに関わる設定を見る | 閲覧 |
 | `world_settings` | ワールドごとのゲームルール、難易度、時刻、天気、スポーン地点、ワールドボーダー | 閲覧 |
 | `list_plugins` | プラグインの一覧。1 つを指定すると詳細、コマンド、使い方、権限 | 閲覧 |
-| `plugin_updates` | 入っているプラグインの新しい版を Modrinth で探す（送るのは jar のハッシュだけ） | 閲覧 |
-| `install_plugin` | Modrinth からプラグインを導入、更新する。ファイルが本物か確かめ、古い jar は残す。再起動で反映 | 危険 |
+| `plugin_updates` | 入っているプラグインの新しい版を CraftShelf と Modrinth で探す（送るのは、Modrinth への jar のハッシュだけ） | 閲覧 |
+| `install_plugin` | CraftShelf か Modrinth からプラグインを導入、更新する。ファイルが本物か確かめ、古い jar は残す。再起動で反映 | 危険 |
 | `update_craftmcp` | CraftMCP を GitHub のリリースから更新する。ファイルが本物か確かめる。再起動で反映 | 危険 |
 | `read_logs` | 最近のログ、エラーと警告（スタックトレース付き）、文字での検索 | 閲覧 |
 | `search_logs` | 過去数日分のログ（圧縮された `.log.gz` も）を検索 | 閲覧 |
@@ -144,7 +144,7 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 | `list_players` | プロキシ上のプレイヤーと、いるサーバー、ping、バージョン | 閲覧 |
 | `player_info` | プレイヤー 1 人のサーバー、接続、権限の有無 | 閲覧 |
 | `list_plugins` | プロキシのプラグイン。1 つを指定すると詳細と依存関係 | 閲覧 |
-| `plugin_updates`、`install_plugin` | プロキシのプラグインの新しい版を Modrinth で探す、導入する | 閲覧 / 危険 |
+| `plugin_updates`、`install_plugin` | プロキシのプラグインの新しい版を CraftShelf と Modrinth で探す、導入する | 閲覧 / 危険 |
 | `permissions` | プロキシの LuckPerms | 閲覧 |
 | `run_command` | プロキシのコンソールコマンド（`glist`、`send` など）と、その結果 | コマンド / 危険 |
 | `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを決めた時間に、または繰り返し実行する | コマンド / 危険 |

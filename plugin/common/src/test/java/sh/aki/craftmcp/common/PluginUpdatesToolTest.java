@@ -65,7 +65,7 @@ class PluginUpdatesToolTest {
         Files.writeString(dir.resolve("Custom.jar"), "custom");
         Files.writeString(dir.resolve("notes.txt"), "not a jar");
         String hash = sha1("old");
-        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("paper", "spigot"), "1.21.4", new Modrinth(api(hash), "test"));
+        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("paper", "spigot"), "1.21.4", nothing(), new Modrinth(api(hash), "test"));
         ToolResult r = tool.call(new JsonObject(), null).get();
         String text = r.text();
         assertFalse(r.error(), text);
@@ -73,6 +73,7 @@ class PluginUpdatesToolTest {
         assertTrue(text.contains("https://modrinth.com/plugin/tickcap"), text);
         assertTrue(text.contains("Custom.jar"), text);
         assertFalse(text.contains("notes.txt"), text);
+        assertTrue(text.contains("Could not reach CraftShelf"), text);
         assertEquals(3, requests.size());
         assertTrue(requests.get(1).contains("\"game_versions\":[\"1.21.4\"]"), requests.get(1));
         assertTrue(requests.get(1).contains("\"loaders\":[\"paper\",\"spigot\"]"), requests.get(1));
@@ -80,10 +81,16 @@ class PluginUpdatesToolTest {
 
     @Test
     void saysWhenThereAreNoJars() throws Exception {
-        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("velocity"), null, new Modrinth("http://127.0.0.1:1/v2", "test"));
+        PluginUpdatesTool tool = new PluginUpdatesTool(dir, List.of("velocity"), null, new CraftShelf("http://127.0.0.1:1", "test"),
+                new Modrinth("http://127.0.0.1:1/v2", "test"));
         ToolResult r = tool.call(new JsonObject(), null).get();
         assertFalse(r.error());
         assertTrue(r.text().contains("no plugin jars"), r.text());
+    }
+
+    /** A CraftShelf that cannot be reached. */
+    private static CraftShelf nothing() {
+        return new CraftShelf("http://127.0.0.1:1", "test");
     }
 
     private static String sha1(String s) throws Exception {

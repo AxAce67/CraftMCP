@@ -19,7 +19,7 @@ CraftMCP 也提供 Fabric 和 NeoForge 的服务端模组。连接方式、可�
 与 Paper 相同的[工具](/docs/tools)，只是用模组代替插件：
 
 - `list_mods`：所有模组，或某个模组的描述、作者、依赖、jar 和配置文件。
-- `mod_updates` 和 `install_mod`：在 Modrinth 上查找适用于此加载器和 Minecraft 版本的新版本并安装（旧 jar 移到 `config/craftmcp/old-jars`）。
+- `mod_updates` 和 `install_mod`：在 CraftShelf 和 Modrinth 上查找适用于此加载器和 Minecraft 版本的新版本并安装（旧 jar 移到 `config/craftmcp/old-jars`）。
 - `profile_server` 显示每个模组占用的时间。
 - 模组没有 CoreProtect，因此 `block_history` 读取 CraftMCP 自己的[方块日志](/docs/config#block-log)。
 

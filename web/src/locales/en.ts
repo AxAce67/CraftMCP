@@ -122,7 +122,7 @@ const en = {
   'home.can.files.body': 'Reads and edits the config files of any plugin. Each change is backed up and can be undone; secrets stay hidden.',
   'home.can.files.ask': 'Turn off spawn protection and lower the item despawn time.',
   'home.can.plugins.title': 'Plugins',
-  'home.can.plugins.body': 'What is installed and how to use it, which plugins have updates on Modrinth, and installing or updating them.',
+  'home.can.plugins.body': 'What is installed and how to use it, which plugins have updates on CraftShelf and Modrinth, and installing or updating them.',
   'home.can.plugins.ask': 'Is there a newer EssentialsX for this version? Install it.',
   'home.can.players.title': 'Players',
   'home.can.players.body': 'Who is online, one player’s history and ban, the whitelist, operators and bans, and what someone carries. Messages, items, teleports, warnings, kicks and bans.',

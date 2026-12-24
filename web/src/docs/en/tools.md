@@ -58,8 +58,8 @@ A world in use can't be swapped, so `restore_world` plans the restore and it hap
 | Tool | What it does | Level |
 |---|---|---|
 | `list_plugins` | Installed plugins; for one plugin its details, commands and permissions | read |
-| `plugin_updates` | Newer versions of the installed plugins on Modrinth. Only the jars' hashes are sent | read |
-| `install_plugin` | Install or update a plugin from Modrinth. The download is checked against its hash, the old jar is moved to `plugins/CraftMCP/old-jars`, and it takes effect on the next restart | dangerous |
+| `plugin_updates` | Newer versions of the installed plugins on [CraftShelf](https://shelf.aki.sh) and Modrinth. Only the jars' hashes are sent, to Modrinth | read |
+| `install_plugin` | Install or update a plugin from CraftShelf or Modrinth. The download is checked against its hash, the old jar is moved to `plugins/CraftMCP/old-jars`, and it takes effect on the next restart | dangerous |
 | `update_craftmcp` | Update CraftMCP itself from its GitHub releases, on Paper, Velocity, Fabric and NeoForge. The jar is checked against the release's SHA-256 sums, the old jar is moved to `old-jars`, and it takes effect on the next restart. With `check`, it only says whether there is a newer version | dangerous (read with `check`) |
 
 ## Commands {#commands}
@@ -87,7 +87,7 @@ The AI can also use any plugin through its commands (`run_command`) and its conf
 
 ## On Fabric and NeoForge {#mods}
 
-The same tools as on Paper, with mods in place of plugins: `list_mods`, `mod_updates` and `install_mod` (from Modrinth). See [Fabric and NeoForge servers](/docs/fabric).
+The same tools as on Paper, with mods in place of plugins: `list_mods`, `mod_updates` and `install_mod` (from CraftShelf or Modrinth). See [Fabric and NeoForge servers](/docs/fabric).
 
 ## On Velocity {#velocity}
 
@@ -99,7 +99,7 @@ The proxy has the same log, file and backup tools, plus:
 | `list_players` | Players on the proxy with their server, ping and version | read |
 | `player_info` | One player: server, connection, and whether they have a permission | read |
 | `list_plugins` | The proxy's plugins and their dependencies | read |
-| `plugin_updates`, `install_plugin` | Updates for the proxy's plugins on Modrinth, and installing them | read / dangerous |
+| `plugin_updates`, `install_plugin` | Updates for the proxy's plugins on CraftShelf and Modrinth, and installing them | read / dangerous |
 | `permissions` | With LuckPerms on the proxy | read |
 | `run_command`, `schedule_command` | Proxy commands such as `glist` and `send` | command / dangerous |
 | `message_players` | Chat messages to everyone, to the players of one backend server, or to one player | command |

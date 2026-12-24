@@ -18,7 +18,7 @@ The AI looks around on your server and does the work, as far as you allow. By de
 
 - The old config file is kept before each change, so you can undo it
 - Worlds are backed up while the server runs
-- New plugin versions come from Modrinth
+- New plugin versions come from CraftShelf and Modrinth
 - Velocity proxies can be connected too
 
 ## Getting started

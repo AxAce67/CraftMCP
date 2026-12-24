@@ -3,7 +3,11 @@ package sh.aki.craftmcp.common;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.Node;
 
+import java.io.IOException;
 import java.io.StringReader;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -70,6 +74,23 @@ public final class YamlSource implements Settings.Source {
             return null;
         } catch (RuntimeException e) {
             return e.getMessage() == null ? "invalid YAML" : e.getMessage();
+        }
+    }
+
+    /** Why the config file cannot be used, or null: it is missing (it is made anew) or fine. */
+    public static String mistake(Path file) {
+        try {
+            String text = Files.readString(file);
+            String wrong = check(text);
+            if (wrong != null) {
+                return wrong;
+            }
+            Object loaded = new Yaml().load(new StringReader(text)); // null: empty, or only comments
+            return loaded == null || loaded instanceof Map ? null : "it is not a list of settings";
+        } catch (NoSuchFileException e) {
+            return null;
+        } catch (IOException | RuntimeException e) {
+            return e.toString();
         }
     }
 

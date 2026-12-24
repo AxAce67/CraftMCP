@@ -1,3 +1,9 @@
+## 0.4.8
+
+- `plugin_updates` と `install_plugin`（Fabric と NeoForge では `mod_updates` と `install_mod`）が、CraftShelf（shelf.aki.sh）にも対応しました。CraftShelf と Modrinth の両方にあるプラグインは、CraftShelf から入れます。
+- 修正: `config.yml` に書き間違いがあるときに `/craftmcp reload` を実行すると、接続が切れていました。Paper では、続けて `/craftmcp pair` を実行すると、ファイルが上書きされていました。今は前の設定のままになり、間違いの場所がコンソールに出ます。
+- 修正: Fabric と NeoForge で、`config.yml` に書き間違いがあると、サーバーが起動しないことがありました。
+
 ## 0.4.7
 
 - チャットの見た目を新しくしました。うまくいったかどうかが記号でわかり、`/craftmcp status` とヘルプが読みやすくなりました。コマンドは押して使えます。

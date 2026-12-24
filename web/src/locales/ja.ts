@@ -123,7 +123,7 @@ const ja: Dictionary = {
   'home.can.files.body': 'どのプラグインの設定ファイルも読み書きできます。変更のたびにバックアップを取るので元に戻せます。秘密の値は伏せたままです。',
   'home.can.files.ask': 'スポーン保護をオフにして、アイテムが消えるまでの時間を短くして。',
   'home.can.plugins.title': 'プラグイン',
-  'home.can.plugins.body': '入っているものと使い方、Modrinth に新しい版があるもの、その導入と更新。',
+  'home.can.plugins.body': '入っているものと使い方、CraftShelf や Modrinth に新しい版があるもの、その導入と更新。',
   'home.can.plugins.ask': 'このバージョン用の新しい EssentialsX はある？あれば入れて。',
   'home.can.players.title': 'プレイヤー',
   'home.can.players.body': 'オンラインの人、1 人ごとの履歴と BAN、ホワイトリスト・OP・BAN の一覧、持ち物。メッセージ、アイテムを渡す、テレポート、警告、キック、BAN も。',

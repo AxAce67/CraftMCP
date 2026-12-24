@@ -114,8 +114,19 @@ try {
   const notAllowed = await pending_notAllowed;
   check('commands wait for approval in the ask mode', notAllowed.isError && text(notAllowed).includes('did not approve'), text(notAllowed));
 
-  // allow commands and dangerous commands, then reload
+  // a config.yml with a mistake in it is refused, and the connection stays
   const cfgPath = path.join(dir, 'plugins/CraftMCP/config.yml');
+  const goodCfg = fs.readFileSync(cfgPath, 'utf8');
+  fs.writeFileSync(cfgPath, goodCfg + 'broken: "\n');
+  serverLog = '';
+  cmd('craftmcp reload');
+  await wait(() => serverLog, /Not reloaded: there is a mistake/, 15000);
+  cmd('craftmcp pair');
+  await wait(() => serverLog, /Correct it first/, 15000);
+  check('a config.yml with a mistake is not loaded or written over', !(await call('server_status')).isError && fs.readFileSync(cfgPath, 'utf8').endsWith('broken: "\n'));
+  fs.writeFileSync(cfgPath, goodCfg);
+
+  // allow commands and dangerous commands, then reload
   fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('allowed-levels: [read, modify]', 'mode: auto'));
   relayLog = '';
   cmd('craftmcp reload');

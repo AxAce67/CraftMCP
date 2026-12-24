@@ -58,8 +58,8 @@ Um mundo em uso não pode ser trocado, então `restore_world` agenda a restaura�
 | Ferramenta | O que faz | Nível |
 |---|---|---|
 | `list_plugins` | Plugins instalados; de um plugin, seus detalhes, comandos e permissões | read |
-| `plugin_updates` | Versões mais novas dos plugins instalados no Modrinth. Só os hashes dos jars são enviados | read |
-| `install_plugin` | Instala ou atualiza um plugin pelo Modrinth. O download é conferido pelo hash, o jar antigo vai para `plugins/CraftMCP/old-jars` e a mudança vale na próxima reinicialização | dangerous |
+| `plugin_updates` | Versões mais novas dos plugins instalados no [CraftShelf](https://shelf.aki.sh) e no Modrinth. Só os hashes dos jars são enviados, ao Modrinth | read |
+| `install_plugin` | Instala ou atualiza um plugin pelo CraftShelf ou Modrinth. O download é conferido pelo hash, o jar antigo vai para `plugins/CraftMCP/old-jars` e a mudança vale na próxima reinicialização | dangerous |
 | `update_craftmcp` | Atualiza o próprio CraftMCP a partir das versões no GitHub, no Paper, Velocity, Fabric e NeoForge. O jar é conferido com os SHA-256 da versão, o jar antigo vai para `old-jars` e vale no próximo reinício. Com `check`, só diz se há uma versão mais nova | dangerous (read com `check`) |
 
 ## Comandos {#commands}
@@ -87,7 +87,7 @@ A IA também pode usar qualquer plugin pelos comandos dele (`run_command`) e pel
 
 ## No Fabric e no NeoForge {#mods}
 
-As mesmas ferramentas do Paper, com mods no lugar de plugins: `list_mods`, `mod_updates` e `install_mod` (do Modrinth). Veja [Servidores Fabric e NeoForge](/docs/fabric).
+As mesmas ferramentas do Paper, com mods no lugar de plugins: `list_mods`, `mod_updates` e `install_mod` (do CraftShelf ou Modrinth). Veja [Servidores Fabric e NeoForge](/docs/fabric).
 
 ## No Velocity {#velocity}
 
@@ -99,7 +99,7 @@ O proxy tem as mesmas ferramentas de logs, arquivos e backups, e mais:
 | `list_players` | Jogadores no proxy com seu servidor, ping e versão | read |
 | `player_info` | Um jogador: servidor, conexão e se tem uma permissão | read |
 | `list_plugins` | Os plugins do proxy e suas dependências | read |
-| `plugin_updates`, `install_plugin` | Atualizações dos plugins do proxy no Modrinth, e instalá-las | read / dangerous |
+| `plugin_updates`, `install_plugin` | Atualizações dos plugins do proxy no CraftShelf e no Modrinth, e instalá-las | read / dangerous |
 | `permissions` | Com LuckPerms no proxy | read |
 | `run_command`, `schedule_command` | Comandos do proxy como `glist` e `send` | command / dangerous |
 | `message_players` | Mensagens no chat para todos, para os jogadores de um servidor, ou para um jogador | command |

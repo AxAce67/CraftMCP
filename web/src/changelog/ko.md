@@ -1,3 +1,9 @@
+## 0.4.8
+
+- `plugin_updates`와 `install_plugin`(Fabric과 NeoForge에서는 `mod_updates`와 `install_mod`)이 CraftShelf(shelf.aki.sh)도 사용합니다. CraftShelf와 Modrinth 양쪽에 있는 플러그인은 CraftShelf에서 가져옵니다.
+- 수정: `config.yml`에 오류가 있을 때 `/craftmcp reload`를 실행하면 연결이 끊기고, Paper에서는 이어서 `/craftmcp pair`를 실행하면 파일을 덮어썼습니다. 이제 이전 설정을 유지하고 오류 위치를 콘솔에 표시합니다.
+- 수정: Fabric과 NeoForge에서 `config.yml`에 오류가 있으면 서버가 시작되지 않을 수 있었습니다.
+
 ## 0.4.7
 
 - 채팅 모양을 새로 바꿨습니다. 성공했는지 기호로 알 수 있고, `/craftmcp status`와 도움말이 읽기 쉬워졌으며, 명령어를 눌러 쓸 수 있습니다.

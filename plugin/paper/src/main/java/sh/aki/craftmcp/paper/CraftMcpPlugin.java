@@ -19,6 +19,7 @@ import sh.aki.craftmcp.common.RelayClient;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;
+import sh.aki.craftmcp.common.CraftShelf;
 import sh.aki.craftmcp.common.Modrinth;
 import sh.aki.craftmcp.common.tools.InstallPluginTool;
 import sh.aki.craftmcp.common.tools.LogsTool;
@@ -146,10 +147,11 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         tools.add(new PluginsTool(this));
         Path pluginsDir = getDataFolder().toPath().getParent();
         List<String> loaders = List.of("paper", "purpur", "spigot", "bukkit");
+        CraftShelf shelf = new CraftShelf(CraftShelf.API, getPluginMeta().getVersion());
         Modrinth modrinth = new Modrinth(Modrinth.API, getPluginMeta().getVersion());
-        tools.add(new PluginUpdatesTool(pluginsDir, loaders, Bukkit.getMinecraftVersion(), modrinth));
+        tools.add(new PluginUpdatesTool(pluginsDir, loaders, Bukkit.getMinecraftVersion(), shelf, modrinth));
         tools.add(new InstallPluginTool(pluginsDir, getDataFolder().toPath().resolve("old-jars"), loaders,
-                Bukkit.getMinecraftVersion(), modrinth, List.of("https://cdn.modrinth.com/")));
+                Bukkit.getMinecraftVersion(), shelf, modrinth, List.of(CraftShelf.FILES, "https://cdn.modrinth.com/")));
         tools.add(new sh.aki.craftmcp.common.tools.UpdateCraftMcpTool(pluginsDir, getDataFolder().toPath().resolve("old-jars"),
                 "Paper", getPluginMeta().getVersion(), null));
         tools.add(new ProfileTool(this));
@@ -306,6 +308,9 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                                 e != null || r.error() ? "backup.failed" : "backup.done", e != null ? e.getMessage() : r.text())));
             }
             case "reload" -> {
+                if (broken(sender, "reload.failed")) {
+                    return true;
+                }
                 stop();
                 start();
                 messages.send(sender, "reload.done");
@@ -318,8 +323,24 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
         return true;
     }
 
+    /**
+     * Whether config.yml has a mistake in it, which is then told. Loading it anyway would forget the token and every
+     * limit, and saving over it would lose what the owner wrote.
+     */
+    private boolean broken(CommandSender sender, String message) {
+        String mistake = sh.aki.craftmcp.common.YamlSource.mistake(getDataFolder().toPath().resolve("config.yml"));
+        if (mistake != null) {
+            getLogger().warning("config.yml has a mistake: " + mistake);
+            messages.send(sender, message);
+        }
+        return mistake != null;
+    }
+
     /** Asks the relay for a code; once the owner confirms it on the website, stores the token and connects. */
     private void pair(CommandSender sender) {
+        if (broken(sender, "pair.config")) {
+            return;
+        }
         if (settings.relayUrl() == null) {
             messages.send(sender, "pair.no-url");
             return;

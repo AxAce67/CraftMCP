@@ -19,7 +19,7 @@ CraftMCP는 Fabric과 NeoForge용 서버 모드로도 제공됩니다. 연결 �
 Paper와 같은 [도구](/docs/tools)를 쓰며, 플러그인 대신 모드를 다룹니다.
 
 - `list_mods`: 모든 모드, 또는 한 모드의 설명, 제작자, 의존성, jar, 설정 파일.
-- `mod_updates`와 `install_mod`: 이 로더와 Minecraft 버전용 새 버전을 Modrinth에서 찾아 설치합니다(이전 jar는 `config/craftmcp/old-jars`로 옮깁니다).
+- `mod_updates`와 `install_mod`: 이 로더와 Minecraft 버전용 새 버전을 CraftShelf와 Modrinth에서 찾아 설치합니다(이전 jar는 `config/craftmcp/old-jars`로 옮깁니다).
 - `profile_server`는 모드별로 걸린 시간을 보여 줍니다.
 - 모드용 CoreProtect가 없으므로 `block_history`는 CraftMCP 자체의 [블록 로그](/docs/config#block-log)를 읽습니다.
 

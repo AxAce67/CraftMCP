@@ -124,7 +124,7 @@ const pt: Dictionary = {
   'home.can.files.body': 'Lê e edita os arquivos de configuração de qualquer plugin. Cada mudança tem backup e pode ser desfeita; segredos continuam ocultos.',
   'home.can.files.ask': 'Desative a proteção do spawn e diminua o tempo até os itens sumirem.',
   'home.can.plugins.title': 'Plugins',
-  'home.can.plugins.body': 'O que está instalado e como usar, quais plugins têm atualização no Modrinth, e instalá-los ou atualizá-los.',
+  'home.can.plugins.body': 'O que está instalado e como usar, quais plugins têm atualização no CraftShelf e no Modrinth, e instalá-los ou atualizá-los.',
   'home.can.plugins.ask': 'Tem um EssentialsX mais novo para esta versão? Instale.',
   'home.can.players.title': 'Jogadores',
   'home.can.players.body': 'Quem está online, o histórico e o banimento de um jogador, a whitelist, os operadores e os banidos, e o que alguém carrega. Mensagens, itens, teleportes, avisos, expulsões e banimentos.',

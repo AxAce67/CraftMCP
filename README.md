@@ -34,7 +34,7 @@ For example:
 - "Restart at 4 am and warn everyone 10 minutes before."
 - "Why can't Alex use /home?"
 
-New plugin versions come from Modrinth. The old config file is kept before each change, so you can undo it. Worlds are backed up while the server runs. Velocity proxies can be connected too.
+New plugin versions come from [CraftShelf](https://shelf.aki.sh) and Modrinth. The old config file is kept before each change, so you can undo it. Worlds are backed up while the server runs. Velocity proxies can be connected too.
 
 ## Getting started
 
@@ -114,8 +114,8 @@ and NeoForge, with comments. The ones you are most likely to change:
 | `world_stats` | Entities and block entities by type per world, the busiest chunks, lag-related settings | read |
 | `world_settings` | Game rules, difficulty, time, weather, spawn and world border of each world | read |
 | `list_plugins` | Installed plugins; for one plugin its details, commands, usage and permissions | read |
-| `plugin_updates` | Newer versions of the installed plugins on Modrinth (only the jars' hashes are sent) | read |
-| `install_plugin` | Install or update a plugin from Modrinth (hash checked, old jar moved aside, takes effect on restart) | dangerous |
+| `plugin_updates` | Newer versions of the installed plugins on CraftShelf and Modrinth (only the jars' hashes are sent, to Modrinth) | read |
+| `install_plugin` | Install or update a plugin from CraftShelf or Modrinth (hash checked, old jar moved aside, takes effect on restart) | dangerous |
 | `update_craftmcp` | Updates CraftMCP itself from its GitHub releases (hash checked, takes effect on restart) | dangerous |
 | `read_logs` | Recent log lines; errors and warnings with stack traces; text search | read |
 | `search_logs` | Search the logs of the last days, including archived `.log.gz` files | read |
@@ -145,7 +145,7 @@ The file, log and backup tools are the same, plus:
 | `list_players` | Players on the proxy with their server, ping and version | read |
 | `player_info` | One player: server, connection, and whether they have a permission | read |
 | `list_plugins` | The proxy's plugins; for one plugin its details and dependencies | read |
-| `plugin_updates`, `install_plugin` | Newer versions of the proxy's plugins on Modrinth, and installing them | read / dangerous |
+| `plugin_updates`, `install_plugin` | Newer versions of the proxy's plugins on CraftShelf and Modrinth, and installing them | read / dangerous |
 | `permissions` | With LuckPerms on the proxy | read |
 | `run_command` | Proxy console commands (`glist`, `send`, ...) with their output | command / dangerous |
 | `schedule_command`, `list_scheduled`, `cancel_scheduled` | Proxy commands later or repeatedly | command / dangerous |

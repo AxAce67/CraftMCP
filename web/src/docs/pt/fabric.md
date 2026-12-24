@@ -19,7 +19,7 @@ A configuração fica em `config/craftmcp/config.yml`. As opções são as mesma
 As mesmas [ferramentas](/docs/tools) do Paper, com mods no lugar de plugins:
 
 - `list_mods`: todos os mods, ou um mod com descrição, autores, dependências, jar e arquivos de configuração.
-- `mod_updates` e `install_mod`: versões novas no Modrinth para este loader e esta versão do Minecraft, e a instalação delas (o jar antigo vai para `config/craftmcp/old-jars`).
+- `mod_updates` e `install_mod`: versões novas no CraftShelf e no Modrinth para este loader e esta versão do Minecraft, e a instalação delas (o jar antigo vai para `config/craftmcp/old-jars`).
 - `profile_server` mostra o tempo gasto por cada mod.
 - `block_history` lê o [registro de blocos](/docs/config#block-log) do próprio CraftMCP, já que o CoreProtect não existe para mods.
 

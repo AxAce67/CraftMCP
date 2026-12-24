@@ -1,3 +1,9 @@
+## 0.4.8
+
+- `plugin_updates` e `install_plugin` (`mod_updates` e `install_mod` no Fabric e no NeoForge) também usam o CraftShelf (shelf.aki.sh). Um plugin que está no CraftShelf e no Modrinth vem do CraftShelf.
+- Corrigido: `/craftmcp reload` com um erro no `config.yml` cortava a conexão e, no Paper, `/craftmcp pair` depois sobrescrevia o arquivo. Agora as configurações anteriores são mantidas e o console mostra onde está o erro.
+- Corrigido: no Fabric e no NeoForge, um erro no `config.yml` podia impedir o servidor de iniciar.
+
 ## 0.4.7
 
 - Novo visual do chat: uma marca mostra se algo funcionou, `/craftmcp status` e a ajuda estão mais fáceis de ler, e dá para clicar nos comandos.

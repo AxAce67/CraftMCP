@@ -21,6 +21,7 @@ import sh.aki.craftmcp.common.Settings;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.WorldRestore;
 import sh.aki.craftmcp.common.YamlSource;
+import sh.aki.craftmcp.common.CraftShelf;
 import sh.aki.craftmcp.common.Modrinth;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.InstallPluginTool;
@@ -183,6 +184,11 @@ public final class ModCore {
                 }
             }
             text = Files.readString(configFile());
+            String mistake = YamlSource.mistake(configFile());
+            if (mistake != null) {
+                log.severe("config.yml has a mistake, so CraftMCP does not connect: " + mistake);
+                text = "";
+            }
         } catch (IOException | RuntimeException e) {
             log.severe("Could not read " + configFile() + ": " + e);
             return;
@@ -221,10 +227,11 @@ public final class ModCore {
         tools.add(new PlayerInfoTool(server));
         tools.add(new InventoryTool(server));
         String gameVersion = Compat.gameVersion();
+        CraftShelf shelf = new CraftShelf(CraftShelf.API, version);
         Modrinth modrinth = new Modrinth(Modrinth.API, version);
-        tools.add(new PluginUpdatesTool(platform.modsDir(), List.of(platform.id()), gameVersion, modrinth, "mod"));
+        tools.add(new PluginUpdatesTool(platform.modsDir(), List.of(platform.id()), gameVersion, shelf, modrinth, "mod"));
         tools.add(new InstallPluginTool(platform.modsDir(), dataDir.resolve("old-jars"), List.of(platform.id()),
-                gameVersion, modrinth, List.of("https://cdn.modrinth.com/"), "mod"));
+                gameVersion, shelf, modrinth, List.of(CraftShelf.FILES, "https://cdn.modrinth.com/"), "mod"));
         tools.add(new sh.aki.craftmcp.common.tools.UpdateCraftMcpTool(platform.modsDir(), dataDir.resolve("old-jars"),
                 platform.id().equals("neoforge") ? "NeoForge" : "Fabric", version, gameVersion));
         tools.add(new LogsTool(root));
@@ -308,6 +315,9 @@ public final class ModCore {
                     return 1;
                 }))
                 .then(Commands.literal("reload").requires(admin).executes(c -> {
+                    if (broken(Who.of(c.getSource()), "reload.failed")) {
+                        return 0; // stopping first would leave the server without its connection
+                    }
                     stop();
                     start();
                     Who.of(c.getSource()).send(messages, "reload.done");
@@ -368,8 +378,21 @@ public final class ModCore {
         return 1;
     }
 
+    /** Whether config.yml has a mistake in it, which is then told. */
+    private boolean broken(Who who, String message) {
+        String mistake = YamlSource.mistake(configFile());
+        if (mistake != null) {
+            log.warning("config.yml has a mistake: " + mistake);
+            who.send(messages, message);
+        }
+        return mistake != null;
+    }
+
     /** Asks the relay for a code; once the owner confirms it on the website, stores the token and connects. */
     private void pair(Who who) {
+        if (broken(who, "pair.config")) {
+            return;
+        }
         if (settings.relayUrl() == null) {
             who.send(messages, "pair.no-url");
             return;

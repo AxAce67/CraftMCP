@@ -26,6 +26,7 @@ import sh.aki.craftmcp.common.YamlSource;
 import sh.aki.craftmcp.common.Tool;
 import sh.aki.craftmcp.common.tools.Backups;
 import sh.aki.craftmcp.common.tools.FileTools;
+import sh.aki.craftmcp.common.CraftShelf;
 import sh.aki.craftmcp.common.Modrinth;
 import sh.aki.craftmcp.common.tools.InstallPluginTool;
 import sh.aki.craftmcp.common.tools.LogsTool;
@@ -165,7 +166,11 @@ public final class CraftMcpVelocity implements CommandTool.Host {
             try (InputStream in = getClass().getClassLoader().getResourceAsStream("config.yml")) {
                 defaults = yamlMap(new String(java.util.Objects.requireNonNull(in, "config.yml").readAllBytes(), StandardCharsets.UTF_8));
             }
-            settings = Settings.parse(new YamlSource(yamlMap(text), defaults), root.getFileName() == null ? "proxy" : root.getFileName().toString());
+            String mistake = YamlSource.mistake(configFile());
+            if (mistake != null) {
+                log.severe("config.yml has a mistake, so CraftMCP does not connect: " + mistake);
+            }
+            settings = Settings.parse(new YamlSource(mistake != null ? Map.of() : yamlMap(text), defaults), root.getFileName() == null ? "proxy" : root.getFileName().toString());
         } catch (IOException | RuntimeException e) {
             log.severe("Could not read config.yml: " + e);
             return;
@@ -190,10 +195,11 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         tools.add(new PlayersTool(proxy));
         tools.add(new PluginsTool(proxy));
         tools.add(new PlayerInfoTool(proxy));
+        CraftShelf shelf = new CraftShelf(CraftShelf.API, BuildInfo.VERSION);
         Modrinth modrinth = new Modrinth(Modrinth.API, BuildInfo.VERSION);
-        tools.add(new PluginUpdatesTool(root.resolve("plugins"), List.of("velocity"), null, modrinth));
+        tools.add(new PluginUpdatesTool(root.resolve("plugins"), List.of("velocity"), null, shelf, modrinth));
         tools.add(new InstallPluginTool(root.resolve("plugins"), dataDir.resolve("old-jars"), List.of("velocity"), null,
-                modrinth, List.of("https://cdn.modrinth.com/")));
+                shelf, modrinth, List.of(CraftShelf.FILES, "https://cdn.modrinth.com/")));
         tools.add(new sh.aki.craftmcp.common.tools.UpdateCraftMcpTool(root.resolve("plugins"), dataDir.resolve("old-jars"),
                 "Velocity", BuildInfo.VERSION, null));
         if (proxy.getPluginManager().isLoaded("luckperms")) {
@@ -293,6 +299,9 @@ public final class CraftMcpVelocity implements CommandTool.Host {
                 }
                 case "pair" -> pair(sender);
                 case "reload" -> {
+                    if (broken(sender, "reload.failed")) {
+                        return; // stopping first would leave the proxy without its connection
+                    }
                     stop();
                     start();
                     messages.send(sender, "reload.done");
@@ -312,8 +321,21 @@ public final class CraftMcpVelocity implements CommandTool.Host {
         }
     }
 
+    /** Whether config.yml has a mistake in it, which is then told. */
+    private boolean broken(CommandSource sender, String message) {
+        String mistake = YamlSource.mistake(configFile());
+        if (mistake != null) {
+            log.warning("config.yml has a mistake: " + mistake);
+            messages.send(sender, message);
+        }
+        return mistake != null;
+    }
+
     /** Asks the relay for a code; once the owner confirms it on the website, stores the token and connects. */
     private void pair(CommandSource sender) {
+        if (broken(sender, "pair.config")) {
+            return;
+        }
         if (settings.relayUrl() == null) {
             messages.send(sender, "pair.no-url");
             return;

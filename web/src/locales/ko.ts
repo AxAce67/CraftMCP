@@ -123,7 +123,7 @@ const ko: Dictionary = {
   'home.can.files.body': '어떤 플러그인의 설정 파일이든 읽고 수정합니다. 변경할 때마다 백업하므로 되돌릴 수 있고, 비밀 값은 가려진 채로 둡니다.',
   'home.can.files.ask': '스폰 보호를 끄고 아이템이 사라지는 시간을 줄여 줘.',
   'home.can.plugins.title': '플러그인',
-  'home.can.plugins.body': '설치된 플러그인과 사용법, Modrinth에 새 버전이 있는 플러그인, 그리고 설치와 업데이트.',
+  'home.can.plugins.body': '설치된 플러그인과 사용법, CraftShelf나 Modrinth에 새 버전이 있는 플러그인, 그리고 설치와 업데이트.',
   'home.can.plugins.ask': '이 버전용 새 EssentialsX 있어? 있으면 설치해 줘.',
   'home.can.players.title': '플레이어',
   'home.can.players.body': '접속 중인 사람, 플레이어별 기록과 차단, 화이트리스트·관리자·차단 목록, 가지고 있는 아이템. 메시지, 아이템 지급, 텔레포트, 경고, 추방, 차단도.',

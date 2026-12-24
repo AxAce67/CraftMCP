@@ -123,7 +123,7 @@ const zhCN: Dictionary = {
   'home.can.files.body': '读取并修改任何插件的配置文件。每次修改前都会备份，可以撤销；机密值始终隐藏。',
   'home.can.files.ask': '关闭出生点保护，并缩短物品消失的时间。',
   'home.can.plugins.title': '插件',
-  'home.can.plugins.body': '已安装的插件及其用法、哪些在 Modrinth 上有更新，以及安装或更新它们。',
+  'home.can.plugins.body': '已安装的插件及其用法、哪些在 CraftShelf 和 Modrinth 上有更新，以及安装或更新它们。',
   'home.can.plugins.ask': '有适用于这个版本的新 EssentialsX 吗？有的话装上。',
   'home.can.players.title': '玩家',
   'home.can.players.body': '在线玩家、单个玩家的记录和封禁情况、白名单、管理员和封禁列表，以及玩家携带的物品。还能发消息、给物品、传送、警告、踢出和封禁。',

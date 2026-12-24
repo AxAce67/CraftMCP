@@ -5,6 +5,7 @@
 #                                                 Velocity 4 needs Java 25)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^version=//p' "$ROOT/gradle.properties")" # build/libs may hold older jars too
 VV="${1:-3.5.1}"
 JAVA="${JAVA:-java}"
 UA="CraftMCP-e2e"
@@ -34,7 +35,7 @@ if [ ! -f "$PDIR/velocity.jar" ]; then
 fi
 rm -rf "$PDIR/plugins" "$PDIR/logs" "$PDIR/velocity.toml" "$PDIR/forwarding.secret" "$PDIR/relay.json"
 mkdir -p "$PDIR/plugins/craftmcp" "$PDIR/plugins/demo"
-cp "$ROOT"/plugin/velocity/build/libs/CraftMCP-Velocity-*.jar "$PDIR/plugins/"
+cp "$ROOT"/plugin/velocity/build/libs/CraftMCP-Velocity-$VERSION.jar "$PDIR/plugins/"
 printf 'motd: hello\ndatabase:\n  password: "hunter2"\n' >"$PDIR/plugins/demo/config.yml"
 cat >"$PDIR/plugins/craftmcp/config.yml" <<YAML
 relay:

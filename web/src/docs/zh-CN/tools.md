@@ -58,8 +58,8 @@ AI 可以使用的工具，以及每个工具需要的级别。工具由 AI 自�
 | 工具 | 作用 | 级别 |
 |---|---|---|
 | `list_plugins` | 已安装的插件；单个插件的详情、命令和权限 | read |
-| `plugin_updates` | 已安装插件在 Modrinth 上的新版本。只发送 jar 的哈希值 | read |
-| `install_plugin` | 从 Modrinth 安装或更新插件。下载会用哈希校验，旧 jar 移到 `plugins/CraftMCP/old-jars`，下次重启后生效 | dangerous |
+| `plugin_updates` | 已安装插件在 [CraftShelf](https://shelf.aki.sh) 和 Modrinth 上的新版本。只向 Modrinth 发送 jar 的哈希值 | read |
+| `install_plugin` | 从 CraftShelf 或 Modrinth 安装或更新插件。下载会用哈希校验，旧 jar 移到 `plugins/CraftMCP/old-jars`，下次重启后生效 | dangerous |
 | `update_craftmcp` | 从 GitHub 发布更新 CraftMCP 本身（Paper、Velocity、Fabric、NeoForge）。jar 会与发布的 SHA-256 核对，旧 jar 移到 `old-jars`，下次重启时生效。加上 `check` 时只回答是否有新版本 | dangerous（`check` 时为 read） |
 
 ## 命令 {#commands}
@@ -87,7 +87,7 @@ AI 也可以通过命令（`run_command`）和配置文件（`read_file`、`writ
 
 ## Fabric 与 NeoForge {#mods}
 
-与 Paper 相同的工具，只是用模组代替插件：`list_mods`、`mod_updates` 和 `install_mod`（来自 Modrinth）。参见 [Fabric 与 NeoForge 服务器](/docs/fabric)。
+与 Paper 相同的工具，只是用模组代替插件：`list_mods`、`mod_updates` 和 `install_mod`（来自 CraftShelf 或 Modrinth）。参见 [Fabric 与 NeoForge 服务器](/docs/fabric)。
 
 ## Velocity {#velocity}
 
@@ -99,7 +99,7 @@ AI 也可以通过命令（`run_command`）和配置文件（`read_file`、`writ
 | `list_players` | 代理上的玩家及其所在服务器、Ping 和版本 | read |
 | `player_info` | 单个玩家：所在服务器、连接情况、是否拥有某权限 | read |
 | `list_plugins` | 代理的插件及其依赖 | read |
-| `plugin_updates`、`install_plugin` | 代理插件在 Modrinth 上的更新及安装 | read / dangerous |
+| `plugin_updates`、`install_plugin` | 代理插件在 CraftShelf 和 Modrinth 上的更新及安装 | read / dangerous |
 | `permissions` | 代理上有 LuckPerms 时 | read |
 | `run_command`、`schedule_command` | `glist`、`send` 等代理命令 | command / dangerous |
 | `message_players` | 向所有人、某个后端服务器上的玩家或某位玩家发送聊天消息 | command |

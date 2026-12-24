@@ -3,6 +3,7 @@
 #   scripts/fabric-e2e.sh [minecraft version, default 26.3]   (JAVA=/path/to/java to pick a JDK; needs Java 25)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^version=//p' "$ROOT/gradle.properties")" # build/libs may hold older jars too
 MC="${1:-26.3}"
 PROPS="$ROOT/plugin/fabric/versions/$MC/gradle.properties"
 [ -f "$PROPS" ] || { echo "no Fabric build for $MC"; exit 1; }
@@ -32,7 +33,7 @@ fi
 rm -rf "$DIR/world" "$DIR/ops.json" "$DIR/banned-players.json" "$DIR/mods" "$DIR/config" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
 mkdir -p "$DIR/mods" "$DIR/config/craftmcp" "$DIR/config/demo"
 cp "$API_JAR" "$DIR/mods/"
-cp "$ROOT"/plugin/fabric/versions/$MC/build/libs/CraftMCP-Fabric-*.jar "$DIR/mods/"
+cp "$ROOT"/plugin/fabric/versions/$MC/build/libs/CraftMCP-Fabric-$VERSION+*.jar "$DIR/mods/"
 echo "eula=true" >"$DIR/eula.txt"
 printf 'online-mode=false\nserver-port=25652\nview-distance=3\nsimulation-distance=3\n' >"$DIR/server.properties"
 printf 'motd: hello\ndatabase:\n  password: "hunter2"\n' >"$DIR/config/demo/config.yml"
