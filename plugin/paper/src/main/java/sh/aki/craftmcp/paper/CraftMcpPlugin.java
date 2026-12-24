@@ -289,8 +289,10 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 }
             }
             case "approve", "deny" -> {
-                if (args.length < 2 || !approvals.answer(args[1], sub.equals("approve"), sender)) {
-                    messages.send(sender, "approval.unknown", args.length < 2 ? "" : args[1]);
+                if (args.length < 2) {
+                    messages.send(sender, "approval.which");
+                } else if (!approvals.answer(args[1], sub.equals("approve"), sender)) {
+                    messages.send(sender, "approval.unknown", args[1]);
                 }
             }
             case "pair" -> pair(sender);
@@ -308,7 +310,10 @@ public final class CraftMcpPlugin extends JavaPlugin implements TabExecutor {
                 start();
                 messages.send(sender, "reload.done");
             }
-            default -> messages.send(sender, "help");
+            default -> {
+                messages.send(sender, "help", getPluginMeta().getVersion());
+                messages.send(sender, "help.backup");
+            }
         }
         return true;
     }

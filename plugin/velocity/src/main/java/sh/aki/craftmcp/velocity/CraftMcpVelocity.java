@@ -285,8 +285,10 @@ public final class CraftMcpVelocity implements CommandTool.Host {
                     messages.send(sender, "status.levels", relay != null ? relay.modeText() : settings.mode().id());
                 }
                 case "approve", "deny" -> {
-                    if (args.length < 2 || !approvals.answer(args[1], sub.equals("approve"), sender)) {
-                        messages.send(sender, "approval.unknown", args.length < 2 ? "" : args[1]);
+                    if (args.length < 2) {
+                        messages.send(sender, "approval.which");
+                    } else if (!approvals.answer(args[1], sub.equals("approve"), sender)) {
+                        messages.send(sender, "approval.unknown", args[1]);
                     }
                 }
                 case "pair" -> pair(sender);
@@ -295,7 +297,7 @@ public final class CraftMcpVelocity implements CommandTool.Host {
                     start();
                     messages.send(sender, "reload.done");
                 }
-                default -> messages.send(sender, "help");
+                default -> messages.send(sender, "help", BuildInfo.VERSION);
             }
         }
 

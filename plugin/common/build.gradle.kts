@@ -9,4 +9,7 @@ dependencies {
     // Velocity ships SnakeYAML; the Fabric mod bundles it. Paper does not use YamlSource.
     compileOnly("org.yaml:snakeyaml:2.2")
     testImplementation("com.google.code.gson:gson:2.10.1")
+    testImplementation("net.kyori:adventure-api:4.17.0")
+    testImplementation("net.kyori:adventure-text-minimessage:4.17.0")
+    testImplementation("net.kyori:adventure-text-serializer-plain:4.17.0")
 }
