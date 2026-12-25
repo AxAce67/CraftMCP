@@ -1,3 +1,9 @@
+## 0.4.9
+
+### Corregido
+
+- Una copia de seguridad del mundo podía incluir un archivo que el servidor aún estaba escribiendo, y ese archivo no se podía leer después de restaurarla
+
 ## 0.4.8
 
 ### Añadido

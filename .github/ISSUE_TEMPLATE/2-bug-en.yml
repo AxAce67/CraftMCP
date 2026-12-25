@@ -23,7 +23,7 @@ body:
     attributes:
       label: "CraftMCP version"
       description: "It is in the name of the file you installed. On Paper, `/version CraftMCP` shows it too."
-      placeholder: "0.4.8"
+      placeholder: "0.4.9"
     validations:
       required: true
   - type: input

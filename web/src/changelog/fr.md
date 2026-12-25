@@ -1,3 +1,9 @@
+## 0.4.9
+
+### Corrections
+
+- Une sauvegarde du monde pouvait contenir un fichier que le serveur était encore en train d’écrire, illisible après la restauration
+
 ## 0.4.8
 
 ### Ajouts

@@ -1,3 +1,9 @@
+## 0.4.9
+
+### Corrigido
+
+- Um backup do mundo podia incluir um arquivo que o servidor ainda estava gravando, e esse arquivo não podia ser lido depois da restauração
+
 ## 0.4.8
 
 ### Adicionado

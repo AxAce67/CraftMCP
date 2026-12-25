@@ -23,7 +23,7 @@ body:
     attributes:
       label: "CraftMCP のバージョン"
       description: "入れたファイルの名前に書いてあります。Paper では `/version CraftMCP` でも出ます。"
-      placeholder: "0.4.8"
+      placeholder: "0.4.9"
     validations:
       required: true
   - type: input
