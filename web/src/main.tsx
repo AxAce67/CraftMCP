@@ -6,6 +6,7 @@ import './styles.css';
 import './errorTracking';
 import { I18nProvider, initialLang, loadLang } from './i18n';
 import { DashboardLayout, PublicLayout } from './components/layout';
+import { InAddressLang, ToAddressLang } from './components/links';
 import Home from './pages/Home';
 import Docs from './pages/Docs';
 import Download from './pages/Download';
@@ -39,13 +40,22 @@ const router = createBrowserRouter([{ element: <Root />, children: [
   {
     element: <PublicLayout />,
     children: [
-      { path: '/', element: <Home /> },
-      { path: '/docs', element: <Docs /> },
-      { path: '/docs/:slug', element: <Docs /> },
-      { path: '/download', element: <Download /> },
-      { path: '/status', element: <Status /> },
-      { path: '/terms', element: <Terms /> },
-      { path: '/privacy', element: <Privacy /> },
+      {
+        path: '/:lang',
+        element: <InAddressLang />,
+        children: [
+          { index: true, element: <Home /> },
+          { path: 'docs', element: <Docs /> },
+          { path: 'docs/:slug', element: <Docs /> },
+          { path: 'download', element: <Download /> },
+          { path: 'status', element: <Status /> },
+          { path: 'terms', element: <Terms /> },
+          { path: 'privacy', element: <Privacy /> },
+          { path: '*', element: <NotFound /> },
+        ],
+      },
+      ...['/', '/docs', '/docs/:slug', '/download', '/status', '/terms', '/privacy']
+        .map((path) => ({ path, element: <ToAddressLang /> })),
       { path: '*', element: <NotFound /> },
     ],
   },

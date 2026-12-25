@@ -46,10 +46,15 @@ export async function loadLang(l: Lang): Promise<void> {
   loaded[l] = (await loaders[l as keyof typeof loaders]()).default;
 }
 
+/** "/ja/docs" is the page /docs in Japanese. */
+export function splitLang(pathname: string): { lang?: Lang; path: string } {
+  const [, first, rest] = /^\/([^/]*)(.*)$/.exec(pathname) ?? [];
+  return isLang(first) ? { lang: first, path: rest || '/' } : { path: pathname };
+}
+
 export function initialLang(): Lang {
-  // An address with a language, as search engines link to it.
-  const asked = new URLSearchParams(location.search).get('lang');
-  if (isLang(asked)) return asked;
+  const { lang } = splitLang(location.pathname);
+  if (lang) return lang;
   try {
     const saved = localStorage.getItem('lang');
     if (isLang(saved)) return saved;
@@ -72,7 +77,10 @@ export function counted(text: string, lang: Lang, n: string | number | undefined
 
 interface I18n {
   lang: Lang;
+  /** Shows a language and remembers it. */
   setLang: (l: Lang) => void;
+  /** Shows a language only for now, such as the one in the address. */
+  follow: (l: Lang) => void;
   t: (key: Key, vars?: Record<string, string | number>) => string;
 }
 
@@ -83,13 +91,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  const follow = (l: Lang) => void loadLang(l).then(() => setLangState(l), () => undefined);
   const setLang = (l: Lang) => {
-    const url = new URL(location.href);
-    if (url.searchParams.has('lang')) {
-      url.searchParams.delete('lang');
-      history.replaceState(history.state, '', url);
-    }
-    void loadLang(l).then(() => setLangState(l), () => undefined);
+    follow(l);
     try {
       localStorage.setItem('lang', l);
     } catch {
@@ -98,7 +102,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   };
   const t = (key: Key, vars?: Record<string, string | number>) =>
     counted((loaded[lang] ?? en)[key], lang, vars?.n).replace(/\{(\w+)\}/g, (_, v: string) => String(vars?.[v] ?? ''));
-  return <Context.Provider value={{ lang, setLang, t }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ lang, setLang, follow, t }}>{children}</Context.Provider>;
 }
 
 export function useI18n(): I18n {

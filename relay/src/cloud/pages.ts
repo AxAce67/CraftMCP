@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import { isLang, LANGS, type Lang } from './lang.js';
 
+// The language of a page whose address names none.
+const DEFAULT: Lang = 'en';
+
 /** Title and description of each public page, in each language. The website's build writes it (web/pages.ts). */
 export type PageTexts = Partial<Record<Lang, Record<string, { title: string; description: string }>>>;
 
@@ -10,35 +13,48 @@ export function readPages(file: string): PageTexts {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) as PageTexts : {};
 }
 
-/** A page's address. Without a language it follows the browser; with one, it can be found in that language. */
-const address = (origin: string, path: string, lang?: Lang) => origin + path + (lang ? `?lang=${lang}` : '');
+const PRIVATE = /^\/(login|pair|consent|welcome|dashboard(\/.*)?)$/;
 
-/** What search engines and link previews read, put into the HTML of the page at this path. */
-export function describePage(html: string, texts: PageTexts, origin: string, path: string, query: unknown): string {
-  const lang = isLang(query) ? query : undefined;
-  const page = texts[lang ?? 'en']?.[path];
-  if (!page) return html.replace('</title>', '</title>\n    <meta name="robots" content="noindex" />');
+/** The page's own path and the language in front of it: "/ja/docs" is /docs in Japanese. */
+function split(address: string): { lang?: Lang; path: string } {
+  const [, first, rest] = /^\/([^/]*)(.*)$/.exec(address) ?? [];
+  return isLang(first) ? { lang: first, path: rest || '/' } : { path: address };
+}
+
+const address = (origin: string, path: string, lang: Lang) => `${origin}/${lang}${path === '/' ? '' : path}`;
+
+/** Puts into the HTML what search engines and link previews read about the page at this address. */
+export function describePage(html: string, texts: PageTexts, origin: string, at: string) {
+  const { lang = DEFAULT, path } = split(at);
+  const page = texts[lang]?.[path];
+  if (!page) {
+    return {
+      html: html.replace('</title>', '</title>\n    <meta name="robots" content="noindex" />'),
+      status: PRIVATE.test(at) || !texts[DEFAULT] ? 200 : 404,
+    };
+  }
   const url = address(origin, path, lang);
   const [title, description] = [attr(page.title), attr(page.description)];
   const links = [
     `<link rel="canonical" href="${url}" />`,
     ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${address(origin, path, l)}" />`),
-    `<link rel="alternate" hreflang="x-default" href="${address(origin, path)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${address(origin, path, 'en')}" />`,
   ].join('\n    ');
-  return html
-    .replace('<html lang="en">', () => `<html lang="${lang ?? 'en'}">`)
+  const described = html
+    .replace('<html lang="en">', () => `<html lang="${lang}">`)
     .replace(/<title>.*?<\/title>/, () => `<title>${title}</title>\n    ${links}`)
     .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, (_, start: string) => start + description)
     .replace(/(<meta property="og:title" content=")[^"]*/, (_, start: string) => start + title)
     .replace(/(<meta property="og:url" content=")[^"]*/, (_, start: string) => start + url)
     .replace(/(<meta property="og:image" content=")[^"]*/, (_, start: string) => `${start}${origin}/og.png`);
+  return { html: described, status: 200 };
 }
 
 export function sitemap(texts: PageTexts, origin: string): string {
-  const entries = Object.keys(texts.en ?? {}).flatMap((path) => {
-    const alternates = [...LANGS, undefined]
-      .map((l) => `<xhtml:link rel="alternate" hreflang="${l ?? 'x-default'}" href="${address(origin, path, l)}"/>`).join('');
-    return [undefined, ...LANGS].map((l) => `<url><loc>${address(origin, path, l)}</loc>${alternates}</url>`);
+  const entries = Object.keys(texts[DEFAULT] ?? {}).flatMap((path) => {
+    const alternates = [...LANGS.map((l) => [l, l] as const), ['x-default', 'en'] as const]
+      .map(([name, l]) => `<xhtml:link rel="alternate" hreflang="${name}" href="${address(origin, path, l)}"/>`).join('');
+    return LANGS.map((l) => `<url><loc>${address(origin, path, l)}</loc>${alternates}</url>`);
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
     + `${entries.join('\n')}\n</urlset>\n`;

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from './links';
 import { Info, TriangleAlert } from 'lucide-react';
 import { CodeBlock, cx } from './ui';
 

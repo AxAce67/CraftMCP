@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../components/links';
 import { ArrowRight, Download, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n, useTitle } from '../i18n';
 import { type BrandName } from '../components/brands';

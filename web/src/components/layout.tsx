@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import { Link, NavLink, useChooseLang, useNavigate } from './links';
 import { Activity, BookOpen, Bot, ChartColumn, Check, ChevronDown, Languages, ShieldAlert, ChevronsUpDown, FolderClosed, Menu, Plus, Server, Settings, Settings2, X } from 'lucide-react';
 import { api, ApiError, type Approval, type Me, type Project } from '../api';
 import { LANGS, useI18n } from '../i18n';
@@ -12,7 +13,8 @@ export const STATUS = 'https://status.aki.sh';
 
 /** The language menu: the current language's code, and a list of all of them. */
 function LanguageMenu() {
-  const { lang, setLang, t } = useI18n();
+  const { lang, t } = useI18n();
+  const choose = useChooseLang();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -38,7 +40,7 @@ function LanguageMenu() {
         <div role="menu" className="absolute right-0 z-50 mt-2 w-52 rounded-lg border border-line bg-bg p-1 shadow-[0_8px_30px_rgba(0,0,0,0.08)]">
           {LANGS.map((l) => (
             <button key={l.id} role="menuitemradio" aria-checked={l.id === lang} lang={l.id}
-              onClick={() => { setLang(l.id); setOpen(false); }}
+              onClick={() => { choose(l.id); setOpen(false); }}
               className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[14px] text-fg hover:bg-subtle">
               <span>{l.name}</span>
               <span className="font-mono text-[11px] tracking-[0.06em] text-muted">{l.code}</span>

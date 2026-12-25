@@ -553,18 +553,20 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
   it('tells search engines about every public page, in every language', async () => {
     if (!fs.existsSync(path.join(webRoot, 'pages.json'))) return; // web/ not built
     const get = async (p: string) => (await fetch(BASE + p, { headers: { accept: 'text/html' } })).text();
-    const tools = await get('/docs/tools?lang=ja');
+    const tools = await get('/ja/docs/tools');
     expect(tools).toContain('<html lang="ja">');
     expect(tools).toContain('<title>ツール · CraftMCP</title>');
-    expect(tools).toMatch(/rel="canonical" href="[^"]+\/docs\/tools\?lang=ja"/);
+    expect(tools).toMatch(/rel="canonical" href="[^"]+\/ja\/docs\/tools"/);
     expect(tools).toContain('hreflang="x-default"');
     expect(tools).not.toContain('noindex');
+    expect(await get('/docs/tools')).toMatch(/rel="canonical" href="[^"]+\/en\/docs\/tools"/);
     expect(await get('/dashboard')).toContain('noindex');
+    expect((await fetch(`${BASE}/xx/docs`, { headers: { accept: 'text/html' } })).status).toBe(404);
     const map = await get('/sitemap.xml');
     const addresses = [...map.matchAll(/<loc>([^<]+)/g)].map((m) => new URL(m[1]));
     expect(addresses.length).toBeGreaterThan(100);
-    for (const a of addresses.filter((u) => ['', '?lang=ja', '?lang=fr'].includes(u.search))) {
-      const page = await get(a.pathname + a.search);
+    for (const a of addresses.filter((u) => /^\/(en|ja|fr)(\/|$)/.test(u.pathname))) {
+      const page = await get(a.pathname);
       expect(page, a.href).not.toContain('noindex');
       expect(/name="description" content="([^"]*)"/.exec(page)?.[1].length, a.href).toBeGreaterThan(15);
     }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { Link, useNavigate } from '../components/links';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, MessageSquare, Terminal, type LucideIcon } from 'lucide-react';
 import { useI18n, useTitle, type Lang } from '../i18n';
 import { GITHUB } from '../components/layout';

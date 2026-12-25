@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useChooseLang } from '../components/links';
 import { useI18n, useTitle, type Lang } from '../i18n';
 import type { LegalText } from '../legal/types';
 import { GITHUB } from '../components/layout';
@@ -34,7 +34,7 @@ function useLegalText(): LegalText | null {
 }
 
 function LegalPage({ which }: { which: 'terms' | 'privacy' }) {
-  const { setLang } = useI18n();
+  const choose = useChooseLang();
   const text = useLegalText();
   useTitle(text ? `${text[which].title} · CraftMCP` : undefined);
   if (!text) return <div className="min-h-[60vh]" />;
@@ -55,7 +55,7 @@ function LegalPage({ which }: { which: 'terms' | 'privacy' }) {
         {text.notice && (
           <p className="mt-6 rounded-md border border-line bg-subtle px-4 py-3 text-[13px] leading-relaxed text-muted">
             {text.notice}{' '}
-            <button onClick={() => setLang('ja')} className="text-accent hover:underline">{text.readOriginal}</button>
+            <button onClick={() => choose('ja')} className="text-accent hover:underline">{text.readOriginal}</button>
           </p>
         )}
         <p className="mt-6 text-[15px] leading-relaxed">{doc.lead}</p>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import { Link, useNavigate } from '../components/links';
 import { ArrowLeftRight, Check, CheckCircle2, KeyRound, Server as ServerIcon } from 'lucide-react';
 import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
 import { api, ApiError, safeNext, type Me, type Project, type Social } from '../api';

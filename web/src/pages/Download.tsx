@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link } from '../components/links';
 import { ArrowRight, ArrowUpRight, Download as DownloadIcon } from 'lucide-react';
 import { api, type Kind, type Release, type ReleaseFile } from '../api';
 import { useI18n, useTitle } from '../i18n';
