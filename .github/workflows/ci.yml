@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server: ["1.20.6", "1.21.1", "1.21.4", "1.21.8", "26.3"]
+        server: ["1.20.6", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.8", "1.21.10", "26.3"]
     name: paper (${{ matrix.server }})
     steps:
       - uses: actions/checkout@v4
