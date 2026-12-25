@@ -44,6 +44,40 @@ class WorldBackupsTest {
     }
 
     @Test
+    void waitsForFilesTheServerIsStillWriting() throws Exception {
+        Path world = root.resolve("world");
+        Files.createDirectories(world);
+        java.io.ByteArrayOutputStream packed = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream g = new java.util.zip.GZIPOutputStream(packed)) {
+            g.write("the level".repeat(500).getBytes());
+        }
+        byte[] full = packed.toByteArray();
+        Path level = world.resolve("level.dat");
+        Files.write(level, java.util.Arrays.copyOf(full, full.length / 2));
+        // Long unchanged, so only its content shows that it is not finished.
+        Files.setLastModifiedTime(level, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() - 60_000));
+        Path region = world.resolve("r.0.0.mca");
+        Files.writeString(region, "half");
+        Thread server = new Thread(() -> {
+            try {
+                Thread.sleep(500);
+                Files.writeString(region, "whole region");
+                Thread.sleep(1500);
+                Files.write(level, full);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        server.start();
+        WorldBackups.Made made = new WorldBackups(root.resolve("backups/worlds"), 1).backup(world, "world");
+        server.join();
+        try (ZipFile z = new ZipFile(made.zip().toFile())) {
+            assertEquals("whole region", new String(z.getInputStream(z.getEntry("world/r.0.0.mca")).readAllBytes()));
+            org.junit.jupiter.api.Assertions.assertArrayEquals(full, z.getInputStream(z.getEntry("world/level.dat")).readAllBytes());
+        }
+    }
+
+    @Test
     void leavesABackupThatIsInUse() throws Exception {
         Path world = root.resolve("world");
         Files.createDirectories(world);

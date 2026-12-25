@@ -1,6 +1,9 @@
 package sh.aki.craftmcp.common;
 
+import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
@@ -16,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -26,6 +30,11 @@ public final class WorldBackups {
     private static final List<String> SKIP = List.of("session.lock");
     /** Files up to this size are read before they are added, so one that cannot be read leaves nothing half in the zip. */
     private static final long WHOLE = 256L * 1024 * 1024;
+
+    /** A saved world is still being written for a moment; start once no file changed for this long. */
+    private static final long QUIET_MS = 1000;
+    /** With players online there may always be something being written, so do not wait longer than this. */
+    private static final long MAX_WAIT_MS = 10_000;
 
     private final Path dir;
     private final int keep;
@@ -73,6 +82,7 @@ public final class WorldBackups {
             throw new IOException(String.format(Locale.ROOT, "not enough disk space: the world is %s, %s is free",
                     human(size), human(free)));
         }
+        waitUntilWritten(world);
         String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
         Path zip = dir.resolve(safe + "-" + STAMP.format(LocalDateTime.now()) + ".zip");
         Path part = dir.resolve(zip.getFileName() + ".part");
@@ -89,7 +99,7 @@ public final class WorldBackups {
                     byte[] whole = null;
                     if (attrs.size() <= WHOLE) {
                         try {
-                            whole = Files.readAllBytes(file);
+                            whole = readWhole(file);
                         } catch (NoSuchFileException e) {
                             return FileVisitResult.CONTINUE; // the server removed it meanwhile
                         } catch (IOException e) {
@@ -122,6 +132,72 @@ public final class WorldBackups {
         }
         Files.move(part, zip);
         return new Made(zip, Files.size(zip), files[0], unreadable.isEmpty() ? prune(safe) : List.of(), List.copyOf(unreadable));
+    }
+
+    private static void waitUntilWritten(Path world) throws IOException {
+        long end = System.nanoTime() + MAX_WAIT_MS * 1_000_000;
+        while (System.currentTimeMillis() - lastChange(world) < QUIET_MS && System.nanoTime() < end) {
+            pause(250);
+        }
+    }
+
+    /** When a file of the world last changed. A time in the future (a wrong clock) does not count. */
+    private static long lastChange(Path world) throws IOException {
+        long now = System.currentTimeMillis();
+        AtomicLong last = new AtomicLong();
+        Files.walkFileTree(world, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                long t = attrs.lastModifiedTime().toMillis();
+                if (t <= now) {
+                    last.accumulateAndGet(t, Math::max);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException e) {
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        return last.get();
+    }
+
+    /** The file's content; the server's .dat files are read again while they are only half written. */
+    private static byte[] readWhole(Path file) throws IOException {
+        byte[] bytes = Files.readAllBytes(file);
+        for (int i = 0; i < 8 && file.toString().endsWith(".dat") && cutOff(bytes); i++) {
+            pause(250);
+            bytes = Files.readAllBytes(file);
+        }
+        return bytes;
+    }
+
+    /** Whether this is compressed data that ends too early. */
+    private static boolean cutOff(byte[] bytes) {
+        if (bytes.length == 0) {
+            return true;
+        }
+        if (bytes[0] != 0x1f || (bytes.length > 1 && bytes[1] != (byte) 0x8b)) {
+            return false;
+        }
+        try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
+            in.transferTo(OutputStream.nullOutputStream());
+            return false;
+        } catch (EOFException e) {
+            return true;
+        } catch (IOException e) {
+            return false; // broken in another way: waiting does not help
+        }
+    }
+
+    private static void pause(long ms) throws IOException {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("the backup was stopped");
+        }
     }
 
     private List<String> prune(String safe) throws IOException {

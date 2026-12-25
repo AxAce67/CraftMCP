@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- A world backup could contain a file the server was still writing, which then failed to load after a restore
+
 ## 0.4.8 - 2026-12-25
 
 ### Added
