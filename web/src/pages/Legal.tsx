@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { useI18n, type Lang } from '../i18n';
+import { useI18n, useTitle, type Lang } from '../i18n';
 import type { LegalText } from '../legal/types';
 import { GITHUB } from '../components/layout';
 import { cx } from '../components/ui';
@@ -36,6 +36,7 @@ function useLegalText(): LegalText | null {
 function LegalPage({ which }: { which: 'terms' | 'privacy' }) {
   const { setLang } = useI18n();
   const text = useLegalText();
+  useTitle(text ? `${text[which].title} · CraftMCP` : undefined);
   if (!text) return <div className="min-h-[60vh]" />;
   const doc = text[which];
   const other = which === 'terms' ? { to: '/privacy', label: text.privacy.title } : { to: '/terms', label: text.terms.title };

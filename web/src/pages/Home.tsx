@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Download, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
-import { useI18n } from '../i18n';
+import { useI18n, useTitle } from '../i18n';
 import { type BrandName } from '../components/brands';
 import { buttonClass, cx, LevelBadge, lift, Mark, Rich } from '../components/ui';
 
@@ -449,7 +449,8 @@ function Lines({ text }: { text: string }) {
 }
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  useTitle(`CraftMCP: ${t('home.title').replace('\n', lang === 'ja' || lang.startsWith('zh') ? '' : ' ')}`);
   return (
     <>
       <div className="relative overflow-hidden">

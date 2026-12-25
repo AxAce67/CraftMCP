@@ -47,6 +47,9 @@ export async function loadLang(l: Lang): Promise<void> {
 }
 
 export function initialLang(): Lang {
+  // An address with a language, as search engines link to it.
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (isLang(asked)) return asked;
   try {
     const saved = localStorage.getItem('lang');
     if (isLang(saved)) return saved;
@@ -81,6 +84,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
   const setLang = (l: Lang) => {
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.delete('lang');
+      history.replaceState(history.state, '', url);
+    }
     void loadLang(l).then(() => setLangState(l), () => undefined);
     try {
       localStorage.setItem('lang', l);
@@ -97,6 +105,15 @@ export function useI18n(): I18n {
   const c = useContext(Context);
   if (!c) throw new Error('useI18n outside I18nProvider');
   return c;
+}
+
+/** The browser tab's title while a page is open. */
+export function useTitle(title: string | undefined) {
+  useEffect(() => {
+    if (!title) return undefined;
+    document.title = title;
+    return () => { document.title = 'CraftMCP'; };
+  }, [title]);
 }
 
 /** "3 minutes ago" in the current language. */

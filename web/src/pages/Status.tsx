@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, CircleAlert, CircleCheck, CircleHelp, CircleX, Wrench } from 'lucide-react';
 import { api, type StatusDay, type StatusReport } from '../api';
-import { useI18n } from '../i18n';
+import { useI18n, useTitle } from '../i18n';
 import { STATUS } from '../components/layout';
 import { cx, Spinner } from '../components/ui';
 import type { Key } from '../locales/en';
@@ -79,6 +79,7 @@ function Bars({ days }: { days: StatusDay[] }) {
 /** The site's own status page: what Kener sees from another server, every minute. */
 export default function Status() {
   const { t, lang } = useI18n();
+  useTitle(`${t('status.title')} · CraftMCP`);
   const [report, setReport] = useState<StatusReport | null>(null);
   const [failed, setFailed] = useState(false);
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, MessageSquare, Terminal, type LucideIcon } from 'lucide-react';
-import { useI18n, type Lang } from '../i18n';
+import { useI18n, useTitle, type Lang } from '../i18n';
 import { GITHUB } from '../components/layout';
 import { buttonClass, CodeBlock, CopyField, cx, Mark, Rich, Select, Spinner } from '../components/ui';
 import { headings, Markdown, parse, title } from '../components/Markdown';
@@ -183,11 +183,8 @@ export default function Docs() {
   const ids = useMemo(() => toc.map((h) => h.id), [toc]);
   const current = useCurrentSection(ids);
 
-  useEffect(() => {
-    const name = title(blocks);
-    if (name) document.title = `${name} · CraftMCP`;
-    return () => { document.title = 'CraftMCP'; };
-  }, [blocks]);
+  const name = title(blocks);
+  useTitle(name && `${name} · CraftMCP`);
 
   // Jump to #section once the page is in place.
   useEffect(() => {

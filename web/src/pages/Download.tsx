@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router';
 import { ArrowRight, ArrowUpRight, Download as DownloadIcon } from 'lucide-react';
 import { api, type Kind, type Release, type ReleaseFile } from '../api';
-import { useI18n } from '../i18n';
+import { useI18n, useTitle } from '../i18n';
 import { GITHUB } from '../components/layout';
 import { buttonClass, CodeBlock, cx, lift, Rich, Spinner, useCopy } from '../components/ui';
 
@@ -105,6 +105,7 @@ function Target({ kind, files, version }: { kind: Kind; files: ReleaseFile[]; ve
 
 export default function Download() {
   const { t, lang } = useI18n();
+  useTitle(`${t('download.title')} · CraftMCP`);
   const [releases, setReleases] = useState<Release[] | null>(null);
   const [failed, setFailed] = useState(false);
   const notes = useTranslatedNotes(lang);

@@ -10,6 +10,7 @@ import type { LiveFeed } from './live.js';
 import { randomUUID } from 'node:crypto';
 import type { Identity } from './identity.js';
 import { isLang, requestLang } from './lang.js';
+import { attr, describePage, readPages, robots, sitemap } from './pages.js';
 import { normaliseCode, type Pairings } from './pairing.js';
 import { DISCORD_WEBHOOK, type Notifier } from './notify.js';
 import { TERMS_VERSION, type ProfileStore } from './profiles.js';
@@ -47,7 +48,6 @@ const FRESH_MS = 5 * 60_000;
 /** Paths the website (single-page app) answers. Anything else that asks for HTML gets its 404 page. */
 const PAGES = /^\/(|login|pair|consent|welcome|docs(\/[a-z-]+)?|download|status|terms|privacy|dashboard(\/.*)?)$/;
 
-const attr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const origin = (url: string) => new URL(url).origin;
 
 /** Analytics and error reporting are added only when the operator configures them. */
@@ -721,6 +721,10 @@ export function cloudRoutes(deps: Deps) {
     const index = root ? path.join(root, 'index.html') : '';
     if (root && fs.existsSync(index)) {
       const page = webPage(settings, fs.readFileSync(index, 'utf8'));
+      const texts = readPages(path.join(root, 'pages.json'));
+      app.get('/robots.txt', (_req, res) => { res.type('text/plain').send(robots(settings.publicUrl)); });
+      app.get('/sitemap.xml', (_req, res) => { res.type('application/xml').send(sitemap(texts, settings.publicUrl)); });
+      app.get('/docs/getting-started', (_req, res) => res.redirect(301, '/docs'));
       app.get('/account', (_req, res) => res.redirect(301, '/dashboard'));
       app.use('/assets', express.static(path.join(root, 'assets'), { immutable: true, maxAge: '365d' }), (_req, res) => {
         // Never cached, so a file missing for a moment (or from an older build) is not remembered by Cloudflare.
@@ -737,7 +741,7 @@ export function cloudRoutes(deps: Deps) {
           .set('x-frame-options', 'DENY')
           .set('referrer-policy', 'strict-origin-when-cross-origin')
           .set('cache-control', 'no-cache')
-          .type('html').send(page.html);
+          .type('html').send(describePage(page.html, texts, settings.publicUrl, req.path, req.query.lang));
       });
     } else {
       log('no website build found (set CRAFTMCP_WEB_ROOT); serving the API only');
