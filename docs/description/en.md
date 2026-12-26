@@ -50,13 +50,13 @@ You can approve in the game's chat, in the console or on the dashboard.
 
 ### See everything that waits
 
-![Waiting approvals on the dashboard](https://shelf.aki.sh/media/b4feeff8833a946a4c3644dac5868729314bd5b429f845ff6c03e4d0394c1f0f)
+![Waiting approvals on the dashboard](https://shelf.aki.sh/media/62cb07af98ead40c68cfe37e3ea1037b316cda45bf996438033e96606f6aebc2)
 
 The dashboard lists what is waiting for approval. For config files, you see what would change before you decide.
 
 ### Look back later
 
-![What the AI did](https://shelf.aki.sh/media/4743902e932cdd370d79649899238f5e58f625956ec6181e3fd13237a5e311ce)
+![What the AI did](https://shelf.aki.sh/media/736a0c929add63f05c7f0d133deb7289234e112e7323e828cb54945249b7bca1)
 
 Everything the AI does is recorded on your server. Passwords and tokens in config files are hidden from the AI.
 

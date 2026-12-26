@@ -50,13 +50,13 @@ op、stop、ban、fill、プラグインの導入、ワールドの復元など�
 
 ### まとめて確認する
 
-![管理画面の承認待ち](https://shelf.aki.sh/media/b4feeff8833a946a4c3644dac5868729314bd5b429f845ff6c03e4d0394c1f0f)
+![管理画面の承認待ち](https://shelf.aki.sh/media/62cb07af98ead40c68cfe37e3ea1037b316cda45bf996438033e96606f6aebc2)
 
 ダッシュボードには、承認を待っている操作が並びます。設定ファイルは、どこが変わるかを見てから決められます。
 
 ### あとから見返す
 
-![AI が行った操作の履歴](https://shelf.aki.sh/media/4743902e932cdd370d79649899238f5e58f625956ec6181e3fd13237a5e311ce)
+![AI が行った操作の履歴](https://shelf.aki.sh/media/736a0c929add63f05c7f0d133deb7289234e112e7323e828cb54945249b7bca1)
 
 AI の操作は、すべてサーバーに記録します。設定ファイルにあるパスワードやトークンは、AI には隠します。
 
