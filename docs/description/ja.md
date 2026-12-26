@@ -42,7 +42,7 @@ Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.ak
 
 ### 危険な操作を承認する
 
-![ゲーム内で AI の操作を承認](https://shelf.aki.sh/media/68e679a611333104ddd9c75169f102c3defd31736130db69eaded39483bd8fa2)
+![ゲーム内で AI の操作を承認](../images/approve.webp)
 
 op、stop、ban、fill、プラグインの導入、ワールドの復元などは、危険な操作として扱います。90 秒以内に返事がなければ実行しません。
 

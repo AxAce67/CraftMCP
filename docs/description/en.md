@@ -42,7 +42,7 @@ Choose one of four modes for each server on the [dashboard](https://craftmcp.aki
 
 ### Approve dangerous actions
 
-![Approving a command in game](https://shelf.aki.sh/media/68e679a611333104ddd9c75169f102c3defd31736130db69eaded39483bd8fa2)
+![Approving a command in game](../images/approve.webp)
 
 Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. Without an answer within 90 seconds, nothing happens.
 
