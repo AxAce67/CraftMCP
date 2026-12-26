@@ -152,9 +152,11 @@ const AREAS: { id: Area; icon: LucideIcon; needs?: string }[] = [
 function Capabilities() {
   const { t } = useI18n();
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    // On phones, three at a time: swipe sideways for the next three, whose edge shows.
+    <ul className={cx('grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3',
+      'max-sm:-mx-5 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-5 max-sm:auto-cols-[86%] max-sm:grid-flow-col max-sm:grid-rows-3 max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none]')}>
       {AREAS.map(({ id, icon: Icon, needs }) => (
-        <li key={id} className="group flex flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-line-strong">
+        <li key={id} className="group flex snap-start flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-line-strong">
           <div className="flex items-center gap-2.5">
             <Icon className="size-[18px] text-muted transition-colors group-hover:text-fg" strokeWidth={1.75} />
             <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t(`home.can.${id}.title`)}</h3>
