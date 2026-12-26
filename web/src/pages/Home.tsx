@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from '../components/links';
-import { ArrowRight, Download, CalendarClock, Check, FileArchive, FileCog, Folder, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Download, X } from 'lucide-react';
 import { useI18n, useTitle } from '../i18n';
 import { type BrandName } from '../components/brands';
 import { buttonClass, cx, LevelBadge, lift, Mark, Rich } from '../components/ui';
@@ -136,33 +136,24 @@ function HeroDemo() {
 
 type Area = 'lag' | 'logs' | 'files' | 'plugins' | 'players' | 'grief' | 'perms' | 'maint' | 'world';
 
-/** The areas the AI can help with, each with something you might say. */
-const AREAS: { id: Area; icon: LucideIcon; needs?: string }[] = [
-  { id: 'lag', icon: Gauge },
-  { id: 'logs', icon: ScrollText },
-  { id: 'files', icon: FileCog },
-  { id: 'plugins', icon: Puzzle },
-  { id: 'players', icon: Users },
-  { id: 'grief', icon: ShieldAlert, needs: 'CoreProtect' },
-  { id: 'perms', icon: KeyRound, needs: 'LuckPerms' },
-  { id: 'maint', icon: CalendarClock },
-  { id: 'world', icon: Mountain },
+/** What the AI can help with: something you might say, and what it does then. */
+const AREAS: { id: Area; needs?: string }[] = [
+  { id: 'lag' }, { id: 'logs' }, { id: 'files' }, { id: 'plugins' }, { id: 'players' },
+  { id: 'grief', needs: 'CoreProtect' }, { id: 'perms', needs: 'LuckPerms' }, { id: 'maint' }, { id: 'world' },
 ];
 
 function Capabilities() {
   const { t } = useI18n();
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {AREAS.map(({ id, icon: Icon, needs }) => (
-        <li key={id} className="group flex flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-line-strong">
-          <div className="flex items-center gap-2.5">
-            <Icon className="size-[18px] text-muted transition-colors group-hover:text-fg" strokeWidth={1.75} />
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t(`home.can.${id}.title`)}</h3>
-          </div>
-          <p className="mt-4 self-start rounded-2xl rounded-tl-md bg-subtle px-4 py-2.5 text-[14px] leading-relaxed text-pretty [word-break:auto-phrase]">
-            {t(`home.can.${id}.ask`)}
+    <ul className="divide-y divide-line border-y border-line">
+      {AREAS.map(({ id, needs }) => (
+        <li key={id} className="grid gap-x-10 gap-y-1.5 py-5 lg:grid-cols-[170px_minmax(0,5fr)_minmax(0,6fr)]">
+          <h3 className="text-[13px] leading-[1.7] text-muted">{t(`home.can.${id}.title`)}</h3>
+          <p className="text-[15px] leading-relaxed font-medium text-pretty [word-break:auto-phrase]">{t('home.can.quote', { text: t(`home.can.${id}.ask`) })}</p>
+          <p className="text-[14px] leading-relaxed text-muted">
+            {t(`home.can.${id}.body`)}
+            {needs && <span className="mt-1.5 block w-fit rounded border border-line px-1.5 text-[11.5px]">{t('home.can.needs', { plugin: needs })}</span>}
           </p>
-          {needs && <p className="mt-3 text-[12px] text-muted">{t('home.can.needs', { plugin: needs })}</p>}
         </li>
       ))}
     </ul>
@@ -207,7 +198,7 @@ function DiffVisual() {
   return (
     <Stage>
       <div className="relative">
-        <span className={cx('absolute -top-3 right-4 z-10 flex items-center gap-1.5 rounded-md border border-line-strong bg-card px-2 py-1 text-[11px] font-medium', lift)}>
+        <span className={cx('absolute -top-5 right-4 z-10 flex items-center gap-1.5 rounded-md border border-line-strong bg-card px-2 py-1 text-[11px] font-medium', lift)}>
           <Check className="size-3 text-ok" />{t('home.x.files.note')}
         </span>
         <ToolPanel tool="write_file" target="plugins/ClearLag/config.yml" ms={63}>
@@ -232,52 +223,50 @@ function DiffVisual() {
   );
 }
 
-/** A small blocky landscape drawn for this page, behind the game chat. */
-function Landscape() {
+/** Pictures in src/shots, by file name. */
+const SHOTS = import.meta.glob<string>('../shots/*.webp', { eager: true, query: '?url', import: 'default' });
+const shot = (name: string) => SHOTS[`../shots/${name}.webp`];
+
+/** The approval in the game, taken in Japanese and in English; phones get the part with the chat. */
+function GameShot() {
+  const { t, lang } = useI18n();
+  const l = lang === 'ja' ? 'ja' : 'en';
   return (
-    <svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" className="absolute inset-0 size-full" aria-hidden>
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7fa9f0" /><stop offset="1" stopColor="#c4d9fb" /></linearGradient>
-      </defs>
-      <rect width="160" height="100" fill="url(#sky)" />
-      <rect x="122" y="10" width="12" height="12" fill="#fff4bf" />
-      <g fill="#fff" opacity="0.9">
-        <rect x="16" y="14" width="26" height="5" /><rect x="22" y="10" width="12" height="4" />
-        <rect x="70" y="22" width="30" height="5" /><rect x="78" y="18" width="14" height="4" />
-      </g>
-      <path d="M0 60h12v-4h14v-4h16v4h14v-6h18v4h20v-6h16v6h22v4h28v42H0z" fill="#8bbd73" />
-      <path d="M0 70h20v-2h30v2h24v-3h28v3h22v-2h36v32H0z" fill="#5c9a37" />
-      <rect y="74" width="160" height="26" fill="#83603f" />
-      <g fill="#6d4f33"><rect x="10" y="80" width="3" height="3" /><rect x="44" y="86" width="3" height="3" /><rect x="90" y="79" width="3" height="3" /><rect x="128" y="88" width="3" height="3" /><rect x="66" y="93" width="3" height="3" /></g>
-      <rect x="138" y="50" width="4" height="20" fill="#6b4a2b" />
-      <rect x="130" y="36" width="20" height="16" fill="#3f7d2a" /><rect x="134" y="32" width="12" height="4" fill="#3f7d2a" />
-    </svg>
+    <picture>
+      <source media="(max-width: 639px)" srcSet={shot(`approve-${l}-phone`)} width={1120} height={630} />
+      <img src={shot(`approve-${l}`)} width={1568} height={882} loading="lazy" alt={t('home.x.approve.alt')}
+        className="block h-auto w-full rounded-lg border border-line-strong" />
+    </picture>
   );
 }
 
-/** The in-game approval, drawn like the Minecraft chat. */
-function ChatVisual() {
-  const { t } = useI18n();
-  const shadow = '[text-shadow:1px_1px_0_rgba(0,0,0,0.55)]';
+const VIEWS = [['approvals', 'dash.approvals'], ['activity', 'activity.title']] as const;
+
+/** The dashboard as it is, in the language of the page; phones get a picture taken on a phone. */
+function DashboardShots() {
+  const { t, lang } = useI18n();
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>('approvals');
   return (
-    <div className={cx('relative aspect-[16/11] overflow-hidden rounded-xl border border-line-strong', lift)}>
-      <Landscape />
-      <div aria-hidden className="absolute top-1/2 left-1/2 size-3 -translate-1/2 text-white/80"><span className="absolute top-1/2 left-0 h-px w-full bg-current" /><span className="absolute top-0 left-1/2 h-full w-px bg-current" /></div>
-      <div className={cx('absolute bottom-14 left-3 max-w-[calc(100%-24px)] space-y-px font-mono text-[12px] leading-[1.6] text-white sm:text-[12.5px]', shadow)}>
-        <p className="bg-black/40 px-2 py-0.5"><span>&lt;Alex&gt;</span> {t('home.x.chat.say')}</p>
-        <div className="bg-black/55 px-2 py-1">
-          <p><span className="text-[#55ff55]">[CraftMCP]</span> {t('home.x.chat.request', { app: 'Claude' })}</p>
-          <p className="text-[#ffff55]">/op Steve</p>
-          <p>
-            <span className="font-semibold text-[#55ff55] underline underline-offset-2">{t('home.x.chat.approve')}</span>{' '}
-            <span className="font-semibold text-[#ff5555]">{t('home.x.chat.deny')}</span>
-          </p>
-        </div>
-        <p className="bg-black/40 px-2 py-0.5"><span className="text-[#55ff55]">[CraftMCP]</span> <span className="text-[#dddddd]">{t('home.x.chat.done')}</span></p>
+    <div>
+      <div className="max-w-2xl">
+        <h3 className="text-[24px] leading-snug font-semibold tracking-[-0.02em]">{t('home.dash.title')}</h3>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">{t('home.dash.body')}</p>
       </div>
-      <div aria-hidden className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-px rounded-[2px] border-2 border-black/40 bg-black/25">
-        {Array.from({ length: 9 }, (_, i) => <span key={i} className={cx('size-6 border-2', i === 0 ? 'border-white/90' : 'border-[#8b8b8b]/60')} />)}
+      <div role="radiogroup" aria-label={t('home.dash.title')} className="mt-7 flex gap-6 border-b border-line">
+        {VIEWS.map(([v, title]) => (
+          <button key={v} role="radio" aria-checked={view === v} onClick={() => setView(v)}
+            className={cx('-mb-px border-b-2 pb-2.5 text-[14px] font-medium transition-colors', view === v ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg')}>
+            {t(title)}
+          </button>
+        ))}
       </div>
+      {VIEWS.map(([v]) => (
+        <picture key={v} hidden={view !== v} className="mt-6 block [&[hidden]]:hidden">
+          <source media="(max-width: 639px)" srcSet={shot(`${v}-${lang}-phone`)} width={780} height={1300} />
+          <img src={shot(`${v}-${lang}`)} width={2112} height={1240} loading="lazy" alt={t(`home.dash.${v}.alt`)}
+            className="mx-auto block h-auto w-full max-w-[390px] rounded-lg border border-line-strong sm:max-w-none" />
+        </picture>
+      ))}
     </div>
   );
 }
@@ -294,51 +283,19 @@ function Showcase({ title, body, visual, flip }: { title: string; body: string; 
   );
 }
 
-function StepCard({ n, title, body, visual }: { n: number; title: string; body: string; visual: ReactNode }) {
-  return (
-    <li className="flex flex-col overflow-hidden rounded-lg border border-line bg-card">
-      <div className="flex h-[136px] items-center border-b border-line bg-subtle px-5">{visual}</div>
-      <div className="p-5">
-        <h3 className="text-[14px] font-semibold"><span className="mr-1.5 text-muted">{n}.</span>{title}</h3>
-        <p className="mt-1 text-[13px] text-muted"><Rich text={body} /></p>
-      </div>
-    </li>
-  );
-}
-
 function Steps() {
   const { t } = useI18n();
-  const mcpUrl = `${location.origin}/mcp`;
-  const file = (icon: ReactNode, name: string, depth: number, on?: boolean) => (
-    <p className={cx('flex items-center gap-1.5 rounded px-1.5 py-0.5', on && 'border border-line-strong bg-card font-medium text-fg shadow-sm')} style={{ marginLeft: depth * 14 }}>
-      {icon}{name}
-    </p>
-  );
+  const box = 'mt-3 block w-fit max-w-full overflow-x-auto rounded-md border border-line bg-card px-3 py-2 font-mono text-[12.5px] whitespace-nowrap';
+  const code = { 1: undefined, 2: '/craftmcp pair', 3: `${location.origin}/mcp` };
   return (
-    <ol className="grid gap-4 md:grid-cols-3">
-      <StepCard n={1} title={t('home.steps.1.title')} body={t('home.steps.1.body')} visual={
-        <div className="w-full font-mono text-[12px] text-muted">
-          {file(<Folder className="size-3.5" />, 'server', 0)}
-          {file(<Folder className="size-3.5" />, 'plugins', 1)}
-          {file(<FileArchive className="size-3.5" />, 'CraftMCP.jar', 2, true)}
-          {file(<FileArchive className="size-3.5" />, 'EssentialsX.jar', 2)}
-        </div>
-      } />
-      <StepCard n={2} title={t('home.steps.2.title')} body={t('home.steps.2.body')} visual={
-        <div className="w-full rounded-md bg-[#161616] px-3 py-2.5 font-mono text-[11.5px] leading-[1.7] text-[#e8e8e8]">
-          <p><span className="text-[#888]">&gt;</span> craftmcp pair</p>
-          <p className="truncate"><span className="text-[#55ff55]">[CraftMCP]</span> {t('home.steps.2.reply')}</p>
-          <p className="truncate text-[#7fb0ff] underline underline-offset-2">{location.host}/pair?code=K7P4QX</p>
-        </div>
-      } />
-      <StepCard n={3} title={t('home.steps.3.title')} body={t('home.steps.3.body')} visual={
-        <div className="w-full">
-          <code className="block truncate rounded-md border border-line-strong bg-card px-2.5 py-2 font-mono text-[12px]">{mcpUrl}</code>
-          <div className="mt-3 flex gap-2.5 text-fg/60">
-            {(['claude', 'openai', 'gemini', 'cursor', 'vscode', 'copilot'] as BrandName[]).map((b) => <Mark key={b} name={b} className="size-4" />)}
-          </div>
-        </div>
-      } />
+    <ol className="list-decimal space-y-7 pl-6 marker:text-[15px] marker:text-muted">
+      {([1, 2, 3] as const).map((n) => (
+        <li key={n} className="pl-2">
+          <h3 className="text-[15px] font-semibold">{t(`home.steps.${n}.title`)}</h3>
+          <p className="mt-1 text-[14px] leading-relaxed text-muted"><Rich text={t(`home.steps.${n}.body`)} /></p>
+          {code[n] && <code className={box}>{code[n]}</code>}
+        </li>
+      ))}
     </ol>
   );
 }
@@ -435,9 +392,9 @@ function SafetyGrid() {
   );
 }
 
-function Heading({ title, lead, center }: { title: string; lead?: string; center?: boolean }) {
+function Heading({ title, lead }: { title: string; lead?: string }) {
   return (
-    <div className={cx('max-w-2xl', center && 'mx-auto text-center')}>
+    <div className="max-w-2xl">
       <h2 className="text-[30px] leading-tight font-semibold tracking-[-0.025em]">{title}</h2>
       {lead && <p className="mt-3 text-[15px] leading-relaxed text-muted"><Rich text={lead} /></p>}
     </div>
@@ -481,9 +438,12 @@ export default function Home() {
       </section>
 
       <section className="mt-24 border-y border-line bg-subtle">
-        <div className={cx(wrap, 'py-24')}>
-          <Heading center title={t('home.how.title')} lead={t('home.how.lead')} />
-          <div className="mt-12"><Steps /></div>
+        <div className={cx(wrap, 'grid gap-10 py-20 lg:grid-cols-2 lg:gap-16')}>
+          <div>
+            <Heading title={t('home.how.title')} lead={t('home.how.lead')} />
+            <Link to="/docs" className={cx(buttonClass('secondary', 'md'), 'mt-6')}>{t('home.readDocs')} <ArrowRight className="size-4" /></Link>
+          </div>
+          <Steps />
         </div>
       </section>
 
@@ -491,7 +451,8 @@ export default function Home() {
         <div className={cx(wrap, 'space-y-24 py-24')}>
           <Heading title={t('home.safe.title')} lead={t('home.safe.lead')} />
           <Showcase flip title={t('home.x.files.title')} body={t('home.x.files.body')} visual={<DiffVisual />} />
-          <Showcase title={t('home.x.approve.title')} body={t('home.x.approve.body')} visual={<ChatVisual />} />
+          <Showcase title={t('home.x.approve.title')} body={t('home.x.approve.body')} visual={<GameShot />} />
+          <DashboardShots />
           <div>
             <h3 className="text-[24px] leading-snug font-semibold tracking-[-0.02em]">{t('home.levels.title')}</h3>
             <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted"><Rich text={t('home.levels.lead')} /></p>

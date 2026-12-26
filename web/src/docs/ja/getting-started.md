@@ -1,4 +1,4 @@
-# はじめかた
+# はじめ方
 
 CraftMCP は、Paper・Purpur・Folia・Velocity・Fabric・NeoForge のサーバーを Claude や ChatGPT などの AI アシスタントにつなぎます。準備は 5 分ほどで終わります。
 
