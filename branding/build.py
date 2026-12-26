@@ -107,7 +107,7 @@ def tighten(name, color=None):
 
 
 def share_image(width, height, path):
-    """The picture shown when a link is shared (and the GitHub social preview)."""
+    """The GitHub social preview."""
     fonts = ROOT / 'web' / 'node_modules' / '@fontsource-variable'
     logo = (OUT / 'logo.svg').as_uri()
     glyph = (OUT / 'glyph.svg').as_uri()
@@ -176,8 +176,7 @@ def main():
     # Emails cannot show SVG: a PNG at twice the 24 px it is shown at
     draw_svg((OUT / 'logo.svg').read_text(), round(48 * ratios['logo.svg']), 48, WEB / 'brand' / 'logo-mail.png')
 
-    # Share images
-    share_image(1200, 630, WEB / 'og.png')
+    # The pictures for shared links (web/public/og-*.jpg) are made from a screenshot, not here
     share_image(1280, 640, upload / 'github-social-preview-1280x640.png')
 
     # For the services that take an uploaded icon

@@ -46,7 +46,7 @@ export function describePage(html: string, texts: PageTexts, origin: string, at:
     .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, (_, start: string) => start + description)
     .replace(/(<meta property="og:title" content=")[^"]*/, (_, start: string) => start + title)
     .replace(/(<meta property="og:url" content=")[^"]*/, (_, start: string) => start + url)
-    .replace(/(<meta property="og:image" content=")[^"]*/, (_, start: string) => `${start}${origin}/og.png`);
+    .replace(/(<meta property="og:image" content=")[^"]*/, (_, start: string) => `${start}${origin}/og-${lang === 'ja' ? 'ja' : 'en'}.jpg`);
   return { html: described, status: 200 };
 }
 
