@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from '../components/links';
-import { ArrowRight, Check, Download, X } from 'lucide-react';
+import { ArrowRight, CalendarClock, Check, Download, FileCog, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n, useTitle } from '../i18n';
 import { type BrandName } from '../components/brands';
 import { buttonClass, cx, LevelBadge, lift, Mark, Rich } from '../components/ui';
@@ -136,24 +136,33 @@ function HeroDemo() {
 
 type Area = 'lag' | 'logs' | 'files' | 'plugins' | 'players' | 'grief' | 'perms' | 'maint' | 'world';
 
-/** What the AI can help with: something you might say, and what it does then. */
-const AREAS: { id: Area; needs?: string }[] = [
-  { id: 'lag' }, { id: 'logs' }, { id: 'files' }, { id: 'plugins' }, { id: 'players' },
-  { id: 'grief', needs: 'CoreProtect' }, { id: 'perms', needs: 'LuckPerms' }, { id: 'maint' }, { id: 'world' },
+/** The areas the AI can help with, each with something you might say. */
+const AREAS: { id: Area; icon: LucideIcon; needs?: string }[] = [
+  { id: 'lag', icon: Gauge },
+  { id: 'logs', icon: ScrollText },
+  { id: 'files', icon: FileCog },
+  { id: 'plugins', icon: Puzzle },
+  { id: 'players', icon: Users },
+  { id: 'grief', icon: ShieldAlert, needs: 'CoreProtect' },
+  { id: 'perms', icon: KeyRound, needs: 'LuckPerms' },
+  { id: 'maint', icon: CalendarClock },
+  { id: 'world', icon: Mountain },
 ];
 
 function Capabilities() {
   const { t } = useI18n();
   return (
-    <ul className="divide-y divide-line border-y border-line">
-      {AREAS.map(({ id, needs }) => (
-        <li key={id} className="grid gap-x-10 gap-y-1.5 py-5 lg:grid-cols-[170px_minmax(0,5fr)_minmax(0,6fr)]">
-          <h3 className="text-[13px] leading-[1.7] text-muted">{t(`home.can.${id}.title`)}</h3>
-          <p className="text-[15px] leading-relaxed font-medium text-pretty [word-break:auto-phrase]">{t('home.can.quote', { text: t(`home.can.${id}.ask`) })}</p>
-          <p className="text-[14px] leading-relaxed text-muted">
-            {t(`home.can.${id}.body`)}
-            {needs && <span className="mt-1.5 block w-fit rounded border border-line px-1.5 text-[11.5px]">{t('home.can.needs', { plugin: needs })}</span>}
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {AREAS.map(({ id, icon: Icon, needs }) => (
+        <li key={id} className="group flex flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-line-strong">
+          <div className="flex items-center gap-2.5">
+            <Icon className="size-[18px] text-muted transition-colors group-hover:text-fg" strokeWidth={1.75} />
+            <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t(`home.can.${id}.title`)}</h3>
+          </div>
+          <p className="mt-4 self-start rounded-2xl rounded-tl-md bg-subtle px-4 py-2.5 text-[14px] leading-relaxed text-pretty [word-break:auto-phrase]">
+            {t(`home.can.${id}.ask`)}
           </p>
+          {needs && <p className="mt-3 text-[12px] text-muted">{t('home.can.needs', { plugin: needs })}</p>}
         </li>
       ))}
     </ul>
