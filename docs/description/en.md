@@ -116,8 +116,8 @@ More answers are on [Troubleshooting](https://craftmcp.aki.sh/docs/troubleshooti
 |---|---|---|---|
 | Paper, Purpur, Folia | 1.20.6 to 26.3 | 21 or newer | `CraftMCP-Paper` |
 | Velocity | 3.4 or newer (4.x too) | 21 or newer (4.x: 25) | `CraftMCP-Velocity` |
-| Fabric (needs Fabric API) | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-Fabric-…+<minecraft>` |
-| NeoForge | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-NeoForge-…+<minecraft>` |
+| Fabric (needs Fabric API) | 1.21.1 – 26.4.1 | 21 or newer (26.x: 25) | `CraftMCP-Fabric-…+<minecraft>` |
+| NeoForge | 1.21.1 – 26.3 | 21 or newer (26.x: 25) | `CraftMCP-NeoForge-…+<minecraft>` |
 
 The Paper and Velocity versions send anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml` (on Velocity, `enabled=false` in `config.txt`).
 

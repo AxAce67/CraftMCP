@@ -151,7 +151,7 @@ The file, log and backup tools are the same, plus:
 | `schedule_command`, `list_scheduled`, `cancel_scheduled` | Proxy commands later or repeatedly | command / dangerous |
 | `message_players`, `send_players`, `kick_player` | Messages, moving players between servers, kicks | command / dangerous |
 
-On Fabric and NeoForge (Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3), the mod offers the same tools as Paper, with
+On Fabric (Minecraft 1.21.1 – 26.4.1) and NeoForge (1.21.1 – 26.3), the mod offers the same tools as Paper, with
 mods in place of plugins (`list_mods`, `mod_updates`, `install_mod`). Where CoreProtect is not installed, including on the
 mods, `block_history` reads CraftMCP's own block log. See [Fabric and NeoForge servers](https://craftmcp.aki.sh/docs/fabric).
 
@@ -183,8 +183,8 @@ With a relay you run yourself, set the mode with `mode` in the plugin config (`r
 |---|---|---|---|
 | Paper, Purpur, Folia | 1.20.6 to 26.3 | 21 or newer | `CraftMCP-Paper` |
 | Velocity | 3.4 or newer (4.x too) | 21 or newer (4.x: 25) | `CraftMCP-Velocity` |
-| Fabric (needs Fabric API) | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-Fabric-…+<minecraft>` |
-| NeoForge | 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 | 21 or newer (26.x: 25) | `CraftMCP-NeoForge-…+<minecraft>` |
+| Fabric (needs Fabric API) | 1.21.1 – 26.4.1 | 21 or newer (26.x: 25) | `CraftMCP-Fabric-…+<minecraft>` |
+| NeoForge | 1.21.1 – 26.3 | 21 or newer (26.x: 25) | `CraftMCP-NeoForge-…+<minecraft>` |
 
 The Paper and Velocity versions send anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml` (on Velocity, `enabled=false` in `config.txt`).
 

@@ -21,13 +21,13 @@ config = "craftmcp-compat.mixins.json"
 [[dependencies.craftmcp]]
 modId = "neoforge"
 type = "required"
-versionRange = "[${minecraft},)"
+versionRange = "[${oldest},)"
 ordering = "NONE"
 side = "SERVER"
 
 [[dependencies.craftmcp]]
 modId = "minecraft"
 type = "required"
-versionRange = "[${minecraft},${minecraft}.99]"
+versionRange = "[${oldest},${newest}]"
 ordering = "NONE"
 side = "SERVER"

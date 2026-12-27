@@ -26,9 +26,9 @@ final class Text {
         ClickEvent click = c.clickEvent();
         if (click != null) {
             if (click.action() == ClickEvent.Action.RUN_COMMAND) {
-                style = Compat.runCommand(style, click.value());
+                style = Links.runCommand(style, click.value());
             } else if (click.action() == ClickEvent.Action.OPEN_URL) {
-                style = Compat.openUrl(style, click.value());
+                style = Links.openUrl(style, click.value());
             }
         }
         out.setStyle(style);

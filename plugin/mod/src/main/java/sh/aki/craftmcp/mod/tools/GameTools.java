@@ -1,6 +1,6 @@
 package sh.aki.craftmcp.mod.tools;
 
-import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.People;
 import com.google.gson.JsonObject;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -107,7 +107,7 @@ public final class GameTools {
                         return ToolResult.error(to + " is not online.");
                     }
                     p.sendSystemMessage(Component.literal(text));
-                    return ToolResult.ok("Sent to " + Compat.name(p) + ".");
+                    return ToolResult.ok("Sent to " + People.name(p) + ".");
                 }
                 list.broadcastSystemMessage(Component.literal(text), false);
                 return ToolResult.ok("Sent to " + list.getPlayerCount() + " players online.");
@@ -227,7 +227,7 @@ public final class GameTools {
     /** The vanilla ban command bans for good; this puts an end on the ban it just made. */
     private ToolResult until(String name, int minutes, ToolResult banned) {
         Date end = new Date(System.currentTimeMillis() + minutes * 60_000L);
-        if (Compat.banUntil(console.server().get(), name, end)) {
+        if (People.banUntil(console.server().get(), name, end)) {
             return ToolResult.ok(banned.text() + "\nThe ban ends in " + minutes + " minutes ("
                     + end.toInstant().toString().substring(0, 16).replace('T', ' ') + " UTC).");
         }

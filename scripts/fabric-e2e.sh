@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Builds everything and runs the end-to-end test (e2e/fabric.e2e.mjs) against a real Fabric server.
+# Builds the Fabric mod and runs the end-to-end test (e2e/fabric.e2e.mjs) against a real Fabric server.
 #   scripts/fabric-e2e.sh [minecraft version, default 26.3]   (JAVA=/path/to/java to pick a JDK; needs Java 25)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(sed -n 's/^version=//p' "$ROOT/gradle.properties")" # build/libs may hold older jars too
 MC="${1:-26.3}"
-PROPS="$ROOT/plugin/fabric/versions/$MC/gradle.properties"
-[ -f "$PROPS" ] || { echo "no Fabric build for $MC"; exit 1; }
+# The jar for this Minecraft: its folder is named after the newest version it runs on.
+V="$(cd "$ROOT/plugin/fabric/versions" && { ls -d "$MC" 2>/dev/null || grep -lE "^runs_on=(.*,)?${MC//./\.}(,|$)" */gradle.properties | cut -d/ -f1; })"
+[ -n "$V" ] || { echo "no Fabric build for $MC"; exit 1; }
+PROPS="$ROOT/plugin/fabric/versions/$V/gradle.properties"
+prop() { sed -n "s/^$1\.${MC//./\.}=//p" "$PROPS" | grep . || sed -n "s/^$1=//p" "$PROPS"; }
 LOADER=0.20.1
 INSTALLER=1.1.2
-API="$(sed -n 's/^fabric_api=//p' "$PROPS")"
+API="$(prop fabric_api)"
 JAVA="${JAVA:-java}"
 UA="CraftMCP-e2e"
 
-(cd "$ROOT" && ./gradlew build --console=plain -q)
+(cd "$ROOT" && ./gradlew ":plugin:fabric-$V:build" --console=plain -q)
 (cd "$ROOT/relay" && pnpm install --frozen-lockfile >/dev/null && pnpm build >/dev/null)
 
 DIR="$ROOT/run/e2e/fabric-$MC"
@@ -33,7 +36,7 @@ fi
 rm -rf "$DIR/world" "$DIR/ops.json" "$DIR/banned-players.json" "$DIR/mods" "$DIR/config" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
 mkdir -p "$DIR/mods" "$DIR/config/craftmcp" "$DIR/config/demo"
 cp "$API_JAR" "$DIR/mods/"
-cp "$ROOT"/plugin/fabric/versions/$MC/build/libs/CraftMCP-Fabric-$VERSION+*.jar "$DIR/mods/"
+cp "$ROOT"/plugin/fabric/versions/$V/build/libs/CraftMCP-Fabric-$VERSION+*.jar "$DIR/mods/"
 echo "eula=true" >"$DIR/eula.txt"
 printf 'online-mode=false\nserver-port=25652\nview-distance=3\nsimulation-distance=3\n' >"$DIR/server.properties"
 printf 'motd: hello\ndatabase:\n  password: "hunter2"\n' >"$DIR/config/demo/config.yml"

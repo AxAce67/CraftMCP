@@ -13,7 +13,7 @@ const { StreamableHTTPClientTransport } = await import(require.resolve('@modelco
 const [loader, dir, java, ...serverArgs] = process.argv.slice(2);
 const FABRIC = loader === 'fabric';
 // Before 1.21.11 game rules were camelCase.
-const KEEP_INVENTORY = /^1\.21(\.[0-9])?$/.test(process.env.MC ?? '') ? 'keepInventory' : 'keep_inventory';
+const KEEP_INVENTORY = /^1\.21(\.([0-9]|10))?$/.test(process.env.MC ?? '') ? 'keepInventory' : 'keep_inventory';
 const PORT = 18787;
 const CLIENT = 'e2e-client-token-0123456789';
 const AGENT = 'e2e-agent-token-0123456789';

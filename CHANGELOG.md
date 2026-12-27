@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Fabric on every Minecraft version from 1.21.1 to 26.4.1, and NeoForge from 1.21.1 to 26.3. New are 1.21.2 to 1.21.10, 26.1 and 26.1.1, and on Fabric 26.4 and 26.4.1
+
 ## 0.4.9 - 2026-12-25
 
 ### Fixed

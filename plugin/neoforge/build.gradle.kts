@@ -4,15 +4,16 @@ plugins {
 
 // One project per Minecraft version (versions/<version>/gradle.properties), all built by this file.
 val minecraft = property("minecraft").toString()
-val javaRelease = property("java").toString().toInt()
+val javaRelease = project.extra["java"] as Int
 val base = file("../..")
 
 // The mod itself is plain Minecraft code, shared with Fabric; only the entry point is NeoForge's.
 sourceSets.main {
-    // compat: the folders of plugin/mod/src with what differs between Minecraft versions.
-    val compat = property("compat").toString().split(",").map { file("../../../mod/src/$it") }
-    java.setSrcDirs(listOf(base.resolve("src/main/java"), file("../../../mod/src/main/java")) + compat.map { it.resolve("java") })
-    resources.setSrcDirs(listOf(base.resolve("src/main/resources"), file("../../../mod/src/main/resources")) + compat.map { it.resolve("resources") })
+    // What differs between Minecraft versions is in folders of its own, chosen in the root build.gradle.kts.
+    @Suppress("UNCHECKED_CAST")
+    val modSources = project.extra["modSources"] as List<File>
+    java.setSrcDirs(listOf(base.resolve("src/main/java")) + modSources.map { it.resolve("java") })
+    resources.setSrcDirs(listOf(base.resolve("src/main/resources")) + modSources.map { it.resolve("resources") })
 }
 
 neoForge {
@@ -39,7 +40,7 @@ tasks {
     }
 
     processResources {
-        val props = mapOf("version" to project.version, "minecraft" to minecraft)
+        val props = mapOf("version" to project.version, "oldest" to project.extra["oldest"], "newest" to project.extra["newest"])
         inputs.properties(props)
         filesMatching("META-INF/neoforge.mods.toml") {
             expand(props)

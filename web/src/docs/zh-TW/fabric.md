@@ -4,7 +4,7 @@ CraftMCP 也提供 Fabric 與 NeoForge 的伺服器端模組。連線方式、�
 
 ## 安裝 {#install}
 
-1. 需要 Minecraft 1.21.1、1.21.11、26.1.2、26.2 或 26.3 的 Fabric 伺服器（含 [Fabric API](https://modrinth.com/mod/fabric-api)）或 NeoForge 伺服器。Minecraft 1.21.x 需要 Java 21 以上，26.x 需要 Java 25。
+1. 需要 Minecraft 1.21.1 – 26.4.1（NeoForge 最高 26.3） 的 Fabric 伺服器（含 [Fabric API](https://modrinth.com/mod/fabric-api)）或 NeoForge 伺服器。Minecraft 1.21.x 需要 Java 21 以上，26.x 需要 Java 25。
 2. 在[下載頁面](/download)選擇載入器與 Minecraft 版本：`CraftMCP-Fabric-<版本>+<minecraft>.jar` 或 `CraftMCP-NeoForge-<版本>+<minecraft>.jar`。放入 `mods/`（Fabric 還需要 Fabric API），然後重新啟動伺服器。
 3. 在主控台或遊戲中執行 `/craftmcp pair`，並開啟顯示的連結。
 

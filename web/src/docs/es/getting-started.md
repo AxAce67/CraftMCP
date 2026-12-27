@@ -10,7 +10,7 @@ Descarga el jar desde la [página de descargas](/download), ponlo en la carpeta 
 
 - Paper, Purpur y Folia: `CraftMCP-Paper-<versión>.jar`
 - Velocity: `CraftMCP-Velocity-<versión>.jar` (consulta [Redes con Velocity](/docs/velocity))
-- Fabric y NeoForge: `CraftMCP-Fabric-<versión>+<minecraft>.jar` o `CraftMCP-NeoForge-<versión>+<minecraft>.jar` para tu versión de Minecraft (1.21.1 – 26.3), en `mods/` (consulta [Servidores Fabric y NeoForge](/docs/fabric))
+- Fabric y NeoForge: `CraftMCP-Fabric-<versión>+<minecraft>.jar` o `CraftMCP-NeoForge-<versión>+<minecraft>.jar` para tu versión de Minecraft (1.21.1 – 26.4.1; NeoForge: hasta la 26.3), en `mods/` (consulta [Servidores Fabric y NeoForge](/docs/fabric))
 
 Al arrancar por primera vez, CraftMCP crea `plugins/CraftMCP/config.yml`. Por ahora no hace falta cambiar nada.
 

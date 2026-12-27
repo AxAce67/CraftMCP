@@ -150,7 +150,7 @@ Velocity では、プロキシそのものを 1 台のサーバーとしてつ�
 | `schedule_command`、`list_scheduled`、`cancel_scheduled` | プロキシのコマンドを決めた時間に、または繰り返し実行する | コマンド / 危険 |
 | `message_players`、`send_players`、`kick_player` | メッセージ、サーバー間でプレイヤーを移す、キック | コマンド / 危険 |
 
-Fabric と NeoForge（Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3）でも、Mod が Paper と同じツールを提供します。
+Fabric（Minecraft 1.21.1〜26.4.1）と NeoForge（1.21.1〜26.3）でも、Mod が Paper と同じツールを提供します。
 プラグインの代わりに Mod を扱います（`list_mods`、`mod_updates`、`install_mod`）。CoreProtect がないサーバー（Mod 版を含む）では、
 `block_history` は CraftMCP 自身のブロックログを読みます。[Fabric・NeoForge サーバー](https://craftmcp.aki.sh/docs/fabric)を参照してください。
 
@@ -182,8 +182,8 @@ craftmcp.aki.sh も、同じコードを `--cloud` 付きで起動したもの�
 |---|---|---|---|
 | Paper、Purpur、Folia | 1.20.6〜26.3 | 21 以降 | `CraftMCP-Paper` |
 | Velocity | 3.4 以降（4.x も可） | 21 以降（4.x は 25） | `CraftMCP-Velocity` |
-| Fabric（Fabric API が必要） | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-Fabric-…+<Minecraft>` |
-| NeoForge | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-NeoForge-…+<Minecraft>` |
+| Fabric（Fabric API が必要） | 1.21.1〜26.4.1 | 21 以降（26.x は 25） | `CraftMCP-Fabric-…+<Minecraft>` |
+| NeoForge | 1.21.1〜26.3 | 21 以降（26.x は 25） | `CraftMCP-NeoForge-…+<Minecraft>` |
 
 Paper 版と Velocity 版は、サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします（Velocity では `config.txt` で `enabled=false`）。
 

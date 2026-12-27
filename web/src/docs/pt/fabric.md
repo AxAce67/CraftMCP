@@ -4,7 +4,7 @@ O CraftMCP também existe como mod de servidor para Fabric e para NeoForge. Ele 
 
 ## Instalação {#install}
 
-1. Você precisa de um servidor Fabric com o [Fabric API](https://modrinth.com/mod/fabric-api), ou de um servidor NeoForge, para Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 ou 26.3. O Minecraft 1.21.x precisa do Java 21 ou posterior; o 26.x precisa do Java 25.
+1. Você precisa de um servidor Fabric com o [Fabric API](https://modrinth.com/mod/fabric-api), ou de um servidor NeoForge, para Minecraft 1.21.1 – 26.4.1 (NeoForge: até a 26.3). O Minecraft 1.21.x precisa do Java 21 ou posterior; o 26.x precisa do Java 25.
 2. Na [página de download](/download), escolha o loader e a versão do Minecraft: `CraftMCP-Fabric-<versão>+<minecraft>.jar` ou `CraftMCP-NeoForge-<versão>+<minecraft>.jar`. Coloque-o em `mods/` (com o Fabric API no Fabric) e reinicie o servidor.
 3. Execute `/craftmcp pair` no console ou no jogo e abra o link exibido.
 

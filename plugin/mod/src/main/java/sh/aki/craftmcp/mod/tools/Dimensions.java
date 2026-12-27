@@ -1,6 +1,6 @@
 package sh.aki.craftmcp.mod.tools;
 
-import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.Ids;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -27,13 +27,13 @@ public final class Dimensions {
     }
 
     static boolean matches(ServerLevel level, String name) {
-        return Compat.id(level.dimension()).equals(id(name));
+        return Ids.id(level.dimension()).equals(id(name));
     }
 
     static String names(MinecraftServer s) {
         List<String> out = new ArrayList<>();
         for (ServerLevel l : s.getAllLevels()) {
-            out.add(Compat.id(l.dimension()));
+            out.add(Ids.id(l.dimension()));
         }
         return String.join(", ", out);
     }

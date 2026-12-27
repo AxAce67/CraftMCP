@@ -1,6 +1,7 @@
 package sh.aki.craftmcp.mod.tools;
 
-import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.Ids;
+import sh.aki.craftmcp.mod.People;
 import com.google.gson.JsonObject;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,7 +44,7 @@ public final class InventoryTool extends SimpleTool {
                 return ToolResult.error(name + " is not online. Inventories can only be read while the player is on.");
             }
             StringBuilder s = new StringBuilder();
-            s.append("Inventory of ").append(Compat.name(p)).append(":\n");
+            s.append("Inventory of ").append(People.name(p)).append(":\n");
             list(s, p.getInventory());
             s.append("Ender chest:\n");
             list(s, p.getEnderChestInventory());
@@ -75,7 +76,7 @@ public final class InventoryTool extends SimpleTool {
         ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (!enchantments.isEmpty()) {
             d.append(" [");
-            enchantments.entrySet().forEach(e -> d.append(e.getKey().unwrapKey().map(Compat::path).orElse("?"))
+            enchantments.entrySet().forEach(e -> d.append(e.getKey().unwrapKey().map(Ids::path).orElse("?"))
                     .append(' ').append(e.getIntValue()).append(", "));
             d.setLength(d.length() - 2);
             d.append(']');

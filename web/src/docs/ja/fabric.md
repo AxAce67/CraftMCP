@@ -4,7 +4,7 @@ CraftMCP は Fabric と NeoForge のサーバー用 Mod としても使えます
 
 ## 導入 {#install}
 
-1. Minecraft 1.21.1、1.21.11、26.1.2、26.2、26.3 のいずれかで動く、[Fabric API](https://modrinth.com/mod/fabric-api) 入りの Fabric サーバーか NeoForge サーバーが必要です。Java は 1.21.x なら 21 以降、26.x なら 25 が必要です。
+1. Minecraft 1.21.1〜26.4.1（NeoForge は 26.3 まで）で動く、[Fabric API](https://modrinth.com/mod/fabric-api) 入りの Fabric サーバーか NeoForge サーバーが必要です。Java は 1.21.x なら 21 以降、26.x なら 25 が必要です。
 2. [ダウンロードページ](/download)で、ローダーと Minecraft のバージョンに合う jar を選びます（`CraftMCP-Fabric-<バージョン>+<Minecraft>.jar` または `CraftMCP-NeoForge-<バージョン>+<Minecraft>.jar`）。`mods/` に入れて（Fabric では Fabric API も）、サーバーを再起動します。
 3. コンソールかゲーム内で `/craftmcp pair` を実行し、表示されたリンクを開きます。
 

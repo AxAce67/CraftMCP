@@ -226,7 +226,7 @@ public final class ModCore {
         tools.add(new ProfileTool(server, platform));
         tools.add(new PlayerInfoTool(server));
         tools.add(new InventoryTool(server));
-        String gameVersion = Compat.gameVersion();
+        String gameVersion = GameVersion.gameVersion();
         CraftShelf shelf = new CraftShelf(CraftShelf.API, version);
         Modrinth modrinth = new Modrinth(Modrinth.API, version);
         tools.add(new PluginUpdatesTool(platform.modsDir(), List.of(platform.id()), gameVersion, shelf, modrinth, "mod"));
@@ -242,7 +242,7 @@ public final class ModCore {
         if (blockLog != null) {
             tools.add(new BlockLogTool(blockLog, name -> server.supply(() -> {
                 var p = server.get().getPlayerList().getPlayerByName(name);
-                return p == null ? null : new BlockLogTool.Place(Compat.id(p.level().dimension()),
+                return p == null ? null : new BlockLogTool.Place(Ids.id(p.level().dimension()),
                         p.getBlockX(), p.getBlockY(), p.getBlockZ());
             }), world -> Dimensions.id(world.isEmpty() ? "overworld" : world)));
         }
@@ -270,7 +270,7 @@ public final class ModCore {
 
     private RelayClient.ServerInfo serverInfo() {
         return new RelayClient.ServerInfo(settings.serverName(), platform.id(),
-                platform.name() + " " + Compat.gameVersion(), version);
+                platform.name() + " " + GameVersion.gameVersion(), version);
     }
 
     private void stop() {
@@ -303,9 +303,9 @@ public final class ModCore {
     /** /craftmcp and /cmcp; the loader calls this when the commands are registered. */
     public void register(CommandDispatcher<CommandSourceStack> d) {
         java.util.function.Predicate<CommandSourceStack> admin =
-                Compat::isOwner;
+                Rights::isOwner;
         java.util.function.Predicate<CommandSourceStack> approver =
-                Compat::isAdmin;
+                Rights::isAdmin;
         var node = d.register(Commands.literal("craftmcp")
                 .requires(approver)
                 .executes(c -> status(c.getSource()))

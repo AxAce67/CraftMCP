@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Builds everything and runs the end-to-end test (e2e/mod.e2e.mjs) against a real NeoForge server.
+# Builds the NeoForge mod and runs the end-to-end test (e2e/mod.e2e.mjs) against a real NeoForge server.
 #   scripts/neoforge-e2e.sh [minecraft version, default 26.3]   (JAVA=/path/to/java to pick a JDK; needs Java 25)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(sed -n 's/^version=//p' "$ROOT/gradle.properties")" # build/libs may hold older jars too
 MC="${1:-26.3}"
-PROPS="$ROOT/plugin/neoforge/versions/$MC/gradle.properties"
-[ -f "$PROPS" ] || { echo "no NeoForge build for $MC"; exit 1; }
-NEOFORGE="$(sed -n 's/^neoforge=//p' "$PROPS")"
+# The jar for this Minecraft: its folder is named after the newest version it runs on.
+V="$(cd "$ROOT/plugin/neoforge/versions" && { ls -d "$MC" 2>/dev/null || grep -lE "^runs_on=(.*,)?${MC//./\.}(,|$)" */gradle.properties | cut -d/ -f1; })"
+[ -n "$V" ] || { echo "no NeoForge build for $MC"; exit 1; }
+PROPS="$ROOT/plugin/neoforge/versions/$V/gradle.properties"
+prop() { sed -n "s/^$1\.${MC//./\.}=//p" "$PROPS" | grep . || sed -n "s/^$1=//p" "$PROPS"; }
+NEOFORGE="$(prop neoforge)"
 JAVA="${JAVA:-java}"
 UA="CraftMCP-e2e"
 
-(cd "$ROOT" && ./gradlew build --console=plain -q)
+(cd "$ROOT" && ./gradlew ":plugin:neoforge-$V:build" --console=plain -q)
 (cd "$ROOT/relay" && pnpm install --frozen-lockfile >/dev/null && pnpm build >/dev/null)
 
 DIR="$ROOT/run/e2e/neoforge-$MC"
@@ -29,7 +32,7 @@ if [ ! -f "$DIR/$ARGS" ]; then
 fi
 rm -rf "$DIR/world" "$DIR/ops.json" "$DIR/banned-players.json" "$DIR/mods" "$DIR/config" "$DIR/logs" "$DIR/backups" "$DIR/relay.json"
 mkdir -p "$DIR/mods" "$DIR/config/craftmcp" "$DIR/config/demo"
-cp "$ROOT"/plugin/neoforge/versions/$MC/build/libs/CraftMCP-NeoForge-$VERSION+*.jar "$DIR/mods/"
+cp "$ROOT"/plugin/neoforge/versions/$V/build/libs/CraftMCP-NeoForge-$VERSION+*.jar "$DIR/mods/"
 echo "eula=true" >"$DIR/eula.txt"
 printf 'online-mode=false\nserver-port=25653\nview-distance=3\nsimulation-distance=3\n' >"$DIR/server.properties"
 printf 'motd: hello\ndatabase:\n  password: "hunter2"\n' >"$DIR/config/demo/config.yml"

@@ -84,6 +84,8 @@ export interface ReleaseFile {
   kind: Kind;
   /** For the mods, the Minecraft version the jar is for; newest first within a kind. */
   minecraft: string | null;
+  /** Every Minecraft version the jar runs on, oldest first. */
+  runsOn: string[] | null;
   name: string;
   size: number;
   url: string;

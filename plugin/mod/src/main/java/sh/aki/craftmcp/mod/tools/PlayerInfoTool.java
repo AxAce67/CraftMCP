@@ -1,6 +1,7 @@
 package sh.aki.craftmcp.mod.tools;
 
-import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.Ids;
+import sh.aki.craftmcp.mod.People;
 import sh.aki.craftmcp.mod.Profile;
 import com.google.gson.JsonObject;
 import com.google.gson.Gson;
@@ -50,7 +51,7 @@ public final class PlayerInfoTool extends SimpleTool {
             MinecraftServer s = server.get();
             PlayerList list = s.getPlayerList();
             ServerPlayer online = list.getPlayerByName(name);
-            Profile who = online != null ? Compat.profile(online) : Compat.lookup(s, name).orElse(null);
+            Profile who = online != null ? People.profile(online) : People.lookup(s, name).orElse(null);
             if (who == null) {
                 return ToolResult.error("Nobody named " + name + " has played on this server.");
             }
@@ -65,9 +66,9 @@ public final class PlayerInfoTool extends SimpleTool {
             b.append(who.name()).append(" (").append(who.id()).append(")\n");
             b.append(online != null ? "Online now" : "Offline, last seen " + ago(lastModified(data))).append('\n');
             stats(s.getWorldPath(LevelResource.PLAYER_STATS_DIR).resolve(who.id() + ".json"), b);
-            b.append("Operator: ").append(yes(Compat.isOp(list, who))).append(", whitelisted: ").append(yes(Compat.isWhiteListed(list, who)))
+            b.append("Operator: ").append(yes(People.isOp(list, who))).append(", whitelisted: ").append(yes(People.isWhiteListed(list, who)))
                     .append(list.isUsingWhitelist() ? "" : " (the whitelist is off)").append('\n');
-            UserBanListEntry ban = Compat.ban(list, who);
+            UserBanListEntry ban = People.ban(list, who);
             if (ban != null) {
                 b.append("Banned by ").append(ban.getSource()).append(" on ").append(date(ban.getCreated()))
                         .append(ban.getExpires() == null ? ", permanently" : ", until " + date(ban.getExpires()))
@@ -76,15 +77,15 @@ public final class PlayerInfoTool extends SimpleTool {
                 b.append("Not banned\n");
             }
             if (online != null) {
-                b.append(String.format(Locale.ROOT, "At %s %d %d %d, %s%n", Compat.id(online.level().dimension()),
-                        online.getBlockX(), online.getBlockY(), online.getBlockZ(), Compat.gameMode(online)));
+                b.append(String.format(Locale.ROOT, "At %s %d %d %d, %s%n", Ids.id(online.level().dimension()),
+                        online.getBlockX(), online.getBlockY(), online.getBlockZ(), online.gameMode.getGameModeForPlayer().getName()));
                 b.append(String.format(Locale.ROOT, "Health %.1f, food %d, level %d, %s%n", online.getHealth(),
                         online.getFoodData().getFoodLevel(), online.experienceLevel,
                         online.getAbilities().flying ? "flying" : "not flying"));
                 if (!online.getActiveEffects().isEmpty()) {
                     b.append("Effects:");
                     for (MobEffectInstance e : online.getActiveEffects()) {
-                        b.append(' ').append(e.getEffect().unwrapKey().map(Compat::path).orElse("?"))
+                        b.append(' ').append(e.getEffect().unwrapKey().map(Ids::path).orElse("?"))
                                 .append(' ').append(e.getAmplifier() + 1)
                                 .append(e.isInfiniteDuration() ? "" : " (" + e.getDuration() / 20 + " s)");
                     }

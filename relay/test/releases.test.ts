@@ -27,6 +27,15 @@ describe('releases', () => {
     expect(await r.latest('neoforge', '1.20.1')).toBeNull();
   });
 
+  it('finds a jar that runs on several Minecraft versions by each of them, since 0.5.0', async () => {
+    const list = (tag: string) => [release(tag, { assets: ['1.21.8', '26.4'].map((mc) => asset(`CraftMCP-Fabric-${tag.slice(1)}+${mc}.jar`)) })];
+    const at = (tag: string) => new Releases('AxAce67/CraftMCP', () => {}, (async () => Response.json(list(tag))) as typeof fetch);
+    expect((await at('v0.5.0').latest('fabric', '1.21.6'))?.name).toBe('CraftMCP-Fabric-0.5.0+1.21.8.jar');
+    expect((await at('v0.5.0').latest('fabric', '26.4.1'))?.name).toBe('CraftMCP-Fabric-0.5.0+26.4.jar');
+    expect(await at('v0.5.0').latest('fabric', '1.21.5')).toBeNull();
+    expect(await at('v0.4.9').latest('fabric', '1.21.6')).toBeNull();
+  });
+
   it('ignores links outside GitHub release downloads', () => {
     const bad = release('v0.2.0', { assets: [{ ...asset('CraftMCP-Paper-0.2.0.jar'), browser_download_url: 'https://evil.example/x.jar' }] });
     expect(parseReleases([bad])).toEqual([]);

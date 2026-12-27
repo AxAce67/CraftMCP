@@ -6,6 +6,8 @@ export interface ReleaseFile {
   kind: Kind;
   /** For the mods, the Minecraft version the jar is built for (CraftMCP-Fabric-0.3.0+1.21.1.jar); else null. */
   minecraft: string | null;
+  /** Every Minecraft version the jar runs on, oldest first; null like minecraft. */
+  runsOn: string[] | null;
   name: string;
   size: number;
   url: string;
@@ -25,6 +27,16 @@ export interface Release {
 
 interface GitHubAsset { name: string; size: number; browser_download_url: string; digest?: string | null; download_count?: number }
 interface GitHubRelease { tag_name: string; published_at: string | null; body: string | null; html_url: string; draft: boolean; prerelease: boolean; assets: GitHubAsset[] }
+
+/** Since 0.5.0 a mod jar can run on more Minecraft versions than the one in its name. */
+const RUNS_ON: Record<string, string[]> = {
+  '1.21.3': ['1.21.2', '1.21.3'],
+  '1.21.8': ['1.21.6', '1.21.7', '1.21.8'],
+  '1.21.10': ['1.21.9', '1.21.10'],
+  '26.1.2': ['26.1', '26.1.1', '26.1.2'],
+  '26.4': ['26.4', '26.4.1'],
+};
+const runsOn = (version: string, minecraft: string) => (compareVersions(version, '0.5.0') >= 0 && RUNS_ON[minecraft]) || [minecraft];
 
 const JAR = /^CraftMCP-(Paper|Velocity|Fabric|NeoForge)-[\w.-]+?(?:\+([\w.-]+))?\.jar$/;
 const DOWNLOAD = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\//;
@@ -53,7 +65,7 @@ export function parseReleases(list: GitHubRelease[]): Release[] {
         const m = JAR.exec(a.name);
         if (!m || !DOWNLOAD.test(a.browser_download_url)) return [];
         const sha = a.digest?.startsWith('sha256:') ? a.digest.slice(7) : null;
-        return [{ kind: m[1].toLowerCase() as Kind, minecraft: m[2] ?? null, name: a.name, size: a.size, url: a.browser_download_url, sha256: sha, downloads: a.download_count ?? 0 }];
+        return [{ kind: m[1].toLowerCase() as Kind, minecraft: m[2] ?? null, runsOn: m[2] ? runsOn(r.tag_name.replace(/^v/, ''), m[2]) : null, name: a.name, size: a.size, url: a.browser_download_url, sha256: sha, downloads: a.download_count ?? 0 }];
       }).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || compareVersions(b.minecraft, a.minecraft)),
     }))
     .filter((r) => r.files.length > 0);
@@ -103,7 +115,7 @@ export class Releases {
   async latest(kind: Kind, minecraft?: string): Promise<ReleaseFile | null> {
     for (const r of await this.list()) {
       if (r.prerelease) continue;
-      const f = r.files.find((x) => x.kind === kind && (!minecraft || x.minecraft === minecraft));
+      const f = r.files.find((x) => x.kind === kind && (!minecraft || x.runsOn?.includes(minecraft)));
       if (f) return f;
     }
     return null;

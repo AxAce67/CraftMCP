@@ -19,7 +19,7 @@ record Who(String name, Locale locale, Consumer<Component> out) implements Audie
     }
 
     static Who of(ServerPlayer p) {
-        return new Who(Compat.name(p), locale(p.clientInformation().language()), p::sendSystemMessage);
+        return new Who(People.name(p), locale(p.clientInformation().language()), p::sendSystemMessage);
     }
 
     static Who console(Logger log) {
@@ -27,7 +27,7 @@ record Who(String name, Locale locale, Consumer<Component> out) implements Audie
     }
 
     static boolean isAdmin(ServerPlayer p) {
-        return Compat.isAdmin(p);
+        return Rights.isAdmin(p);
     }
 
     void send(Messages messages, String key, Object... args) {

@@ -66,23 +66,25 @@ function Sha({ value }: { value: string }) {
   );
 }
 
+const range = (versions: string[]) => (versions.length > 1 ? `${versions[0]} – ${versions.at(-1)}` : versions[0]);
+
 /** A card per plugin; the mods have a jar per Minecraft version, picked here (the newest by default). */
 function Target({ kind, files, version }: { kind: Kind; files: ReleaseFile[]; version?: string }) {
   const { t } = useI18n();
   const [minecraft, setMinecraft] = useState<string | null>(null);
   const file = files.find((f) => f.minecraft === minecraft) ?? files[0];
-  const versions = files.flatMap((f) => (f.minecraft ? [f.minecraft] : []));
+  const mods = files.filter((f) => f.minecraft);
   return (
     <div className={cx('flex flex-col rounded-xl border border-line-strong bg-card p-6', lift)}>
       <p className="text-[17px] font-semibold tracking-[-0.01em]">{t(`download.${kind}.title`)}</p>
       <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{t(`download.${kind}.body`)}</p>
       <div className="mt-auto pt-6">
-        {versions.length > 1 && (
+        {mods.length > 1 && (
           <label className="relative mb-3 block">
             <span className="sr-only">{t('download.minecraft')}</span>
             <select value={file?.minecraft ?? ''} onChange={(e) => setMinecraft(e.target.value)}
               className="w-full appearance-none rounded-lg border border-line-strong bg-card py-2 pr-9 pl-3 text-[13.5px]">
-              {versions.map((v) => <option key={v} value={v}>Minecraft {v}</option>)}
+              {mods.map((f) => <option key={f.name} value={f.minecraft!}>Minecraft {range(f.runsOn ?? [f.minecraft!])}</option>)}
             </select>
             <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
           </label>

@@ -10,7 +10,7 @@ CraftMCP 将你的 Paper、Purpur、Folia、Velocity、Fabric 或 NeoForge 服�
 
 - Paper、Purpur 和 Folia：`CraftMCP-Paper-<版本>.jar`
 - Velocity：`CraftMCP-Velocity-<版本>.jar`（参见 [Velocity 网络](/docs/velocity)）
-- Fabric 与 NeoForge：与你的 Minecraft 版本（1.21.1 – 26.3）对应的 `CraftMCP-Fabric-<版本>+<minecraft>.jar` 或 `CraftMCP-NeoForge-<版本>+<minecraft>.jar`，放入 `mods/`（参见 [Fabric 与 NeoForge 服务器](/docs/fabric)）
+- Fabric 与 NeoForge：与你的 Minecraft 版本（1.21.1 – 26.4.1，NeoForge 最高 26.3）对应的 `CraftMCP-Fabric-<版本>+<minecraft>.jar` 或 `CraftMCP-NeoForge-<版本>+<minecraft>.jar`，放入 `mods/`（参见 [Fabric 与 NeoForge 服务器](/docs/fabric)）
 
 首次启动时，CraftMCP 会创建 `plugins/CraftMCP/config.yml`。现在无需修改任何内容。
 

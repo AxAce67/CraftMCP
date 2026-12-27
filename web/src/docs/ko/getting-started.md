@@ -10,7 +10,7 @@ CraftMCP는 Paper, Purpur, Folia, Velocity, Fabric, NeoForge 서버를 Claude나
 
 - Paper, Purpur, Folia: `CraftMCP-Paper-<버전>.jar`
 - Velocity: `CraftMCP-Velocity-<버전>.jar` ([Velocity 네트워크](/docs/velocity) 참고)
-- Fabric·NeoForge: Minecraft 버전(1.21.1 – 26.3)에 맞는 `CraftMCP-Fabric-<버전>+<minecraft>.jar` 또는 `CraftMCP-NeoForge-<버전>+<minecraft>.jar`를 `mods/`에([Fabric·NeoForge 서버](/docs/fabric) 참고)
+- Fabric·NeoForge: Minecraft 버전(1.21.1 – 26.4.1, NeoForge는 26.3까지)에 맞는 `CraftMCP-Fabric-<버전>+<minecraft>.jar` 또는 `CraftMCP-NeoForge-<버전>+<minecraft>.jar`를 `mods/`에([Fabric·NeoForge 서버](/docs/fabric) 참고)
 
 처음 시작하면 CraftMCP가 `plugins/CraftMCP/config.yml`을 만듭니다. 지금은 아무것도 바꾸지 않아도 됩니다.
 

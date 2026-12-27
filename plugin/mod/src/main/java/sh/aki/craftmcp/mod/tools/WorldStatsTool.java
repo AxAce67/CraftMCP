@@ -1,6 +1,8 @@
 package sh.aki.craftmcp.mod.tools;
 
-import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.Chunks;
+import sh.aki.craftmcp.mod.Ids;
+import sh.aki.craftmcp.mod.Rules;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -65,7 +67,7 @@ public final class WorldStatsTool extends SimpleTool {
                 }
                 Map<String, Integer> blocks = new HashMap<>();
                 int[] ticking = {0};
-                Compat.forEachTickingChunk(l, chunk -> {
+                Chunks.forEachTickingChunk(l, chunk -> {
                     ticking[0]++;
                     ChunkPos c = chunk.getPos();
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
@@ -76,7 +78,7 @@ public final class WorldStatsTool extends SimpleTool {
                 });
                 int entityTotal = entities.values().stream().mapToInt(Integer::intValue).sum();
                 int blockTotal = blocks.values().stream().mapToInt(Integer::intValue).sum();
-                b.append("== ").append(Compat.id(l.dimension())).append(" ==\n");
+                b.append("== ").append(Ids.id(l.dimension())).append(" ==\n");
                 b.append("Loaded chunks: ").append(l.getChunkSource().getLoadedChunksCount()).append(" (ticking: ")
                         .append(ticking[0]).append("), entities: ").append(entityTotal)
                         .append(", block entities in ticking chunks: ").append(blockTotal)
@@ -84,7 +86,7 @@ public final class WorldStatsTool extends SimpleTool {
                 b.append("Difficulty ").append(l.getLevelData().getDifficulty().getSerializedName())
                         .append(", view distance ").append(s.getPlayerList().getViewDistance())
                         .append(", simulation distance ").append(s.getPlayerList().getSimulationDistance())
-                        .append(", ").append(Compat.lagRules(l))
+                        .append(", ").append(Rules.lagRules(l))
                         .append(", world border ").append(Math.round(l.getWorldBorder().getSize())).append('\n');
                 appendTop(b, "Entities by type", entities, top);
                 appendTop(b, "Block entities by type", blocks, top);

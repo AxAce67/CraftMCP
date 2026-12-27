@@ -10,7 +10,7 @@ CraftMCP は、Paper・Purpur・Folia・Velocity・Fabric・NeoForge のサー�
 
 - Paper・Purpur・Folia: `CraftMCP-Paper-<バージョン>.jar`
 - Velocity: `CraftMCP-Velocity-<バージョン>.jar`（[Velocity のネットワーク](/docs/velocity)を参照）
-- Fabric・NeoForge: Minecraft のバージョン（1.21.1〜26.3）に合う `CraftMCP-Fabric-<バージョン>+<Minecraft>.jar` か `CraftMCP-NeoForge-<バージョン>+<Minecraft>.jar` を `mods/` へ（[Fabric・NeoForge サーバー](/docs/fabric)を参照）
+- Fabric・NeoForge: Minecraft のバージョン（1.21.1〜26.4.1、NeoForge は 26.3 まで）に合う `CraftMCP-Fabric-<バージョン>+<Minecraft>.jar` か `CraftMCP-NeoForge-<バージョン>+<Minecraft>.jar` を `mods/` へ（[Fabric・NeoForge サーバー](/docs/fabric)を参照）
 
 初回の起動で `plugins/CraftMCP/config.yml` ができます。この時点では何も変えなくてかまいません。
 

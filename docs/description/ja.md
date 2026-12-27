@@ -116,8 +116,8 @@ craftmcp.aki.sh は、AI アプリとサーバーをつなぐ中継サービス�
 |---|---|---|---|
 | Paper、Purpur、Folia | 1.20.6〜26.3 | 21 以降 | `CraftMCP-Paper` |
 | Velocity | 3.4 以降（4.x も可） | 21 以降（4.x は 25） | `CraftMCP-Velocity` |
-| Fabric（Fabric API が必要） | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-Fabric-…+<Minecraft>` |
-| NeoForge | 1.21.1、1.21.11、26.1.2、26.2、26.3 | 21 以降（26.x は 25） | `CraftMCP-NeoForge-…+<Minecraft>` |
+| Fabric（Fabric API が必要） | 1.21.1〜26.4.1 | 21 以降（26.x は 25） | `CraftMCP-Fabric-…+<Minecraft>` |
+| NeoForge | 1.21.1〜26.3 | 21 以降（26.x は 25） | `CraftMCP-NeoForge-…+<Minecraft>` |
 
 Paper 版と Velocity 版は、サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします（Velocity では `config.txt` で `enabled=false`）。
 

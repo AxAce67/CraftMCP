@@ -1,6 +1,6 @@
 package sh.aki.craftmcp.mod.tools;
 
-import sh.aki.craftmcp.mod.Compat;
+import sh.aki.craftmcp.mod.Ids;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
@@ -36,7 +36,7 @@ public final class ModWorldBackups extends WorldBackupTools {
         for (ServerLevel level : server.get().getAllLevels()) {
             Path dir = DimensionType.getStorageFolder(level.dimension(), world).toAbsolutePath().normalize();
             String rel = dir.equals(world) ? "" : world.relativize(dir).toString().replace('\\', '/');
-            dimensions.put(Compat.id(level.dimension()), rel);
+            dimensions.put(Ids.id(level.dimension()), rel);
         }
     }
 
