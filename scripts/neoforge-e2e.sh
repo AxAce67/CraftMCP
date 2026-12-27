@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the NeoForge mod and runs the end-to-end test (e2e/mod.e2e.mjs) against a real NeoForge server.
-#   scripts/neoforge-e2e.sh [minecraft version, default 26.3]   (JAVA=/path/to/java to pick a JDK; needs Java 25)
+#   scripts/neoforge-e2e.sh [minecraft version, default 26.3]   (JAVA=/path/to/java to pick a JDK; 26.1 and later need Java 25)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(sed -n 's/^version=//p' "$ROOT/gradle.properties")" # build/libs may hold older jars too

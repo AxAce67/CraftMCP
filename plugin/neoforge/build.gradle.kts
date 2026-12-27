@@ -40,7 +40,10 @@ tasks {
     }
 
     processResources {
-        val props = mapOf("version" to project.version, "oldest" to project.extra["oldest"], "newest" to project.extra["newest"])
+        val (oldest, newest) = listOf("oldest", "newest").map { project.extra[it].toString() }
+        // NeoForge refuses a range whose ends are the same.
+        val range = if (oldest == newest) "[$oldest]" else "[$oldest,$newest]"
+        val props = mapOf("version" to project.version, "oldest" to oldest, "range" to range)
         inputs.properties(props)
         filesMatching("META-INF/neoforge.mods.toml") {
             expand(props)

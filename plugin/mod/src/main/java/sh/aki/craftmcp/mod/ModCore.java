@@ -302,10 +302,8 @@ public final class ModCore {
 
     /** /craftmcp and /cmcp; the loader calls this when the commands are registered. */
     public void register(CommandDispatcher<CommandSourceStack> d) {
-        java.util.function.Predicate<CommandSourceStack> admin =
-                Rights::isOwner;
-        java.util.function.Predicate<CommandSourceStack> approver =
-                Rights::isAdmin;
+        var admin = Rights.owner();
+        var approver = Rights.admin();
         var node = d.register(Commands.literal("craftmcp")
                 .requires(approver)
                 .executes(c -> status(c.getSource()))
@@ -325,11 +323,11 @@ public final class ModCore {
                 }))
                 .then(Commands.literal("backup").requires(admin)
                         .executes(c -> backup(c, ""))
-                        .then(Commands.argument("world", StringArgumentType.word())
+                        .then(Commands.argument("world", Words.word())
                                 .executes(c -> backup(c, StringArgumentType.getString(c, "world")))))
-                .then(Commands.literal("approve").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("approve").then(Commands.argument("id", Words.word())
                         .executes(c -> answer(c, true))))
-                .then(Commands.literal("deny").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("deny").then(Commands.argument("id", Words.word())
                         .executes(c -> answer(c, false)))));
         d.register(Commands.literal("cmcp").requires(approver).redirect(node).executes(c -> status(c.getSource())));
     }

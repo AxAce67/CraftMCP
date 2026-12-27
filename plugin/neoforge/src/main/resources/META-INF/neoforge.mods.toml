@@ -28,6 +28,6 @@ side = "SERVER"
 [[dependencies.craftmcp]]
 modId = "minecraft"
 type = "required"
-versionRange = "[${oldest},${newest}]"
+versionRange = "${range}"
 ordering = "NONE"
 side = "SERVER"

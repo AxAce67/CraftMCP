@@ -41,7 +41,8 @@ const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 // Lines with an error or exception, to show what went wrong.
 // Not counted: on Linux, NeoForge 26.3's debug.log appender fails on Netty's message that kqueue (macOS only)
 // is missing, when the server opens its port. Harmless, and not from CraftMCP.
-const known = /io\.netty\.channel\.kqueue|Only supported on OSX\/BSD/;
+// NeoForge 1.21.9 says at every start, also without mods, that it has no log selector of its own.
+const known = /io\.netty\.channel\.kqueue|Only supported on OSX\/BSD|MLClassLoaderContextSelector/;
 const isError = (l) => /Exception|\/ERROR\]/.test(l) && !known.test(l);
 const errorLines = (log) => plain(log).split('\n').filter(isError);
 // The lines before the first error, which usually say what failed.
@@ -55,7 +56,10 @@ async function wait(get, re, ms = 240000) {
   while (Date.now() < end) {
     if (re.test(plain(get()))) return true;
     // A server that stopped on its own (a mod it refused, a crash) will never print what we wait for.
-    if (serverExited && get === serverLogGetter) throw new Error('the server stopped while waiting for ' + re);
+    if (serverExited && get === serverLogGetter) {
+      console.log(plain(serverLog).split('\n').slice(-60).join('\n'));
+      throw new Error('the server stopped while waiting for ' + re);
+    }
     await sleep(200);
   }
   throw new Error('timeout waiting for ' + re);
@@ -198,6 +202,12 @@ try {
 
   const exited = new Promise((r) => server.once('exit', r));
   cmd('stop');
+  if (loader === 'neoforge' && process.env.MC === '1.21.2') {
+    // This NeoForge (a beta) never ends after a stop, also without mods.
+    await wait(serverLogGetter, /All dimensions are saved/);
+    await sleep(3000);
+    server.kill('SIGKILL');
+  }
   await exited;
   serverLog = '';
   relayLog = '';
