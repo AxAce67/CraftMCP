@@ -3,6 +3,7 @@ import { Link } from '../components/links';
 import { ArrowRight, CalendarClock, Check, Download, FileCog, Gauge, KeyRound, Mountain, Puzzle, ScrollText, ShieldAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { useI18n, useTitle } from '../i18n';
 import { type BrandName } from '../components/brands';
+import { SITE_ORIGIN } from '../origin';
 import { buttonClass, cx, LevelBadge, lift, Mark, Rich } from '../components/ui';
 
 const wrap = 'mx-auto max-w-[1120px] px-5 sm:px-8';
@@ -297,7 +298,7 @@ function Showcase({ title, body, visual, flip }: { title: string; body: string; 
 function Steps() {
   const { t } = useI18n();
   const box = 'mt-3 block w-fit max-w-full overflow-x-auto rounded-md border border-line bg-card px-3 py-2 font-mono text-[12.5px] whitespace-nowrap';
-  const code = { 1: undefined, 2: '/craftmcp pair', 3: `${location.origin}/mcp` };
+  const code = { 1: undefined, 2: '/craftmcp pair', 3: `${SITE_ORIGIN}/mcp` };
   return (
     <ol className="list-decimal space-y-7 pl-6 marker:text-[15px] marker:text-muted">
       {([1, 2, 3] as const).map((n) => (

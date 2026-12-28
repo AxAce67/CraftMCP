@@ -7,6 +7,8 @@ import { GITHUB } from '../components/layout';
 import { buttonClass, CodeBlock, CopyField, cx, Mark, Rich, Select, Spinner } from '../components/ui';
 import { headings, Markdown, parse, title } from '../components/Markdown';
 import type { BrandName } from '../components/brands';
+import { keep, useKept } from '../kept';
+import { SITE_ORIGIN } from '../origin';
 import { NotFound } from './Auth';
 
 /** The pages, in the order of the side menu. Each is docs/<lang>/<slug>.md; its first "# " line is its title. */
@@ -21,22 +23,14 @@ const ORDER = GROUPS.flatMap((g) => g.pages);
 const files = import.meta.glob<string>('../docs/*/*.md', { query: '?raw', import: 'default' });
 const path = (lang: Lang, slug: string) => `../docs/${lang}/${slug}.md`;
 
-async function load(lang: Lang, slug: string): Promise<string | null> {
-  const f = files[path(lang, slug)] ?? files[path('en', slug)];
-  return f ? f() : null;
+/** Every page of a language by its slug (in English where a translation is missing). */
+async function loadAll(lang: Lang): Promise<Record<string, string>> {
+  return Object.fromEntries(await Promise.all(
+    ORDER.map(async (slug) => [slug, await (files[path(lang, slug)] ?? files[path('en', slug)])()] as const),
+  ));
 }
 
-/** Page titles for the side menu, read from the first line of each page. */
-function useTitles(lang: Lang): Record<string, string> {
-  const [map, setMap] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let live = true;
-    Promise.all(ORDER.map(async (slug) => [slug, /^#\s+(.*)$/m.exec((await load(lang, slug)) ?? '')?.[1] ?? slug] as const))
-      .then((list) => { if (live) setMap(Object.fromEntries(list)); });
-    return () => { live = false; };
-  }, [lang]);
-  return map;
-}
+export const preloadDocs = (lang: Lang) => keep(`docs ${lang}`, () => loadAll(lang));
 
 /** The section nearest the top of the screen, for "on this page". */
 function useCurrentSection(ids: string[]): string {
@@ -166,18 +160,14 @@ export default function Docs() {
   const { t, lang } = useI18n();
   const { slug = ORDER[0] } = useParams();
   const navigate = useNavigate();
-  const names = useTitles(lang);
-  const [source, setSource] = useState<string | null | undefined>(undefined);
-  const known = ORDER.includes(slug);
+  const pages = useKept(`docs ${lang}`, () => loadAll(lang));
+  const names = useMemo(
+    () => Object.fromEntries(Object.entries(pages ?? {}).map(([k, text]) => [k, /^#\s+(.*)$/m.exec(text)?.[1] ?? k])),
+    [pages],
+  );
+  const source = pages?.[slug];
 
-  useEffect(() => {
-    let live = true;
-    setSource(undefined);
-    if (known) load(lang, slug).then((s) => { if (live) setSource(s); });
-    return () => { live = false; };
-  }, [lang, slug, known]);
-
-  const origin = location.origin;
+  const origin = SITE_ORIGIN;
   const mcp = `${origin}/mcp`;
   const blocks = useMemo(() => (source ? parse(source.replaceAll('{{mcp}}', mcp).replaceAll('{{origin}}', origin)) : []), [source, mcp, origin]);
   const toc = useMemo(() => headings(blocks).filter((h) => h.level === 2), [blocks]);
@@ -192,7 +182,7 @@ export default function Docs() {
     if (blocks.length && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   }, [blocks]);
 
-  if (!known || source === null) return <NotFound />;
+  if (!ORDER.includes(slug)) return <NotFound />;
 
   const at = ORDER.indexOf(slug);
   const prev = ORDER[at - 1];

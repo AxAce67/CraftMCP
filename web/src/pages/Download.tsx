@@ -69,7 +69,7 @@ function Sha({ value }: { value: string }) {
 const range = (versions: string[]) => (versions.length > 1 ? `${versions[0]} – ${versions.at(-1)}` : versions[0]);
 
 /** A card per plugin; the mods have a jar per Minecraft version, picked here (the newest by default). */
-function Target({ kind, files, version }: { kind: Kind; files: ReleaseFile[]; version?: string }) {
+function Target({ kind, files, version, loading }: { kind: Kind; files: ReleaseFile[]; version?: string; loading: boolean }) {
   const { t } = useI18n();
   const [minecraft, setMinecraft] = useState<string | null>(null);
   const file = files.find((f) => f.minecraft === minecraft) ?? files[0];
@@ -98,7 +98,9 @@ function Target({ kind, files, version }: { kind: Kind; files: ReleaseFile[]; ve
             {file.sha256 && <div className="mt-4 border-t border-line pt-3"><Sha value={file.sha256} /></div>}
           </>
         ) : (
-          <span className={cx(buttonClass('secondary', 'lg'), 'pointer-events-none w-full justify-center opacity-50')}>{t('download.soon')}</span>
+          <span className={cx(buttonClass('secondary', 'lg'), 'pointer-events-none w-full justify-center opacity-50')}>
+            {loading ? t('download.button', { version: '' }).trim() : t('download.soon')}
+          </span>
         )}
       </div>
     </div>
@@ -123,12 +125,12 @@ export default function Download() {
     <div className="mx-auto max-w-[880px] px-5 pt-16 pb-24 sm:px-8">
       <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.03em]">{t('download.title')}</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted"><Rich text={t('download.lead')} /></p>
-      <p className="mt-6 h-5 text-[13px] text-muted">
+      <div className="mt-6 h-5 text-[13px] text-muted">
         {latest ? t('download.latest', { version: latest.version, date: date(latest.date) }) : releases === null && !failed ? <Spinner /> : null}
-      </p>
+      </div>
 
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
-        {(['paper', 'velocity', 'fabric', 'neoforge'] as const).map((k) => <Target key={k} kind={k} files={files(k)} version={latest?.version} />)}
+        {(['paper', 'velocity', 'fabric', 'neoforge'] as const).map((k) => <Target key={k} kind={k} files={files(k)} version={latest?.version} loading={!releases && !failed} />)}
       </div>
       <p className="mt-4 text-[13px] text-muted">{t('download.java')}</p>
 

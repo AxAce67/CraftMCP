@@ -86,8 +86,8 @@ interface I18n {
 
 const Context = createContext<I18n | null>(null);
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => (loaded[initialLang()] ? initialLang() : 'en'));
+export function I18nProvider({ initial, children }: { initial: () => Lang; children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(() => (loaded[initial()] ? initial() : 'en'));
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);

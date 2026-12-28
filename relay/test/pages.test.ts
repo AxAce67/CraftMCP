@@ -9,3 +9,12 @@ it('a shared link shows the picture in Japanese for Japanese pages and in Englis
   expect(picture('/en')).toBe('https://example.com/og-en.jpg');
   expect(picture('/fr')).toBe('https://example.com/og-en.jpg');
 });
+
+it('puts the content of the page in the HTML at the address with its language only', () => {
+  const page = { '/docs': { title: 'Docs', description: 'x', body: '<h1>Docs</h1> https://origin.invalid/mcp $& ' } };
+  const html = '<html lang="en"><title>CraftMCP</title><div id="root"></div>';
+  const at = (address: string) => describePage(html, { en: page, ja: page }, 'https://example.com', address).html;
+  expect(at('/ja/docs')).toContain('<div id="root"><h1>Docs</h1> https://example.com/mcp $& </div>');
+  expect(at('/docs')).toContain('<div id="root"></div>');
+  expect(at('/ja/no-such-page')).toContain('<div id="root"></div>');
+});

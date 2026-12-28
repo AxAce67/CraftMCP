@@ -4,8 +4,11 @@ import { isLang, LANGS, type Lang } from './lang.js';
 // The language of a page whose address names none.
 const DEFAULT: Lang = 'en';
 
-/** Title and description of each public page, in each language. The website's build writes it (web/pages.ts). */
-export type PageTexts = Partial<Record<Lang, Record<string, { title: string; description: string }>>>;
+// What the website's build writes for its own address, which it does not know (web/src/origin.ts).
+const BUILD_ORIGIN = 'https://origin.invalid';
+
+/** Title, description and content of each public page, in each language. The website's build writes it (web/pages.ts). */
+export type PageTexts = Partial<Record<Lang, Record<string, { title: string; description: string; body?: string }>>>;
 
 export const attr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -25,7 +28,8 @@ const address = (origin: string, path: string, lang: Lang) => `${origin}/${lang}
 
 /** Puts into the HTML what search engines and link previews read about the page at this address. */
 export function describePage(html: string, texts: PageTexts, origin: string, at: string) {
-  const { lang = DEFAULT, path } = split(at);
+  const { lang: asked, path } = split(at);
+  const lang = asked ?? DEFAULT;
   const page = texts[lang]?.[path];
   if (!page) {
     return {
@@ -35,6 +39,8 @@ export function describePage(html: string, texts: PageTexts, origin: string, at:
   }
   const url = address(origin, path, lang);
   const [title, description] = [attr(page.title), attr(page.description)];
+  // An address without a language only leads on to the one with it.
+  const content = asked ? (page.body ?? '').replaceAll(BUILD_ORIGIN, origin) : '';
   const links = [
     `<link rel="canonical" href="${url}" />`,
     ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${address(origin, path, l)}" />`),
@@ -46,7 +52,8 @@ export function describePage(html: string, texts: PageTexts, origin: string, at:
     .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, (_, start: string) => start + description)
     .replace(/(<meta property="og:title" content=")[^"]*/, (_, start: string) => start + title)
     .replace(/(<meta property="og:url" content=")[^"]*/, (_, start: string) => start + url)
-    .replace(/(<meta property="og:image" content=")[^"]*/, (_, start: string) => `${start}${origin}/og-${lang === 'ja' ? 'ja' : 'en'}.jpg`);
+    .replace(/(<meta property="og:image" content=")[^"]*/, (_, start: string) => `${start}${origin}/og-${lang === 'ja' ? 'ja' : 'en'}.jpg`)
+    .replace('<div id="root"></div>', () => `<div id="root">${content}</div>`);
   return { html: described, status: 200 };
 }
 

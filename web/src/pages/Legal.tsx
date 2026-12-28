@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
 import { Link, useChooseLang } from '../components/links';
 import { useI18n, useTitle, type Lang } from '../i18n';
 import type { LegalText } from '../legal/types';
 import { GITHUB } from '../components/layout';
 import { cx } from '../components/ui';
+import { keep, useKept } from '../kept';
 
 const UPDATED = '2026-12-22';
 const ISSUES = `${GITHUB}/issues`;
@@ -20,22 +20,14 @@ const texts: Record<Lang, () => Promise<{ default: LegalText }>> = {
   pt: () => import('../legal/pt'),
 };
 
-function useLegalText(): LegalText | null {
-  const { lang } = useI18n();
-  const [text, setText] = useState<{ lang: Lang; text: LegalText } | null>(null);
-  useEffect(() => {
-    let live = true;
-    texts[lang]().then((m) => live && setText({ lang, text: m.default }), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, [lang]);
-  return text?.text ?? null;
-}
+const load = (lang: Lang) => texts[lang]().then((m) => m.default);
+
+export const preloadLegal = (lang: Lang) => keep(`legal ${lang}`, () => load(lang));
 
 function LegalPage({ which }: { which: 'terms' | 'privacy' }) {
   const choose = useChooseLang();
-  const text = useLegalText();
+  const { lang } = useI18n();
+  const text = useKept(`legal ${lang}`, () => load(lang));
   useTitle(text ? `${text[which].title} · CraftMCP` : undefined);
   if (!text) return <div className="min-h-[60vh]" />;
   const doc = text[which];

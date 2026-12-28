@@ -559,6 +559,7 @@ describe.skipIf(!DATABASE_URL)('hosted relay', () => {
     expect(tools).toMatch(/rel="canonical" href="[^"]+\/ja\/docs\/tools"/);
     expect(tools).toContain('hreflang="x-default"');
     expect(tools).not.toContain('noindex');
+    expect(tools).toMatch(/<div id="root">.*<h1[^>]*>ツール<\/h1>/);
     expect(await get('/docs/tools')).toMatch(/rel="canonical" href="[^"]+\/en\/docs\/tools"/);
     expect(await get('/dashboard')).toContain('noindex');
     expect((await fetch(`${BASE}/xx/docs`, { headers: { accept: 'text/html' } })).status).toBe(404);

@@ -136,7 +136,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="mx-auto mt-14 flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-5 text-[12px] text-muted sm:px-8">
-        <span>© {new Date().getFullYear()} AxAce67 · MIT License</span>
+        <span suppressHydrationWarning>© {new Date().getFullYear()} AxAce67 · MIT License</span>
         <span>{t('footer.notAffiliated')}</span>
       </div>
       <div aria-hidden className="pointer-events-none mx-auto mt-8 max-w-[1120px] px-5 select-none sm:px-8">
