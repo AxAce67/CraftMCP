@@ -171,7 +171,8 @@ try {
   const ban = await approveNext(call('moderate_player', { player: 'Notch', action: 'ban', reason: 'e2e', minutes: 5 }));
   check('a ban can end after some minutes', !ban.isError && text(ban).includes('The ban ends in 5 minutes'), text(ban));
   const banned = JSON.parse(fs.readFileSync(path.join(dir, 'banned-players.json'), 'utf8'));
-  check('the ban has its end in banned-players.json', banned.some((b) => b.name === 'Notch' && b.expires !== 'forever'), JSON.stringify(banned));
+  // The server writes the name in small letters when Mojang does not answer.
+  check('the ban has its end in banned-players.json', banned.some((b) => b.name.toLowerCase() === 'notch' && b.expires !== 'forever'), JSON.stringify(banned));
   serverLog = '';
   const nowhere = await call('restore_world', { backup: backupZip, x1: 0, z1: 0, x2: 10, z2: 10, dimension: 'nowhere' });
   check('an unknown dimension is refused before asking anyone', nowhere.isError && text(nowhere).includes('No dimension')
