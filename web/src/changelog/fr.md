@@ -1,3 +1,9 @@
+## 0.5.0
+
+### Ajouts
+
+- Fabric fonctionne sur toutes les versions de Minecraft de la 1.21.1 à la 26.4.1, et NeoForge de la 1.21.1 à la 26.3. Les nouvelles sont celles de la 1.21.2 à la 1.21.10, la 26.1 et la 26.1.1, et sur Fabric la 26.4 et la 26.4.1
+
 ## 0.4.9
 
 ### Corrections
