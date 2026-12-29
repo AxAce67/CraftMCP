@@ -47,7 +47,7 @@ Run `/craftmcp status` in game to check the connection and mode. For a read-only
 
 “Ask first” allows configuration edits without a prompt. When a command comes up for approval, check the target and arguments. Use the chat buttons or `/craftmcp deny <ID>` to decline it.
 
-![Declining a request to change the time to night](docs/images/deny.gif)
+![Declining a request to change the time to night](docs/images/deny-en.gif)
 
 ### What happens when you ask for daylight?
 
@@ -58,7 +58,7 @@ Use the chat button or `/craftmcp approve <id>` with the number shown for that r
 <details>
 <summary>Watch · What happens when you ask for daylight?</summary>
 
-![LocalDemo requests a command and the sky brightens after approval](docs/images/allow.gif)
+![LocalDemo requests a command and the sky brightens after approval](docs/images/allow-en.gif)
 
 </details>
 

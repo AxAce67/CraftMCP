@@ -10,13 +10,13 @@ Ask “Why can’t Alex use `/home`?” and let your AI app check the server’s
 
 ### Decide what needs approval
 
-![Declining a request to change the time to night](../images/deny.gif)
+![Declining a request to change the time to night](../images/deny-en.gif)
 
 Here the admin declines `time set night`, so the village stays in daylight. In the default “Ask first” mode, the app can edit configuration files without a prompt. Console commands and dangerous actions, such as installing a plugin or restoring a world, require approval. A request expires after 90 seconds.
 
 ### What happens when you ask for daylight?
 
-![LocalDemo requests a command and the sky brightens after approval](../images/allow.gif)
+![LocalDemo requests a command and the sky brightens after approval](../images/allow-en.gif)
 
 For a request like “Make it daytime”, look for `time set day` in the prompt. Check the sender and command before approving, then watch the sun come up. A local MCP test client called `LocalDemo` sent the command in this recording.
 
@@ -52,7 +52,7 @@ Choose one of four modes for each server on the [dashboard](https://craftmcp.aki
 
 ### Approve dangerous actions
 
-![Approving a command in game](../images/approve.webp)
+![Approving a command in game](../images/approve-en.webp)
 
 Dangerous actions are, for example, op, stop, ban, fill, installing plugins and restoring worlds. Without an answer within 90 seconds, nothing happens.
 
@@ -60,13 +60,13 @@ You can approve in the game's chat, in the console or on the dashboard.
 
 ### See everything that waits
 
-![Waiting approvals on the dashboard](https://shelf.aki.sh/media/62cb07af98ead40c68cfe37e3ea1037b316cda45bf996438033e96606f6aebc2)
+![Waiting approvals on the dashboard](../images/pending-en.webp)
 
 The dashboard lists what is waiting for approval. For config files, you see what would change before you decide.
 
 ### Look back later
 
-![What the AI did](https://shelf.aki.sh/media/736a0c929add63f05c7f0d133deb7289234e112e7323e828cb54945249b7bca1)
+![What the AI did](../images/activity-en.webp)
 
 Everything the AI does is recorded on your server. Passwords and tokens in config files are hidden from the AI.
 

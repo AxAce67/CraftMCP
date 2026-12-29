@@ -47,7 +47,7 @@ Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.ak
 
 初期設定の「確認あり」では設定ファイルの変更に承認は求められません。コマンドの承認依頼が来たら、対象と引数を読んでから、チャットのボタンか `/craftmcp deny <ID>` で断ることもできます。
 
-![夜にするコマンドの実行を断る](docs/images/deny.gif)
+![夜にするコマンドの実行を断る](docs/images/deny-ja.gif)
 
 ### 「朝にして」と頼んだら
 
@@ -58,7 +58,7 @@ Claude Code では `claude mcp add --transport http craftmcp https://craftmcp.ak
 <details>
 <summary>実演を見る　「朝にして」と頼んだら</summary>
 
-![LocalDemo からのコマンドを確認し、承認した後に空が明るくなる](docs/images/allow.gif)
+![LocalDemo からのコマンドを確認し、承認した後に空が明るくなる](docs/images/allow-ja.gif)
 
 </details>
 
