@@ -15,23 +15,21 @@ Lets an AI build and manage your server when you talk to it (Minecraft plugin, P
 
 Download: [CraftShelf](https://shelf.aki.sh/en/p/craftmcp) · [GitHub Releases](https://github.com/AxAce67/CraftMCP/releases) · [craftmcp.aki.sh](https://craftmcp.aki.sh/download)
 
-Ask the AI you already use to look after your Minecraft server. It works with Claude, ChatGPT, Gemini, Cursor and other apps that support [MCP](https://modelcontextprotocol.io).
-
-The AI looks around on your server and does the work, as far as you allow. By default, console commands and dangerous actions wait until you approve them.
+Ask “Why can’t Alex use `/home`?” and let your AI app check the server’s settings and permissions. CraftMCP connects your Minecraft server to apps that support [MCP](https://modelcontextprotocol.io). Choose “Look only” to investigate without making changes.
 
 <img src=".github/images/en/approve.jpg" width="100%" alt="Approving a command in game">
 
 ## What you can ask
 
-For example:
+### Check a problem before changing settings
 
-- "The server has been lagging since this morning. Find out why."
-- "Update my old plugins."
-- "Raise the view distance to 12."
-- "Who broke the spawn last night?"
-- "Put the area around 0, 0 back to yesterday."
-- "Restart at 4 am and warn everyone 10 minutes before."
-- "Why can't Alex use /home?"
+- “Which plugin handles `/home`, and what permission does it check?”
+- “Compare Alex’s permissions with those of a player who can use the command.”
+- “Show me the relevant log entries and suggest a change.”
+
+### Decide what needs approval
+
+In the default “Ask first” mode, the app can edit configuration files without a prompt. Console commands and dangerous actions, such as installing a plugin or restoring a world, require approval. A request expires after 90 seconds.
 
 New plugin versions come from [CraftShelf](https://shelf.aki.sh) and Modrinth. The old config file is kept before each change, so you can undo it. Worlds are backed up while the server runs. Velocity proxies can be connected too.
 
@@ -42,6 +40,27 @@ New plugin versions come from [CraftShelf](https://shelf.aki.sh) and Modrinth. T
 3. In your AI app, add `https://craftmcp.aki.sh/mcp` as a remote MCP server. The app opens the sign-in page.
 
 In Claude Code, run `claude mcp add --transport http craftmcp https://craftmcp.aki.sh/mcp`. Your server connects outwards, so you do not have to open a port.
+
+### Check access after pairing
+
+Run `/craftmcp status` in game to check the connection and mode. For a read-only test, choose “Look only” in the dashboard, then ask your app which plugin provides `/home` on this server.
+
+“Ask first” allows configuration edits without a prompt. When a command comes up for approval, check the target and arguments. Use the chat buttons or `/craftmcp deny <ID>` to decline it.
+
+![Declining a request to change the time to night](docs/images/deny.gif)
+
+### What happens when you ask for daylight?
+
+For a request like “Make it daytime”, look for `time set day` in the prompt. Check the sender and command before approving, then watch the sun come up. A local MCP test client called `LocalDemo` sent the command in this recording.
+
+Use the chat button or `/craftmcp approve <id>` with the number shown for that request. Deny requests you do not recognise.
+
+<details>
+<summary>Watch · What happens when you ask for daylight?</summary>
+
+![LocalDemo requests a command and the sky brightens after approval](docs/images/allow.gif)
+
+</details>
 
 ## How much the AI may do
 

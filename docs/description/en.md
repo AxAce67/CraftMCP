@@ -1,18 +1,24 @@
-Ask the AI you already use to look after your Minecraft server. It works with Claude, ChatGPT, Gemini, Cursor and other apps that support [MCP](https://modelcontextprotocol.io).
-
-The AI looks around on your server and does the work, as far as you allow. By default, console commands and dangerous actions wait until you approve them.
+Ask “Why can’t Alex use `/home`?” and let your AI app check the server’s settings and permissions. CraftMCP connects your Minecraft server to apps that support [MCP](https://modelcontextprotocol.io). Choose “Look only” to investigate without making changes.
 
 ## What you can ask
 
-### For example
+### Check a problem before changing settings
 
-- "The server has been lagging since this morning. Find out why."
-- "Update my old plugins."
-- "Raise the view distance to 12."
-- "Who broke the spawn last night?"
-- "Put the area around 0, 0 back to yesterday."
-- "Restart at 4 am and warn everyone 10 minutes before."
-- "Why can't Alex use /home?"
+- “Which plugin handles `/home`, and what permission does it check?”
+- “Compare Alex’s permissions with those of a player who can use the command.”
+- “Show me the relevant log entries and suggest a change.”
+
+### Decide what needs approval
+
+![Declining a request to change the time to night](../images/deny.gif)
+
+Here the admin declines `time set night`, so the village stays in daylight. In the default “Ask first” mode, the app can edit configuration files without a prompt. Console commands and dangerous actions, such as installing a plugin or restoring a world, require approval. A request expires after 90 seconds.
+
+### What happens when you ask for daylight?
+
+![LocalDemo requests a command and the sky brightens after approval](../images/allow.gif)
+
+For a request like “Make it daytime”, look for `time set day` in the prompt. Check the sender and command before approving, then watch the sun come up. A local MCP test client called `LocalDemo` sent the command in this recording.
 
 ### How it works
 
@@ -20,6 +26,10 @@ The AI looks around on your server and does the work, as far as you allow. By de
 - Worlds are backed up while the server runs
 - New plugin versions come from CraftShelf and Modrinth
 - Velocity proxies can be connected too
+
+### Check the connection
+
+Run `/craftmcp status` to see the connection and current mode. For a first read-only test, choose “Look only” and ask the app to list the plugins on your server.
 
 ## Getting started
 
