@@ -1,9 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
-  <img src=".github/logo.svg" alt="CraftMCP" height="56">
-</picture>
+<img src=".github/icon.png" width="96" height="96" alt="">
+
+# CraftMCP
 
 Lets an AI build and manage your server when you talk to it (Minecraft plugin, Paper / Purpur / Folia / Velocity / Fabric / NeoForge)
 

@@ -1,9 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
-  <img src=".github/logo.svg" alt="CraftMCP" height="56">
-</picture>
+<img src=".github/icon.png" width="96" height="96" alt="">
+
+# CraftMCP
 
 AI に話しかけて、サーバーの構築や管理を任せる（Minecraft プラグイン、Paper / Purpur / Folia / Velocity / Fabric / NeoForge）
 
