@@ -1,3 +1,11 @@
+## 0.5.1
+
+### Corrigido
+
+- Ao restaurar dois mundos com nomes de pasta parecidos, a cópia de um dos mundos originais podia sobrescrever a outra
+- Após uma interrupção, o servidor podia repetir uma restauração já concluída ou reiniciar sem um dos mundos
+- Quando um número de aprovação era reutilizado, a nova solicitação podia expirar no fim do prazo da anterior
+
 ## 0.5.0
 
 ### Adicionado

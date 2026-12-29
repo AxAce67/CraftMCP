@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.5.1 - 2026-12-30
+
+### Fixed
+
+- Restoring two worlds with similar folder names could overwrite one of the original worlds kept for recovery
+- After an interrupted restore, restarting the server could repeat a completed restore or leave a world missing
+- An old approval timer could cancel a new request that reused the same number
+
 ## 0.5.0 - 2026-12-28
 
 ### Added

@@ -1,3 +1,11 @@
+## 0.5.1
+
+### Corrections
+
+- Lors de la restauration de deux mondes dont les dossiers avaient des noms proches, une copie du monde d’origine pouvait écraser l’autre
+- Après une interruption, le serveur pouvait refaire une restauration déjà terminée ou redémarrer sans l’un des mondes
+- Lorsqu’un numéro d’approbation était réutilisé, la nouvelle demande pouvait expirer à la date limite de la précédente
+
 ## 0.5.0
 
 ### Ajouts

@@ -126,8 +126,8 @@ class WorldRestoreTest {
     void areaRegionsIncludeBothCornersAndNegativeCoordinates() {
         assertEquals(Set.of("-1.-1", "0.-1", "-1.0", "0.0"), new WorldRestore.Area(-1, -1, 0, 0).regions());
         assertEquals(Set.of("0.0"), new WorldRestore.Area(0, 0, 511, 511).regions());
-        assertTrue(WorldRestore.inArea("DIM-1/region/r.0.0.mca", Set.of("0.0")));
-        assertFalse(WorldRestore.inArea("data/r.0.0.mca", Set.of("0.0")));
+        assertTrue(WorldArchive.inArea("DIM-1/region/r.0.0.mca", Set.of("0.0")));
+        assertFalse(WorldArchive.inArea("data/r.0.0.mca", Set.of("0.0")));
     }
 
     @Test
@@ -170,9 +170,9 @@ class WorldRestoreTest {
 
     @Test
     void largeChunksBelongToTheirArea() {
-        assertTrue(WorldRestore.inArea("region/c.31.5.mcc", Set.of("0.0")));
-        assertTrue(WorldRestore.inArea("dimensions/minecraft/the_nether/region/c.-1.-33.mcc", Set.of("-1.-2")));
-        assertFalse(WorldRestore.inArea("region/c.32.5.mcc", Set.of("0.0")));
+        assertTrue(WorldArchive.inArea("region/c.31.5.mcc", Set.of("0.0")));
+        assertTrue(WorldArchive.inArea("dimensions/minecraft/the_nether/region/c.-1.-33.mcc", Set.of("-1.-2")));
+        assertFalse(WorldArchive.inArea("region/c.32.5.mcc", Set.of("0.0")));
     }
 
     @Test
@@ -189,5 +189,90 @@ class WorldRestoreTest {
         assertTrue(line.startsWith("Could not restore") && line.endsWith("The world was left as it was."), line);
         assertEquals("new region", Files.readString(w.resolve("region/r.0.0.mca")));
         assertFalse(Files.exists(w.resolve("entities/r.0.0.mca")));
+    }
+
+    @Test
+    void independentSlotsForJapaneseWorlds() throws IOException {
+        zip("x.zip", Map.of("world/level.dat", "after"));
+        for (String name : List.of("資源", "採掘")) {
+            Path dir = Files.createDirectory(root.resolve(name));
+            Files.writeString(dir.resolve("level.dat"), name);
+            restore().plan("x.zip", name, dir, null, "test");
+        }
+        assertEquals(2, restore().apply().size());
+        try (var dirs = Files.list(restore().replacedDir())) {
+            Set<String> originals = new java.util.HashSet<>();
+            for (Path dir : dirs.toList()) originals.add(Files.readString(dir.resolve("level.dat")));
+            assertEquals(Set.of("資源", "採掘"), originals);
+        }
+    }
+
+    @Test
+    void interruptedSwapNeverReplays() throws IOException {
+        zip("x.zip", Map.of("world/level.dat", "after"));
+        Path w = world(Map.of("level.dat", "before"));
+        restore().plan("x.zip", "world", w, null, "test");
+        var r = new WorldRestore(root, backups(), root.resolve("plugins/CraftMCP"), (from, to) -> {
+            Files.move(from, to);
+            if (to.equals(w)) throw new AssertionError("power cut");
+        });
+        assertThrows(AssertionError.class, r::apply);
+        Files.writeString(w.resolve("level.dat"), "later");
+        assertTrue(restore().apply().getFirst().contains("Interrupted"));
+        assertEquals("later", Files.readString(w.resolve("level.dat")));
+        assertTrue(restore().pending().isEmpty());
+    }
+
+    @Test
+    void rollbackFailureKeepsEvidence() throws IOException {
+        zip("x.zip", Map.of("world/level.dat", "after"));
+        Path w = world(Map.of("level.dat", "before"));
+        restore().plan("x.zip", "world", w, null, "test");
+        var r = new WorldRestore(root, backups(), root.resolve("plugins/CraftMCP"), (from, to) -> {
+            if (to.equals(w)) throw new IOException("blocked");
+            Files.move(from, to);
+        });
+        String result = r.apply().getFirst();
+        assertTrue(result.contains("Rollback failed"), result);
+        assertFalse(result.contains("left as it was"));
+        try (var dirs = Files.list(r.replacedDir())) {
+            assertEquals("before", Files.readString(dirs.findFirst().orElseThrow().resolve("level.dat")));
+        }
+    }
+
+    @Test
+    void interruptedBetweenRenamesRestoresMissingDirectory() throws IOException {
+        zip("x.zip", Map.of("world/level.dat", "after"));
+        Path w = world(Map.of("level.dat", "before"));
+        restore().plan("x.zip", "world", w, null, "test");
+        var r = new WorldRestore(root, backups(), root.resolve("plugins/CraftMCP"), (from, to) -> {
+            Files.move(from, to);
+            throw new AssertionError("power cut after first rename");
+        });
+        assertThrows(AssertionError.class, r::apply);
+        assertFalse(Files.exists(w));
+        assertTrue(restore().apply().getFirst().contains("Restored the original"));
+        assertEquals("before", Files.readString(w.resolve("level.dat")));
+        assertTrue(restore().pending().isEmpty());
+    }
+
+    @Test
+    void interruptionOfSecondPlanDoesNotReplayFirst() throws IOException {
+        zip("x.zip", Map.of("world/level.dat", "after"));
+        Path first = world(Map.of("level.dat", "before"));
+        Path second = Files.createDirectory(root.resolve("second"));
+        restore().plan("x.zip", "world", first, null, "test");
+        restore().plan("x.zip", "other", second, null, "test");
+        var r = new WorldRestore(root, backups(), root.resolve("plugins/CraftMCP"), (from, to) -> {
+            if (from.equals(second)) throw new AssertionError("power cut");
+            Files.move(from, to);
+        });
+        assertThrows(AssertionError.class, r::apply);
+        Files.writeString(first.resolve("level.dat"), "new work");
+        restore().apply();
+        assertEquals("new work", Files.readString(first.resolve("level.dat")));
+        try (var dirs = Files.list(r.replacedDir())) {
+            assertEquals("before", Files.readString(dirs.findFirst().orElseThrow().resolve("level.dat")));
+        }
     }
 }

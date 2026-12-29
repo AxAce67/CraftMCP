@@ -44,10 +44,6 @@ public abstract class ApprovalQueue implements Guard.Approver {
 
     @Override
     public CompletableFuture<Boolean> ask(CallContext ctx, Tool tool, JsonObject args) {
-        String id;
-        do {
-            id = Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
-        } while (pending.containsKey(id));
         String preview = null;
         try {
             preview = tool.preview(args);
@@ -59,9 +55,20 @@ public abstract class ApprovalQueue implements Guard.Approver {
         }
         String summary = tool.name() + " " + summary(tool.schema(), args) + changes(preview);
         int timeout = timeoutSeconds();
-        Pending p = new Pending(id, ctx.client(), tool.name(), summary, System.currentTimeMillis() + timeout * 1000L,
-                new CompletableFuture<>(), preview);
-        pending.put(id, p);
+        String id;
+        Pending candidate;
+        int start = Integer.parseInt(nextId());
+        int attempts = 0;
+        do {
+            if (attempts == 9000) {
+                log("All approval numbers are in use");
+                return CompletableFuture.completedFuture(false);
+            }
+            id = Integer.toString(1000 + (start - 1000 + attempts++) % 9000);
+            candidate = new Pending(id, ctx.client(), tool.name(), summary, System.currentTimeMillis() + timeout * 1000L,
+                    new CompletableFuture<>(), preview);
+        } while (pending.putIfAbsent(id, candidate) != null);
+        Pending p = candidate;
         announce(id, ctx.client(), summary, timeout);
         RelayClient r = relay;
         if (r != null) {
@@ -69,9 +76,8 @@ public abstract class ApprovalQueue implements Guard.Approver {
         }
         String key = id;
         later(() -> {
-            Pending gone = pending.remove(key);
-            if (gone != null && gone.answer().complete(false)) {
-                broadcast("approval.expired", key, gone.summary());
+            if (pending.remove(key, p) && p.answer().complete(false)) {
+                broadcast("approval.expired", key, p.summary());
                 closed(key, "expired", "");
             }
         }, timeout * 1000L);
@@ -144,6 +150,12 @@ public abstract class ApprovalQueue implements Guard.Approver {
         if (p == null) {
             return false;
         }
+        if (System.currentTimeMillis() >= p.expiresAt()) {
+            p.answer().complete(false);
+            broadcast("approval.expired", id, p.summary());
+            closed(id, "expired", "");
+            return false;
+        }
         p.answer().complete(yes);
         log(by + (yes ? " approved " : " denied ") + "AI action " + id + ": " + p.summary());
         broadcast(yes ? "approval.approved" : "approval.denied", by, p.summary());
@@ -158,7 +170,7 @@ public abstract class ApprovalQueue implements Guard.Approver {
 
     public void denyAll() {
         for (Pending p : waiting()) {
-            if (pending.remove(p.id()) != null) {
+            if (pending.remove(p.id(), p)) {
                 p.answer().complete(false);
                 closed(p.id(), "cancelled", "");
             }
@@ -170,5 +182,9 @@ public abstract class ApprovalQueue implements Guard.Approver {
         if (r != null) {
             r.approvalClosed(id, outcome, by);
         }
+    }
+
+    String nextId() {
+        return Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
     }
 }

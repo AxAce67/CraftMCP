@@ -54,4 +54,35 @@ class ApprovalSummaryTest {
             assertThrows(IllegalArgumentException.class, () -> Schema.checked(COMMAND, bad), bad.toString());
         }
     }
+
+    @Test
+    void oldTimeoutCannotCloseReusedNumber() {
+        var tasks = new java.util.ArrayList<Runnable>();
+        var queue = new ApprovalQueue() {
+            String nextId() { return "1234"; }
+            protected int timeoutSeconds() { return 30; }
+            protected void later(Runnable r, long ms) { tasks.add(r); }
+            protected void announce(String id, String client, String summary, int timeout) {}
+            protected void broadcast(String key, Object... args) {}
+            protected void log(String line) {}
+        };
+        var tool = new Tool() {
+            public String name() { return "test"; }
+            public String description() { return ""; }
+            public Level level() { throw new AssertionError(); }
+            public JsonObject schema() { return COMMAND; }
+            public java.util.concurrent.CompletableFuture<ToolResult> call(JsonObject a, CallContext c) {
+                throw new AssertionError();
+            }
+        };
+        var ctx = new CallContext("1", "test");
+        var first = queue.ask(ctx, tool, args());
+        assertTrue(queue.answer("1234", true, "tester"));
+        assertTrue(first.join());
+        var second = queue.ask(ctx, tool, args());
+        tasks.get(0).run();
+        assertTrue(!second.isDone());
+        tasks.get(1).run();
+        assertTrue(!second.join());
+    }
 }

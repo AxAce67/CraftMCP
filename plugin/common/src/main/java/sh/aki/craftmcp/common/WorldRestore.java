@@ -6,7 +6,6 @@ import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
@@ -23,8 +22,7 @@ import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -40,9 +38,6 @@ import java.util.zip.ZipFile;
 public final class WorldRestore {
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
-    private static final Pattern REGION = Pattern.compile("(?:.*/)?(?:region|entities|poi)/r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
-    /** A chunk too large for its region file has a file of its own, named after the chunk. */
-    private static final Pattern LARGE_CHUNK = Pattern.compile("(?:.*/)?(?:region|entities|poi)/c\\.(-?\\d+)\\.(-?\\d+)\\.mcc");
     private static final int MAX_REGIONS = 64;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -101,7 +96,7 @@ public final class WorldRestore {
                 }
                 inside = rel.substring(within.length() + 1);
             }
-            return inArea(inside, regions());
+            return WorldArchive.inArea(inside, regions());
         }
 
         @Override
@@ -125,6 +120,12 @@ public final class WorldRestore {
         }
     }
 
+    @FunctionalInterface
+    interface Move {
+        void run(Path from, Path to) throws IOException;
+    }
+
+    private final Move move;
     private final Path root;
     private final Path backups;
     private final Path planFile;
@@ -136,6 +137,11 @@ public final class WorldRestore {
      * @param data    the plugin's data folder, where the plan and the last result are kept
      */
     public WorldRestore(Path root, Path backups, Path data) {
+        this(root, backups, data, Files::move);
+    }
+
+    WorldRestore(Path root, Path backups, Path data, Move move) {
+        this.move = move;
         this.root = root.toAbsolutePath().normalize();
         this.backups = backups.toAbsolutePath().normalize();
         this.planFile = data.resolve("world-restore.json");
@@ -156,7 +162,7 @@ public final class WorldRestore {
         long bytes;
         int regions = 0;
         try (ZipFile z = new ZipFile(zip.toFile())) {
-            String prefix = prefix(z);
+            String prefix = WorldArchive.prefix(z);
             bytes = 0;
             Set<String> wanted = area == null ? null : area.regions();
             if (wanted != null && wanted.size() > MAX_REGIONS) {
@@ -217,75 +223,85 @@ public final class WorldRestore {
 
     /** Carries out the plans; call it before the worlds load. Returns one line per plan. */
     public synchronized List<String> apply() {
-        List<Plan> plans;
-        try {
-            plans = pending();
-        } catch (IOException e) {
-            return List.of("Could not read the world restore plan: " + e.getMessage());
-        }
-        if (plans.isEmpty()) {
-            return List.of();
-        }
+        Path active = planFile.resolveSibling("world-restore-active.json");
         List<String> lines = new ArrayList<>();
-        String stamp = STAMP.format(LocalDateTime.now());
-        for (Plan p : plans) {
-            try {
-                lines.add("Restored " + (p.area() == null ? restoreWhole(p, stamp) : restoreArea(p, stamp)));
-            } catch (IOException | RuntimeException e) {
-                lines.add("Could not restore " + p.world() + " from " + p.zip() + ": " + e.getMessage()
-                        + (e instanceof HalfDone ? "" : ". The world was left as it was."));
-            }
-        }
         try {
-            Files.deleteIfExists(planFile);
+            if (Files.exists(active)) {
+                return List.of(interrupted(active));
+            }
+            List<Plan> plans = pending();
+            if (plans.isEmpty()) return List.of();
+            for (int i = 0; i < plans.size(); i++) {
+                Plan p = plans.get(i);
+                String prefix = slotPrefix(p);
+                Path kept = replacedDir().resolve(prefix + STAMP.format(LocalDateTime.now()) + "-" + UUID.randomUUID());
+                Files.createDirectories(replacedDir());
+                // Claim the plan before touching the world. An interrupted claim must never replay automatically.
+                Files.writeString(active, GSON.toJson(new RestoreIntent(p, kept.toString())),
+                        java.nio.file.StandardOpenOption.CREATE_NEW);
+                save(plans.subList(i + 1, plans.size()));
+                try {
+                    lines.add("Restored " + (p.area() == null ? restoreWhole(p, kept) : restoreArea(p, kept)));
+                    if (Files.isDirectory(kept)) prune(prefix, kept, lines);
+                } catch (IOException | RuntimeException e) {
+                    lines.add("Could not restore " + p.world() + " from " + p.zip() + ": " + e.getMessage()
+                            + (e instanceof HalfDone ? " Check " + active : ". The world was left as it was."));
+                    if (e instanceof HalfDone) break;
+                }
+                Files.delete(active);
+            }
             Files.createDirectories(resultFile.getParent());
             Files.writeString(resultFile, LocalDateTime.now().withNano(0).toString().replace('T', ' ') + "\n"
                     + String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
         } catch (IOException e) {
-            lines.add("Could not clear the plan: " + e.getMessage());
+            lines.add("Could not update the restore journal: " + e.getMessage());
         }
         return lines;
     }
 
-    private String restoreWhole(Plan p, String stamp) throws IOException {
+    private String restoreWhole(Plan p, Path kept) throws IOException {
         Path zip = backupFile(p.zip());
         Path dir = worldDir(p);
         Path temp = dir.resolveSibling(dir.getFileName() + ".restoring");
         deleteTree(temp);
         int files = 0;
         try (ZipFile z = new ZipFile(zip.toFile())) {
-            String prefix = prefix(z);
+            String prefix = WorldArchive.prefix(z);
             for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
                 ZipEntry entry = e.nextElement();
                 if (entry.isDirectory()) {
                     continue;
                 }
-                extract(z, entry, temp, entry.getName().substring(prefix.length()));
+                WorldArchive.extract(z, entry, temp, entry.getName().substring(prefix.length()));
                 files++;
             }
         } catch (IOException | RuntimeException e) {
             deleteTree(temp);
             throw e;
         }
-        Path kept = null;
-        if (Files.exists(dir)) {
-            kept = keepSlot(p, stamp);
-            Files.move(dir, kept);
+        boolean existed = Files.exists(dir);
+        if (existed) {
+            move.run(dir, kept);
         }
         try {
-            Files.move(temp, dir);
-        } catch (IOException e) {
-            if (kept != null) {
-                Files.move(kept, dir);
+            move.run(temp, dir);
+        } catch (IOException | RuntimeException e) {
+            if (existed) {
+                try {
+                    move.run(kept, dir);
+                } catch (IOException | RuntimeException rollback) {
+                    e.addSuppressed(rollback);
+                    throw new HalfDone("Rollback failed. Restore " + kept + " to " + dir + " before loading it.", e);
+                }
             }
             deleteTree(temp);
             throw e;
         }
         return p.world() + " from " + p.zip() + " (" + files + " files)"
-                + (kept == null ? "" : "; the world as it was is in " + root.relativize(kept).toString().replace('\\', '/'));
+                + (!existed ? "" : "; the world as it was is in " + root.relativize(kept).toString().replace('\\', '/'));
     }
 
-    /** An area restore failed, and so did putting back what it had already changed. */
+    /** A restore failed, and so did putting back what it had already changed. */
     private static final class HalfDone extends IOException {
         private static final long serialVersionUID = 1L;
 
@@ -294,9 +310,9 @@ public final class WorldRestore {
         }
     }
 
-    private String restoreArea(Plan p, String stamp) throws IOException {
+    private String restoreArea(Plan p, Path kept) throws IOException {
         Path dir = worldDir(p);
-        Path kept = keepSlot(p, stamp);
+        Files.createDirectory(kept);
         List<String> touched = new ArrayList<>();
         try {
             return restoreArea(p, dir, kept, touched);
@@ -326,7 +342,7 @@ public final class WorldRestore {
         int put = 0;
         int removed = 0;
         try (ZipFile z = new ZipFile(zip.toFile())) {
-            String prefix = prefix(z);
+            String prefix = WorldArchive.prefix(z);
             for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
                 ZipEntry entry = e.nextElement();
                 String rel = entry.getName().substring(prefix.length());
@@ -336,7 +352,7 @@ public final class WorldRestore {
                 fromBackup.add(rel);
                 keep(dir, kept, rel);
                 touched.add(rel);
-                extract(z, entry, dir, rel);
+                WorldArchive.extract(z, entry, dir, rel);
                 put += rel.endsWith(".mca") ? 1 : 0;
             }
         }
@@ -370,19 +386,44 @@ public final class WorldRestore {
         }
     }
 
-    /** A fresh folder in replaced/ for this world; older ones of the same world are removed. */
-    private Path keepSlot(Plan p, String stamp) throws IOException {
-        Path dir = replacedDir();
-        Files.createDirectories(dir);
-        String safe = p.world().replaceAll("[^A-Za-z0-9._-]", "_");
-        try (DirectoryStream<Path> s = Files.newDirectoryStream(dir, safe + "-*")) {
-            for (Path old : s) {
-                if (old.getFileName().toString().substring(safe.length() + 1).matches("\\d{8}-\\d{6}")) {
-                    deleteTree(old);
-                }
+    /** A crash between the two renames must not leave an empty path for world generation. */
+    private String interrupted(Path active) {
+        String status = "Interrupted restore. Check the world and backup in " + active
+                + " before removing this file. No plans were run.";
+        try {
+            RestoreIntent intent = GSON.fromJson(Files.readString(active), RestoreIntent.class);
+            Plan plan = intent.plan();
+            Path dir = worldDir(plan);
+            Path kept = Path.of(intent.backup()).normalize();
+            if (plan.area() == null && Files.notExists(dir) && Files.isDirectory(kept)
+                    && replacedDir().equals(kept.getParent())
+                    && kept.getFileName().toString().startsWith(slotPrefix(plan))) {
+                move.run(kept, dir);
+                return status + " Restored the original directory " + dir + ".";
             }
+            return status;
+        } catch (IOException | RuntimeException e) {
+            return status + " Could not recover automatically: " + e.getMessage();
         }
-        return dir.resolve(safe + "-" + stamp);
+    }
+
+    private record RestoreIntent(Plan plan, String backup) { }
+
+    private static String slotPrefix(Plan p) {
+        String name = p.world().replaceAll("[^A-Za-z0-9._-]", "_");
+        return name.substring(0, Math.min(48, name.length())) + "-"
+                + UUID.nameUUIDFromBytes(p.folder().getBytes(StandardCharsets.UTF_8)) + "-";
+    }
+
+    private void prune(String prefix, Path kept, List<String> lines) {
+        try (DirectoryStream<Path> dirs = Files.newDirectoryStream(replacedDir(), prefix + "*")) {
+            for (Path old : dirs) {
+                String suffix = old.getFileName().toString().substring(prefix.length());
+                if (!old.equals(kept) && suffix.matches("[0-9]{8}-[0-9]{6}-[a-f0-9-]{36}")) deleteTree(old);
+            }
+        } catch (IOException e) {
+            lines.add("Could not remove an older backup: " + e.getMessage());
+        }
     }
 
     private Path worldDir(Plan p) throws IOException {
@@ -402,46 +443,6 @@ public final class WorldRestore {
             throw new IOException("there is no backup named " + name + " (see list_world_backups)");
         }
         return zip;
-    }
-
-    /** The one folder every entry of a backup starts with, such as "world/". */
-    static String prefix(ZipFile z) throws IOException {
-        String prefix = null;
-        for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
-            String name = e.nextElement().getName();
-            int slash = name.indexOf('/');
-            String top = slash < 0 ? "" : name.substring(0, slash + 1);
-            if (top.isEmpty() || (prefix != null && !prefix.equals(top))) {
-                throw new IOException("this zip is not a world backup made by CraftMCP");
-            }
-            prefix = top;
-        }
-        if (prefix == null) {
-            throw new IOException("the backup is empty");
-        }
-        return prefix;
-    }
-
-    static boolean inArea(String rel, Set<String> regions) {
-        Matcher m = REGION.matcher(rel);
-        if (m.matches()) {
-            return regions.contains(m.group(1) + "." + m.group(2));
-        }
-        Matcher c = LARGE_CHUNK.matcher(rel);
-        return c.matches() && regions.contains(Math.floorDiv(Integer.parseInt(c.group(1)), 32) + "."
-                + Math.floorDiv(Integer.parseInt(c.group(2)), 32));
-    }
-
-    /** Writes one entry below dir, refusing names that would land outside it. */
-    private static void extract(ZipFile z, ZipEntry entry, Path dir, String rel) throws IOException {
-        Path to = dir.resolve(rel).normalize();
-        if (rel.isEmpty() || !to.startsWith(dir.normalize()) || to.equals(dir.normalize())) {
-            throw new IOException("the backup has a file outside the world folder: " + entry.getName());
-        }
-        Files.createDirectories(to.getParent());
-        try (InputStream in = z.getInputStream(entry)) {
-            Files.copy(in, to, StandardCopyOption.REPLACE_EXISTING);
-        }
     }
 
     private void save(List<Plan> plans) throws IOException {
