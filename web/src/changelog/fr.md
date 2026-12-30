@@ -1,3 +1,9 @@
+## 0.5.2
+
+### Corrections
+
+- Les fichiers jar pour Paper et Velocity incluent désormais la licence de bStats
+
 ## 0.5.1
 
 ### Corrections
