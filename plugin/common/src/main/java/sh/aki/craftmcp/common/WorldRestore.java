@@ -435,7 +435,7 @@ public final class WorldRestore {
     }
 
     private Path backupFile(String name) throws IOException {
-        if (name == null || !name.matches("[A-Za-z0-9._-]+\\.zip")) {
+        if (name == null || !name.matches("[A-Za-z0-9._~-]+\\.zip")) {
             throw new IOException("give the file name of a backup in backups/worlds (see list_world_backups)");
         }
         Path zip = backups.resolve(name).normalize();

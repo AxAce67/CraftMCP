@@ -275,4 +275,19 @@ class WorldRestoreTest {
             assertEquals("before", Files.readString(dirs.findFirst().orElseThrow().resolve("level.dat")));
         }
     }
+
+    @Test
+    void encodedNameRestoresOriginalContents() throws Exception {
+        Path folder = Files.createDirectory(root.resolve("資源"));
+        Files.writeString(folder.resolve("level.dat"), "old");
+        WorldBackups b = new WorldBackups(backups(), 1);
+        Files.createDirectories(backups());
+        Path legacy = Files.writeString(backups().resolve("__-20200101-000000.zip"), "legacy");
+        String zip = b.backup(folder, "資源").zip().getFileName().toString();
+        Files.writeString(folder.resolve("level.dat"), "new");
+        restore().plan(zip, WorldBackups.originalName(zip), folder, null, "test");
+        restore().apply();
+        assertEquals("old", Files.readString(folder.resolve("level.dat")));
+        assertEquals("legacy", Files.readString(legacy));
+    }
 }

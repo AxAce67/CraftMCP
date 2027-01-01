@@ -70,11 +70,31 @@ public final class WorldBackups {
         return total.get();
     }
 
+    // Old names with underscores are ambiguous. Never prune those from a new generation.
+    static String archiveKey(String name) {
+        if (name.matches("[a-z0-9.-]{1,150}") && !name.equals(".") && !name.equals("..")) return name;
+        byte[] bytes = name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (bytes.length <= 100) return "~" + java.util.HexFormat.of().formatHex(bytes);
+        return "~~" + java.util.UUID.nameUUIDFromBytes(bytes);
+    }
+
+    public static String originalName(String zip) {
+        String key = zip.replaceFirst("-[0-9]{8}-[0-9]{6}[.]zip$", "");
+        if (key.equals(zip) || key.contains("_") || key.startsWith("~~")) return "";
+        if (!key.startsWith("~")) return key;
+        try {
+            String name = new String(java.util.HexFormat.of().parseHex(key.substring(1)), java.nio.charset.StandardCharsets.UTF_8);
+            return archiveKey(name).equals(key) ? name : "";
+        } catch (IllegalArgumentException invalid) {
+            return "";
+        }
+    }
+
     /**
      * Zips one world folder; refuses when the disk might run out. A file that cannot be read is left out and reported,
      * and older backups then stay, as this one is not complete.
      */
-    public Made backup(Path world, String name) throws IOException {
+    public synchronized Made backup(Path world, String name) throws IOException {
         Files.createDirectories(dir);
         long size = size(world);
         long free = Files.getFileStore(dir).getUsableSpace();
@@ -83,12 +103,14 @@ public final class WorldBackups {
                     human(size), human(free)));
         }
         waitUntilWritten(world);
-        String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        String safe = archiveKey(name);
         Path zip = dir.resolve(safe + "-" + STAMP.format(LocalDateTime.now()) + ".zip");
+        if (Files.exists(zip)) throw new IOException("Backup already exists for this second. Try again shortly.");
         Path part = dir.resolve(zip.getFileName() + ".part");
         int[] files = {0};
         List<String> unreadable = new ArrayList<>();
         try (OutputStream out = Files.newOutputStream(part); ZipOutputStream z = new ZipOutputStream(out)) {
+            z.setComment(name);
             Files.walkFileTree(world, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {

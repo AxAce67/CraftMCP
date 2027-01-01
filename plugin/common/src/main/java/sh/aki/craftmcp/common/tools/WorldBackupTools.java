@@ -240,6 +240,9 @@ public abstract class WorldBackupTools {
                         s.append("There are no world backups yet.\n");
                     }
                     for (Path p : all) {
+                        String filename = p.getFileName().toString();
+                        String original = WorldBackups.originalName(filename);
+                        if (filename.startsWith("~") && !original.isBlank()) s.append(original).append("  ");
                         s.append(p.getFileName()).append("  ").append(WorldBackups.human(Files.size(p))).append("  ")
                                 .append(Instant.ofEpochMilli(Files.getLastModifiedTime(p).toMillis()).toString()
                                         .substring(0, 16).replace('T', ' ')).append(" UTC\n");
@@ -252,7 +255,7 @@ public abstract class WorldBackupTools {
                             for (int i = remote.size() - 1; i >= 0; i--) {
                                 ObjectStore.Item it = remote.get(i);
                                 String n = it.key().substring(storage.config().prefix().length());
-                                if (n.matches("[A-Za-z0-9._-]+\\.zip") && !local.contains(n)) {
+                                if (n.matches("[A-Za-z0-9._~-]+\\.zip") && !local.contains(n)) {
                                     only.append(n).append("  ").append(WorldBackups.human(it.size())).append("  ")
                                             .append(it.modified().toString().substring(0, 16).replace('T', ' ')).append(" UTC\n");
                                 }
@@ -294,7 +297,7 @@ public abstract class WorldBackupTools {
                     + " (blocks, entities); the rest of the world stays. The world as it was is kept in"
                     + " backups/worlds/replaced. Back up first if the current state might be wanted.", Schema.object()
                     .string("backup", "The backup's file name, e.g. world-20261207-040000.zip.", true)
-                    .string("world", "The world to restore (default: the world the backup was made of).", false)
+                    .string("world", "The world to restore. Required for ambiguous legacy names and shortened names.", false)
                     .integer("x1", "Area corner 1, x (give all four or none).", false)
                     .integer("z1", "Area corner 1, z.", false)
                     .integer("x2", "Area corner 2, x.", false)
@@ -327,7 +330,9 @@ public abstract class WorldBackupTools {
         public CompletableFuture<ToolResult> call(JsonObject args, CallContext context) {
             String backup = Schema.string(args, "backup", "").trim();
             String named = Schema.string(args, "world", "").trim();
-            String world = named.isEmpty() ? backup.replaceAll("-\\d{8}-\\d{6}\\.zip$", "") : named;
+            String world = named.isEmpty() ? WorldBackups.originalName(backup) : named;
+            if (world.isBlank()) return CompletableFuture.completedFuture(
+                    ToolResult.error("Cannot identify the original world unambiguously. Give world explicitly."));
             int corners = corners(args);
             String[] dim = corners == 0 ? null : dimensionFolder(Schema.string(args, "dimension", "").trim());
             WorldRestore.Area area = corners == 0 ? null : new WorldRestore.Area(Schema.integer(args, "x1", 0),
@@ -338,7 +343,7 @@ public abstract class WorldBackupTools {
                     return ToolResult.error("There is no world named " + world + " on this server. Give world.");
                 }
                 try {
-                    if (storage != null && backup.matches("[A-Za-z0-9._-]+\\.zip")
+                    if (storage != null && backup.matches("[A-Za-z0-9._~-]+\\.zip")
                             && !Files.exists(backups.dir().resolve(backup))) {
                         Files.createDirectories(backups.dir());
                         Path got = backups.dir().resolve(backup);

@@ -108,4 +108,19 @@ class WorldBackupsTest {
             assertEquals(1, z.size());
         }
     }
+
+    @Test
+    void independentNamesAndAmbiguousLegacyArchives() throws Exception {
+        var b = new WorldBackups(root.resolve("archives"), 1);
+        Path world = Files.createDirectory(root.resolve("source"));
+        var names = new java.util.HashSet<String>();
+        for (String name : List.of("資源", "建築", "__", "a b", "a_b", "world", "World")) {
+            var zip = b.backup(world, name).zip();
+            assertTrue(names.add(WorldBackups.archiveKey(name)));
+            assertEquals(name, WorldBackups.originalName(zip.getFileName().toString()));
+            try (ZipFile file = new ZipFile(zip.toFile())) { assertEquals(name, file.getComment()); }
+        }
+        assertEquals(7, b.list().size());
+        assertEquals("", WorldBackups.originalName("__-20270101-000000.zip"));
+    }
 }

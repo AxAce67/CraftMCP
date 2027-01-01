@@ -78,6 +78,14 @@ class ObjectStoreTest {
         assertEquals(List.of("srv one/world-20261201-040000.zip"), s.prune("world-", 2));
         assertEquals(2, s.list("world-").size());
         assertEquals(1, s.list("world_nether-").size());
+        String first = WorldBackups.archiveKey("資源") + "-";
+        String second = WorldBackups.archiveKey("建築") + "-";
+        s.put(small, first + "20260101-000000.zip");
+        s.put(small, second + "20260102-000000.zip");
+        s.put(small, first + "20260103-000000.zip");
+        assertEquals(1, s.prune(first, 1).size());
+        assertEquals(1, s.list(second).size());
+        assertEquals(1, s.list(first).size());
     }
 
     /** Backups of a world called world-2 start like those of world. */

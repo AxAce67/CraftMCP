@@ -108,6 +108,8 @@ and NeoForge, with comments. The ones you are most likely to change:
 | `world-backups.keep` | `5` | Backups kept for each world |
 | `world-backups.daily-at` | empty | Time for a daily backup, e.g. `"04:00"` |
 
+Backups with encoded names start with ~. The ZIP comment records the original world name. Old filenames with underscores can refer to several worlds, so they stay outside automatic cleanup. Check the contents and specify the destination world explicitly when restoring these files or a shortened name starting with ~~.
+
 ## Safety
 
 - Modes: look only, ask first (the default), auto, full access. Chosen per server on the dashboard, up to the
