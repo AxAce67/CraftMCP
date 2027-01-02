@@ -98,7 +98,9 @@ try {
   const mine = text(await call('list_mods', { name: 'craftmcp' }));
   check('list_mods shows one mod with its config', mine.includes('(id craftmcp)') && mine.includes('Config: config/craftmcp/'), mine.split('\n').pop());
   const nobody = await call('player_info', { name: 'Nobody123' });
-  check('player_info knows who never played', nobody.isError && text(nobody).includes('Nobody123'), text(nobody));
+  // Some server profile caches return the name in lowercase.
+  check('player_info knows who never played', nobody.isError &&
+    /^(?:Nobody123 has never played on this server|Nobody named Nobody123 has played on this server)\.$/i.test(text(nobody)), text(nobody));
   const inv = await call('player_inventory', { name: 'Nobody123' });
   check('player_inventory needs the player online', inv.isError && text(inv).includes('not online'));
   const history = await call('block_history', { player: 'Steve' });
